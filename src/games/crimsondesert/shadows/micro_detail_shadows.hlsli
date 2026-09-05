@@ -26,10 +26,9 @@
 // term. Compared to the game's own binary hit/miss contact test it uses a perspective-corrected
 // continuous thickness window with graduated occlusion, self-shadow rejection, stencil-id
 // exclusion (sky/VFX/cloth/velvet, table below), foliage thickness/occlusion boosts, and a
-// distance fade. Consumers: included only by the seven SceneShadowTiled replacement shaders
-// (SceneShadowTiled_0x09B7D915, _0x2A3098C2, _0x41FB10C2, _0x5419027B, _0x5F9DC9F3,
-// _0x75CAD623 and SceneShadowTiledNight_0x004AE734); each call site passes its own tuning
-// constants from shared.h. Gate: internally gated at the top of ApplyContactMicroDetailShadow -
+// distance fade. Used by the SceneShadowTiled and SceneShadowTiledNight replacements;
+// each call site passes its own tuning constants from shared.h.
+// Gate: internally gated at the top of ApplyContactMicroDetailShadow -
 // when MICRO_SHADOW_QUALITY <= MICRO_SHADOW_QUALITY_OFF or detailStrength <= 0 the helper
 // returns the incoming contact shadow unchanged, so setting the "Contact Micro Shadows" UI
 // option to Off preserves the native shader result (parity axis: vanilla-when-Off). The shipped

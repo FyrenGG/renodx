@@ -95,7 +95,7 @@ void SHDirectionalBias(float3 sunDir, float dawnDuskFactor, float3 L0,
 // and inscatter gets heavily averaged at mip 4. Not a big deal with direct
 // sun/moon lighting but during dawn/dusk it creates flat GI.
 // INTENTIONALLY UNCALLED. This is the per-pixel form of the correction SHDirectionalBias (above,
-// consumed by PrecomputeAmbient_0xC5560285) applies at the source, in the SH coefficients
+// consumed by PrecomputeAmbient) applies at the source, in the SH coefficients
 // themselves. Calling both would apply it twice, once in the probe reduction and again per pixel
 // in the lighting pass. Kept as reference for the tuning it encodes; delete only if the SH-side
 // approach is ever abandoned.

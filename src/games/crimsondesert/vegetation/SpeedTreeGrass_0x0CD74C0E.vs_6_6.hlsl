@@ -1,3 +1,8 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Imports the exact shared option and helper declarations consumed by this shader's annotated RenoDX patches. This dependency-only prefix replaces no native executable statement.
+#include "../shared.h"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 struct IndirectDrawParameters {
   uint16_t _vertexBufferViewIndex;
   uint16_t _staticMeshDataViewIndex;
@@ -1560,6 +1565,28 @@ OutputSignature main(
     _1556 = _200;
     _1557 = _201;
   }
+  // RenoDX: >>> [Patch: FoliageSpeedTreeWindCoherence] [Version: 1.16.00]
+  // Description: Rejects a wind result when current and previous SpeedTree positions diverge by one unit or become non-finite, then restores the native unbent position and normal. A disabled feature performs no work.
+  if (FOLIAGE_SPEEDTREE_WIND_COHERENCE == 1.f) {
+    const float3 _renodxSpeedTreeBasePosition = float3(_185, _187, _186);
+    const float3 _renodxSpeedTreeBaseNormal = float3(_199, _200, _201);
+    const float3 _renodxSpeedTreeCurrentPosition = float3(_1549, _1550, _1551);
+    const float3 _renodxSpeedTreePreviousPosition = float3(_1552, _1553, _1554);
+    const float3 _renodxSpeedTreeWindDelta = _renodxSpeedTreeCurrentPosition - _renodxSpeedTreePreviousPosition;
+    const bool _renodxSpeedTreeWindCoherent = dot(_renodxSpeedTreeWindDelta, _renodxSpeedTreeWindDelta) < 1.0f;
+    if (!_renodxSpeedTreeWindCoherent) {
+      _1549 = _renodxSpeedTreeBasePosition.x;
+      _1550 = _renodxSpeedTreeBasePosition.y;
+      _1551 = _renodxSpeedTreeBasePosition.z;
+      _1552 = _renodxSpeedTreeBasePosition.x;
+      _1553 = _renodxSpeedTreeBasePosition.y;
+      _1554 = _renodxSpeedTreeBasePosition.z;
+      _1555 = _renodxSpeedTreeBaseNormal.x;
+      _1556 = _renodxSpeedTreeBaseNormal.y;
+      _1557 = _renodxSpeedTreeBaseNormal.z;
+    }
+  }
+  // RenoDX: <<< [Patch: FoliageSpeedTreeWindCoherence]
   _1560 = mad(_216, _1551, mad(_124, _1550, (_1549 * _118)));
   _1563 = mad(_218, _1551, mad(_126, _1550, (_1549 * _120)));
   _1566 = mad(_220, _1551, mad(_128, _1550, (_1549 * _122)));

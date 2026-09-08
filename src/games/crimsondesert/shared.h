@@ -324,7 +324,7 @@ struct ShaderInjectData {
   float bloom_strength;
   float aurora_brightness;
   float aurora_chance;
-  float aurora_night_seed;
+  float aurora_night_seed;  // Exact 24-bit integer ID, carried without normalization.
   float dawn_dusk_weather_seed;
   float dawn_dusk_weather_blend;
   float milky_way_light_intensity;

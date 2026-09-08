@@ -24,6 +24,8 @@
 #include "../../utils/random.hpp"
 #include "../../utils/settings.hpp"
 #include "../../utils/swapchain.hpp"
+#include "./aurora_session.hpp"
+#include "./sky_sun_observer.hpp"
 #include "./shared.h"
 
 namespace {
@@ -231,15 +233,13 @@ bool rr_draw = false;
 int presents_since_rr_draw = 1000;
 bool is_nvidia = true;
 
-// --- Aurora night detection ---
-// SceneShadowTiledNight shaders only dispatch during night.
-// We track when they start/stop firing to detect night transitions.
+// Shadow-dispatch proxy for dawn/dusk weather transitions. Aurora keeps its
+// own session because missing dispatches do not establish that daytime occurred.
 bool night_shader_active = false;
 bool night_shader_was_active = false;
 bool night_shader_state_initialized = false;
 int night_check_counter = 0;
-bool aurora_seed_initialized = false;
-bool aurora_effective_was_enabled = false;
+renodx::games::crimsondesert::AuroraSession aurora_session;
 uint32_t dawn_dusk_day_counter = 0;
 std::chrono::steady_clock::time_point dawn_dusk_blend_start{};
 float dawn_dusk_blend_duration = 60.f;  // seconds to crossfade between presets
@@ -256,8 +256,7 @@ int presents_since_final_sdr_draw = 1000;
 // of blacking out the startup path. Initialized high so the gate starts disarmed.
 int presents_since_scene_output_draw = 1000;
 
-constexpr uint32_t kAuroraSessionSeedMask = 0x00ffffffu;
-constexpr float kAuroraSessionSeedScale = 1.f / 16777215.f;
+using renodx::games::crimsondesert::kAuroraSessionSeedMask;
 
 uint32_t MixAuroraSeedBits(uint32_t value) {
   value ^= value >> 16u;
@@ -277,7 +276,7 @@ void RerollAuroraSessionSeed() {
       ^ frame_random)
       & kAuroraSessionSeedMask;
   if (seed_bits == 0u) seed_bits = 1u;
-  shader_injection.aurora_night_seed = static_cast<float>(seed_bits) * kAuroraSessionSeedScale;
+  shader_injection.aurora_night_seed = renodx::games::crimsondesert::EncodeAuroraSessionSeed(seed_bits);
 }
 
 renodx::mods::shader::CustomShader CreateDetectionShader(
@@ -337,6 +336,18 @@ void AttachReplacementMasterGate(renodx::mods::shader::CustomShaders& shaders) {
 
 renodx::mods::shader::CustomShaders custom_shaders = [] {
   auto shaders = renodx::mods::shader::CustomShaders{__ALL_CUSTOM_SHADERS};
+
+  // Read the visible sky's sun elevation for confirmed day-to-night transitions.
+  // The matching SceneConstantBuffer layout is documented in aurora_session.hpp.
+  if (auto it = shaders.find(0x587F9DA4); it != shaders.end()) {
+    auto previous_on_replace = std::move(it->second.on_replace);
+    it->second.on_replace = [previous_on_replace = std::move(previous_on_replace)](reshade::api::command_list* cmd_list) {
+      if ((CUSTOM_FLAGS_AS_UINT & CUSTOM_FLAGS__AURORA_BOREALIS) != 0u) {
+        renodx::games::crimsondesert::sky_sun::Observe(cmd_list);
+      }
+      return previous_on_replace == nullptr || previous_on_replace(cmd_list);
+    };
+  }
 
   // Ray Reconstruction/Regeneration detectors:
   // - kDlssRayReconstructionDetectorHash: DLSS RR prep signal, observed when NVIDIA Ray Reconstruction is enabled.
@@ -2030,6 +2041,7 @@ renodx::utils::settings::Settings settings = {
         .section = "Aurora",
         .tooltip = "Adds an aurora borealis effect to the night sky.\n"
                    "Off = no aurora. On = aurora enabled.\n"
+                   "Turning it off and on rolls a new color, shape, and appearance chance.\n"
                    "Disabled until Ray Reconstruction / Ray Regeneration is detected.",
         .labels = {"Off", "On"},
         .tint = wiprendering,
@@ -2385,26 +2397,16 @@ void OnPresent(reshade::api::command_queue* /*queue*/,
 
   shader_injection.custom_flags = std::bit_cast<float>(custom_flags);
 
-  // --- Aurora session seed: detect night transitions via SceneShadowTiledNight ---
-  const bool aurora_effective_enabled = (custom_flags & CUSTOM_FLAGS__RR_ENABLED) != 0u
-                                        && (custom_flags & CUSTOM_FLAGS__AURORA_BOREALIS) != 0u;
-
-  // Seed once on startup so an already-night save does not begin from the same
-  // zero session every time.
-  if (!aurora_seed_initialized) {
-    RerollAuroraSessionSeed();
-    aurora_seed_initialized = true;
-    aurora_effective_was_enabled = aurora_effective_enabled;
-  } else if (aurora_effective_enabled && !aurora_effective_was_enabled) {
-    // Reroll whenever aurora becomes effectively active, regardless of what
-    // caused that transition: the UI toggle, a preset, or the Ray
-    // Reconstruction / Ray Regeneration gate becoming available.
+  // Seed at startup, on deliberate re-enable, or at sunset after observed daylight.
+  // RR recovery and shadow-dispatch gaps preserve the current night's variation.
+  const bool aurora_requested_enabled = (custom_flags & CUSTOM_FLAGS__AURORA_BOREALIS) != 0u;
+  const auto scene_sun = renodx::games::crimsondesert::sky_sun::Consume(aurora_requested_enabled);
+  if (aurora_session.Update(aurora_requested_enabled, scene_sun)) {
     RerollAuroraSessionSeed();
   }
-  aurora_effective_was_enabled = aurora_effective_enabled;
 
-  // SceneShadowTiledNight shaders only run during night, so they provide a
-  // low-cost proxy for night transitions.
+  // The weather proxy crossfades its changes instead of replacing the aurora
+  // session when a shadow dispatch disappears and returns.
   night_check_counter++;
   if (night_check_counter >= 30) {
     if (!night_shader_state_initialized) {
@@ -2412,9 +2414,6 @@ void OnPresent(reshade::api::command_queue* /*queue*/,
       // save as a new dusk transition.
       night_shader_state_initialized = true;
     } else if (night_shader_active && !night_shader_was_active) {
-      // Rising edge: night just started, so reroll the aurora seed.
-      RerollAuroraSessionSeed();
-
       // Re-roll dawn/dusk weather seed at dusk (rising edge of night).
       // Start a blend from old preset to new preset so there's no hard pop.
       // Pass the raw counter as the seed (not hashed) so the shader can
@@ -2514,6 +2513,7 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
 
   renodx::utils::settings::Use(fdw_reason, &settings, &OnPresetOff);
   renodx::mods::shader::Use(fdw_reason, custom_shaders, &shader_injection);
+  renodx::games::crimsondesert::sky_sun::Use(fdw_reason);
   renodx::utils::random::Use(fdw_reason);
 
   if (fdw_reason == DLL_PROCESS_DETACH) {

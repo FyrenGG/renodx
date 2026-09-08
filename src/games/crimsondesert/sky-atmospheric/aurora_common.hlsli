@@ -2,8 +2,8 @@
 // from Godot & KnighTec's work on W3 Blitz-FX. TY to both
 //
 // Uses a fixed-detail volumetric raymarch with session-seeded color and shape
-// variation. The addon refreshes the session seed when aurora starts or a new
-// night begins.
+// variation. The addon refreshes the seed at startup, when Aurora is re-enabled,
+// or at sunset after observed daylight. Night visibility follows the sun elevation.
 
 #ifndef SRC_CRIMSONDESERT_SKY_ATMOSPHERIC_AURORA_COMMON_HLSLI_
 #define SRC_CRIMSONDESERT_SKY_ATMOSPHERIC_AURORA_COMMON_HLSLI_
@@ -14,7 +14,6 @@ static const uint  AURORA_PALETTE_COUNT = 16u;
 static const uint  AURORA_PRESET_COUNT = 10u;
 static const uint  AURORA_HASH24_MASK = 0x00ffffffu;
 static const float AURORA_HASH24_SCALE = 1.f / 16777216.f;
-static const float AURORA_SESSION_SEED_MAX = 16777215.f;
 static const uint  AURORA_PALETTE_SALT = 0x9e3779b9u;
 static const uint  AURORA_PRESET_SALT = 0xbb67ae85u;
 
@@ -117,12 +116,14 @@ float AuroraSampleHash(uint2 pixelCoord, int2 sampleCell, uint stepIndex, uint s
 // ============================================================================
 // Night seed session system
 //
-// AURORA_NIGHT_SEED is a 24-bit normalized session seed supplied by the addon.
+// AURORA_NIGHT_SEED carries an exact 24-bit integer in a float supplied by the addon.
 // The shader derives chance, palette, brightness, and shape rolls from it.
 // ============================================================================
 
 uint AuroraNightSessionIndex(float nightSeed) {
-  return (uint)(saturate(nightSeed) * AURORA_SESSION_SEED_MAX + 0.5f);
+  // Normalizing then multiplying/rounding near the binary32 precision limit
+  // can decode one stored value as different IDs under fused and separate math.
+  return (uint)nightSeed;
 }
 
 float AuroraNightVisibility(float nightSeed, float chance) {
@@ -334,7 +335,7 @@ float AuroraGlowDensity(float3 position, float gameTime, float animSpeed, float 
 // - Keep a fixed 50-step detail path; broad step-count reduction caused banding.
 // - Use low-horizon fade and far-distance thinning only where atmospheric haze
 //   already hides detail.
-// - Drive nightly color/preset variation from the CPU session seed.
+// - Keep color/preset variation stable within the CPU session.
 // - Use frame-number jitter instead of random per-frame jitter to reduce crawl.
 
 float3 ComputeAurora(float3 viewDir, float realTime, float nightGate, uint frameNumber,
@@ -356,8 +357,7 @@ float3 ComputeAurora(float3 viewDir, float realTime, float nightGate, uint frame
   uint sessionIndex = AuroraNightSessionIndex(AURORA_NIGHT_SEED);
   float animTime = realTime * AURORA_TIME_SCALE;
 
-  // Derive independent nightly rolls from the session seed so already-night
-  // saves and later night transitions do not bias toward the same first color.
+  // Derive independent color and shape rolls from the session seed.
   uint paletteIndex = AuroraPickIndex(sessionIndex, AURORA_PALETTE_SALT, AURORA_PALETTE_COUNT);
 
   float brightnessVar = mad(AuroraHash01(sessionIndex + 23456u), 0.45f, 0.55f);

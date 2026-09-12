@@ -349,7 +349,7 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
   // greys out. Verify with tools/crimsondesert/shader-port/audit-addon-hash-literals.py, which checks
   // every literal here against the old and new package indexes.
   constexpr uint32_t kDlssRayReconstructionDetectorHash = 0x5A137D34u;    // PrepareDlssRRCS
-  constexpr uint32_t kSpecularRayRegenerationDetectorHash = 0x7D93FD28u;  // EvaluateSpecularRadianceCS
+  constexpr uint32_t kSpecularRayRegenerationDetectorHash = 0xA93F7B00u;  // EvaluateSpecularRadianceCS
   for (uint32_t hash : {kDlssRayReconstructionDetectorHash, kSpecularRayRegenerationDetectorHash}) {
     if (auto it = shaders.find(hash); it != shaders.end()) {
       MarkShaderDraw(it->second, &rr_draw);

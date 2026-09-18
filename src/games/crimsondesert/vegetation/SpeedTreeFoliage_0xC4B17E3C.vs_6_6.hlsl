@@ -1,3 +1,8 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Imports the exact shared option and helper declarations consumed by this shader's annotated RenoDX patches. This dependency-only prefix replaces no native executable statement.
+#include "../shared.h"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 struct IndirectDrawParameters {
   uint16_t _vertexBufferViewIndex;
   uint16_t _staticMeshDataViewIndex;
@@ -1756,6 +1761,28 @@ OutputSignature main(
     _1674 = _291;
     _1675 = _292;
   }
+  // RenoDX: >>> [Patch: FoliageSpeedTreeWindCoherence] [Version: 1.16.00]
+  // Description: Rejects a wind result when current and previous SpeedTree positions diverge by one unit or become non-finite, then restores the native unbent position and normal. A disabled feature performs no work.
+  if (FOLIAGE_SPEEDTREE_WIND_COHERENCE == 1.f) {
+    const float3 _renodxSpeedTreeBasePosition = float3(_276, _278, _277);
+    const float3 _renodxSpeedTreeBaseNormal = float3(_290, _291, _292);
+    const float3 _renodxSpeedTreeCurrentPosition = float3(_1667, _1668, _1669);
+    const float3 _renodxSpeedTreePreviousPosition = float3(_1670, _1671, _1672);
+    const float3 _renodxSpeedTreeWindDelta = _renodxSpeedTreeCurrentPosition - _renodxSpeedTreePreviousPosition;
+    const bool _renodxSpeedTreeWindCoherent = dot(_renodxSpeedTreeWindDelta, _renodxSpeedTreeWindDelta) < 1.0f;
+    if (!_renodxSpeedTreeWindCoherent) {
+      _1667 = _renodxSpeedTreeBasePosition.x;
+      _1668 = _renodxSpeedTreeBasePosition.y;
+      _1669 = _renodxSpeedTreeBasePosition.z;
+      _1670 = _renodxSpeedTreeBasePosition.x;
+      _1671 = _renodxSpeedTreeBasePosition.y;
+      _1672 = _renodxSpeedTreeBasePosition.z;
+      _1673 = _renodxSpeedTreeBaseNormal.x;
+      _1674 = _renodxSpeedTreeBaseNormal.y;
+      _1675 = _renodxSpeedTreeBaseNormal.z;
+    }
+  }
+  // RenoDX: <<< [Patch: FoliageSpeedTreeWindCoherence]
   _1677 = (float)((uint)((uint)(_437 & 65535)));
   if (!(_debugTreeShapeVariation.w == 0)) {
     _1686 = _debugTreeShapeVariation.x;

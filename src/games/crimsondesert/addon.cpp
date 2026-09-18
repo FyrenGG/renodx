@@ -359,8 +359,8 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
   // fails — the draw simply never matches, RR is never detected, and every RR-gated setting silently
   // greys out. Verify with tools/crimsondesert/shader-port/audit-addon-hash-literals.py, which checks
   // every literal here against the old and new package indexes.
-  constexpr uint32_t kDlssRayReconstructionDetectorHash = 0x5A137D34u;    // PrepareDlssRRCS
-  constexpr uint32_t kSpecularRayRegenerationDetectorHash = 0xA93F7B00u;  // EvaluateSpecularRadianceCS
+  constexpr uint32_t kDlssRayReconstructionDetectorHash = 0xF846036Fu;    // PrepareDlssRRCS
+  constexpr uint32_t kSpecularRayRegenerationDetectorHash = 0xE57430F9u;  // EvaluateSpecularRadianceCS
   for (uint32_t hash : {kDlssRayReconstructionDetectorHash, kSpecularRayRegenerationDetectorHash}) {
     if (auto it = shaders.find(hash); it != shaders.end()) {
       MarkShaderDraw(it->second, &rr_draw);
@@ -377,7 +377,7 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
   // rendering by themselves, but mark night_shader_active for transition timing.
   // Game version 1.16.00 merged the two SceneShadowTiledNight build variants into a single
   // shader, so the former A/B hash pair is now one hash.
-  constexpr uint32_t kSceneShadowTiledNightHash = 0x40436406u;  // SceneShadowTiledNightCS
+  constexpr uint32_t kSceneShadowTiledNightHash = 0x7DE03BE8u;  // SceneShadowTiledNightCS
   for (uint32_t hash : {kSceneShadowTiledNightHash}) {
     if (auto it = shaders.find(hash); it != shaders.end()) {
       MarkShaderDraw(it->second, &night_shader_active);
@@ -410,7 +410,7 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
            0x5AB45DFFu,
            0xDC1631BAu,
            0x99FCAC4Bu,
-           0x7904989Bu,
+           0x49D8A01Bu,
            0xC1ADF3DDu,
            0xAD62041Du,
            0xD61DC1AFu,
@@ -462,7 +462,7 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
            0x583B5CD6u,
            0xA78355E7u,
            0x55508F55u,
-           0xDF10DA5Du,
+           0xA26892A6u,
            0xD7400A81u,
            0x991AFAF1u,
            0x3F44B377u,
@@ -473,7 +473,7 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
            0xBE5A4531u,
            0x25F2B698u,
            0xE80D3DF7u,
-           0x75F11935u,
+           0x9F617A6Bu,
            0xDAECBC54u,
            0xC187A980u,
            0x341CD3C9u,
@@ -489,7 +489,7 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
            0xFF3E856Du,
            0x32C10937u,
            0x1D0CDD51u,
-           0xF89A8A89u,
+           0x102226A5u,
            0xA91C2BFDu,
            0xC084E6D6u,
            0x74EF4EE6u,
@@ -636,7 +636,7 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
   // black, so no scene pass can be running there. While none has drawn recently the
   // UI/HUD skip stays inert.
   constexpr uint32_t kAdaptExposureDetectorHash = 0x59D022E1u;      // AdaptExposureCS
-  constexpr uint32_t kExposureHistogramDetectorHash = 0x8363772Du;  // Histogram-AWB CS
+  constexpr uint32_t kExposureHistogramDetectorHash = 0x1D25D7C2u;  // Histogram-AWB CS
   constexpr uint32_t kBloomDownsampleDetectorHash = 0x6E65D8B1u;    // BloomDownsampleCS
   for (uint32_t hash : {kAdaptExposureDetectorHash, kExposureHistogramDetectorHash, kBloomDownsampleDetectorHash}) {
     if (auto it = shaders.find(hash); it != shaders.end()) {

@@ -1277,7 +1277,7 @@ renodx::utils::settings::Settings settings = {
     new renodx::utils::settings::Setting{
         .key = "AE_DarkToLightTime",
         .binding = &shader_injection.ae_dark_to_light_time,
-        .default_value = 1.f,
+        .default_value = 0.6f,
         .can_reset = true,
         .label = "Short-Term Adaptation",
         .section = "Auto Exposure",
@@ -1293,7 +1293,7 @@ renodx::utils::settings::Settings settings = {
     new renodx::utils::settings::Setting{
         .key = "AE_LightToDarkTime",
         .binding = &shader_injection.ae_light_to_dark_time,
-        .default_value = 4.3f,
+        .default_value = 1.2f,
         .can_reset = true,
         .label = "Long-Term Adaptation",
         .section = "Auto Exposure",

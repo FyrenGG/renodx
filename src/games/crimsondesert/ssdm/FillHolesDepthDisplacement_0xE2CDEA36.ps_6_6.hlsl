@@ -1,3 +1,9 @@
+// RenoDX: >>> [Patch: NativeDisplacementEntryPoint] [Version: 2.03.00]
+// Description: Preserves the native entry point so vkd3d-proton applies the
+// depth synchronization barrier required by displacement hole filling.
+// RENODX_ENTRY_POINT SSDM_FillHolesDepthDisplacementPS
+// RenoDX: <<< [Patch: NativeDisplacementEntryPoint]
+
 // RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.18.00]
 // Description: Imports the shared RenoDX option macros required by the Microshadow Flicker Fix; this declaration changes no native output by itself.
 #include "../shared.h"

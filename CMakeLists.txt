@@ -229,6 +229,27 @@ function(build_shader_target ADDON ADDON_PATH)
 
 
     if(SHADER_TARGET AND (SHADER_HASH OR SHADER_NAME))
+      # Shaders can preserve a native entry point with // RENODX_ENTRY_POINT <name>.
+      # Track file contents so adding, changing or removing the annotation reconfigures.
+      set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${FILE}")
+      file(STRINGS "${FILE}" SHADER_ENTRY_DECLARATIONS
+        REGEX "^[ \t]*//[ \t]*RENODX_ENTRY_POINT([^A-Za-z0-9_]|$)")
+      list(LENGTH SHADER_ENTRY_DECLARATIONS SHADER_ENTRY_DECLARATION_COUNT)
+      if(SHADER_ENTRY_DECLARATION_COUNT GREATER 1)
+        message(FATAL_ERROR "Duplicate RENODX_ENTRY_POINT declarations in ${FILE}")
+      endif()
+      set(SHADER_ENTRY_POINT main)
+      set(SHADER_ENTRY_FLAGS)
+      if(SHADER_ENTRY_DECLARATIONS)
+        if(NOT "${SHADER_ENTRY_DECLARATIONS}" MATCHES "^[ \t]*//[ \t]*RENODX_ENTRY_POINT[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]*$")
+          message(FATAL_ERROR "Invalid RENODX_ENTRY_POINT declaration in ${FILE}")
+        endif()
+        set(SHADER_ENTRY_POINT "${CMAKE_MATCH_1}")
+        if(NOT SHADER_ENTRY_POINT STREQUAL "main")
+          list(APPEND SHADER_ENTRY_FLAGS /Dmain=${SHADER_ENTRY_POINT})
+        endif()
+      endif()
+
       string(SUBSTRING ${SHADER_TARGET} 3 1 SHADER_TARGET_MAJOR)
       string(SUBSTRING ${SHADER_TARGET} 5 1 SHADER_TARGET_MINOR)
       if(SHADER_TARGET_MAJOR STREQUAL "5" AND SHADER_TARGET_MINOR STREQUAL "x")
@@ -257,7 +278,7 @@ function(build_shader_target ADDON ADDON_PATH)
           add_custom_command(
             OUTPUT ${EMBED_FOLDER}/${SHADER_HASH}_dx11.cso
             COMMAND $<TARGET_FILE:analyze_hlsl_deps> ${FILE} ${EMBED_FOLDER}/${SHADER_HASH}_dx11.cso ${DEPFILE_DX11}
-            COMMAND ${SHADER_COMPILER} ${FILE} -T ${SHADER_TARGET_TYPE}_5_0 ${SHADER_FLAGS} /nologo /O3 /Qstrip_reflect -E main -Fo ${EMBED_FOLDER}/${SHADER_HASH}_dx11.cso
+            COMMAND ${SHADER_COMPILER} ${FILE} -T ${SHADER_TARGET_TYPE}_5_0 ${SHADER_FLAGS} ${SHADER_ENTRY_FLAGS} /nologo /O3 /Qstrip_reflect -E ${SHADER_ENTRY_POINT} -Fo ${EMBED_FOLDER}/${SHADER_HASH}_dx11.cso
             DEPENDS ${FILE} analyze_hlsl_deps
             DEPFILE ${DEPFILE_DX11}
           )
@@ -267,7 +288,7 @@ function(build_shader_target ADDON ADDON_PATH)
           add_custom_command(
             OUTPUT ${EMBED_FOLDER}/${SHADER_NAME}_dx11.cso
             COMMAND $<TARGET_FILE:analyze_hlsl_deps> ${FILE} ${EMBED_FOLDER}/${SHADER_NAME}_dx11.cso ${DEPFILE_DX11}
-            COMMAND ${SHADER_COMPILER} ${FILE} -T ${SHADER_TARGET_TYPE}_5_0 ${SHADER_FLAGS} /nologo /O3 /Qstrip_reflect -E main -Fo ${EMBED_FOLDER}/${SHADER_NAME}_dx11.cso
+            COMMAND ${SHADER_COMPILER} ${FILE} -T ${SHADER_TARGET_TYPE}_5_0 ${SHADER_FLAGS} ${SHADER_ENTRY_FLAGS} /nologo /O3 /Qstrip_reflect -E ${SHADER_ENTRY_POINT} -Fo ${EMBED_FOLDER}/${SHADER_NAME}_dx11.cso
             DEPENDS ${FILE} analyze_hlsl_deps
             DEPFILE ${DEPFILE_DX11}
           )
@@ -287,7 +308,7 @@ function(build_shader_target ADDON ADDON_PATH)
           add_custom_command(
             OUTPUT ${EMBED_FOLDER}/${SHADER_HASH}_dx12.cso
             COMMAND $<TARGET_FILE:analyze_hlsl_deps> ${FILE} ${EMBED_FOLDER}/${SHADER_HASH}_dx12.cso ${DEPFILE_DX12}
-            COMMAND ${SHADER_COMPILER} ${FILE} -T ${SHADER_TARGET_TYPE}_5_1 ${SHADER_FLAGS} /nologo /O3 /Qstrip_reflect -E main -Fo ${EMBED_FOLDER}/${SHADER_HASH}_dx12.cso
+            COMMAND ${SHADER_COMPILER} ${FILE} -T ${SHADER_TARGET_TYPE}_5_1 ${SHADER_FLAGS} ${SHADER_ENTRY_FLAGS} /nologo /O3 /Qstrip_reflect -E ${SHADER_ENTRY_POINT} -Fo ${EMBED_FOLDER}/${SHADER_HASH}_dx12.cso
             DEPENDS ${FILE} analyze_hlsl_deps
             DEPFILE ${DEPFILE_DX12}
           )
@@ -297,7 +318,7 @@ function(build_shader_target ADDON ADDON_PATH)
           add_custom_command(
             OUTPUT ${EMBED_FOLDER}/${SHADER_NAME}_dx12.cso
             COMMAND $<TARGET_FILE:analyze_hlsl_deps> ${FILE} ${EMBED_FOLDER}/${SHADER_NAME}_dx12.cso ${DEPFILE_DX12}
-            COMMAND ${SHADER_COMPILER} ${FILE} -T ${SHADER_TARGET_TYPE}_5_1 ${SHADER_FLAGS} /nologo /O3 /Qstrip_reflect -E main -Fo ${EMBED_FOLDER}/${SHADER_NAME}_dx12.cso
+            COMMAND ${SHADER_COMPILER} ${FILE} -T ${SHADER_TARGET_TYPE}_5_1 ${SHADER_FLAGS} ${SHADER_ENTRY_FLAGS} /nologo /O3 /Qstrip_reflect -E ${SHADER_ENTRY_POINT} -Fo ${EMBED_FOLDER}/${SHADER_NAME}_dx12.cso
             DEPENDS ${FILE} analyze_hlsl_deps
             DEPFILE ${DEPFILE_DX12}
           )
@@ -337,7 +358,7 @@ function(build_shader_target ADDON ADDON_PATH)
           add_custom_command(
             OUTPUT ${EMBED_FOLDER}/${SHADER_HASH}.cso
             COMMAND $<TARGET_FILE:analyze_hlsl_deps> ${FILE} ${EMBED_FOLDER}/${SHADER_HASH}.cso ${DEPFILE}
-            COMMAND ${SHADER_COMPILER} ${FILE} -T ${SHADER_TARGET} ${SHADER_FLAGS} /nologo /O3 /Qstrip_reflect -E main -Fo ${EMBED_FOLDER}/${SHADER_HASH}.cso
+            COMMAND ${SHADER_COMPILER} ${FILE} -T ${SHADER_TARGET} ${SHADER_FLAGS} ${SHADER_ENTRY_FLAGS} /nologo /O3 /Qstrip_reflect -E ${SHADER_ENTRY_POINT} -Fo ${EMBED_FOLDER}/${SHADER_HASH}.cso
             DEPENDS ${FILE} analyze_hlsl_deps
             DEPFILE ${DEPFILE}
           )
@@ -347,7 +368,7 @@ function(build_shader_target ADDON ADDON_PATH)
           add_custom_command(
             OUTPUT ${EMBED_FOLDER}/${SHADER_NAME}.cso
             COMMAND $<TARGET_FILE:analyze_hlsl_deps> ${FILE} ${EMBED_FOLDER}/${SHADER_NAME}.cso ${DEPFILE}
-            COMMAND ${SHADER_COMPILER} ${FILE} -T ${SHADER_TARGET} ${SHADER_FLAGS} /nologo /O3 /Qstrip_reflect -E main -Fo ${EMBED_FOLDER}/${SHADER_NAME}.cso
+            COMMAND ${SHADER_COMPILER} ${FILE} -T ${SHADER_TARGET} ${SHADER_FLAGS} ${SHADER_ENTRY_FLAGS} /nologo /O3 /Qstrip_reflect -E ${SHADER_ENTRY_POINT} -Fo ${EMBED_FOLDER}/${SHADER_NAME}.cso
             DEPENDS ${FILE} analyze_hlsl_deps
             DEPFILE ${DEPFILE}
           )
@@ -371,7 +392,7 @@ function(build_shader_target ADDON ADDON_PATH)
               add_custom_command(
                 OUTPUT ${EMBED_FOLDER}/${_RENODX_VARIANT_BASE}__${_RENODX_PERM_VAL}.cso
                 COMMAND $<TARGET_FILE:analyze_hlsl_deps> ${FILE} ${EMBED_FOLDER}/${_RENODX_VARIANT_BASE}__${_RENODX_PERM_VAL}.cso ${DEPFILE_PERM}
-                COMMAND ${SHADER_COMPILER} ${FILE} -T ${SHADER_TARGET} ${SHADER_FLAGS} /D ${_RENODX_PERM_MACRO}=${_RENODX_PERM_VAL} /nologo /O3 /Qstrip_reflect -E main -Fo ${EMBED_FOLDER}/${_RENODX_VARIANT_BASE}__${_RENODX_PERM_VAL}.cso
+                COMMAND ${SHADER_COMPILER} ${FILE} -T ${SHADER_TARGET} ${SHADER_FLAGS} ${SHADER_ENTRY_FLAGS} /D ${_RENODX_PERM_MACRO}=${_RENODX_PERM_VAL} /nologo /O3 /Qstrip_reflect -E ${SHADER_ENTRY_POINT} -Fo ${EMBED_FOLDER}/${_RENODX_VARIANT_BASE}__${_RENODX_PERM_VAL}.cso
                 DEPENDS ${FILE} analyze_hlsl_deps
                 DEPFILE ${DEPFILE_PERM}
               )

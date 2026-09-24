@@ -56,6 +56,7 @@
 #define CUSTOM_FLAGS2__SHADOW_BAND_FIX                  0b1000u
 #define CUSTOM_FLAGS2__MICRO_SHADOW_FLICKER_FIX         0b10000u
 #define CUSTOM_FLAGS2__SHADOW_DISTANCE_SEAM_FIX         0b1000000u
+#define CUSTOM_FLAGS2__ATMOSPHERIC_FOLIAGE_FLICKER_FIX   0x100u
 #define CUSTOM_FLAGS2                              shader_injection.custom_flags_2
 
 #ifdef __cplusplus
@@ -98,6 +99,8 @@
 // and converges it to the native half width by twice the split depth, and feathers the band-fix
 // onset over the same span. The near march is never touched, so inside 8 m nothing changes.
 #define SHADOW_DISTANCE_SEAM_FIX               ((CUSTOM_FLAGS2_AS_UINT & CUSTOM_FLAGS2__SHADOW_DISTANCE_SEAM_FIX) != 0u ? 1.f : 0.f)
+
+#define ATMOSPHERIC_FOLIAGE_FLICKER_FIX         ((CUSTOM_FLAGS2_AS_UINT & CUSTOM_FLAGS2__ATMOSPHERIC_FOLIAGE_FLICKER_FIX) != 0u ? 1.f : 0.f)
 
 #define RENODX_TONE_MAP_TYPE                   ((CUSTOM_FLAGS_AS_UINT & CUSTOM_FLAGS__TONE_MAP_TYPE) != 0u ? 1.f : 0.f)
 #define RENODX_PEAK_WHITE_NITS                 shader_injection.peak_white_nits

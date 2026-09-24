@@ -883,6 +883,101 @@ void main(
       _785 = (_781 * _664) + _74;
       _788 = __3__36__0__0__g_texSkyInscatter.SampleLevel(__0__4__0__0__g_staticPointClamp, float2(_784, _785), 0.0f);  // [sem: _3__36__0__0__g_texSkyInscatter_sampleLod]
       _793 = __3__36__0__0__g_texSkyExtinction.SampleLevel(__0__4__0__0__g_staticPointClamp, float2(_784, _785), 0.0f);  // [sem: _3__36__0__0__g_texSkyExtinction_sampleLod]
+      // RenoDX: >>> [Patch: AtmosphereSkyPairedDepthValidation] [Version: 2.03.00]
+      // Description: Keeps sky receivers paired with sky atmosphere data. Unsupported native
+      // samples first search the native four taps, then the resolved half texels covered by
+      // those taps' native 3x3 quarter-resolution resolve footprints. This admits validated
+      // current or history support. The nearest point to the full-resolution receiver supplies
+      // both L/T without filtering. Missing support retains native
+      // behavior; this path never synthesizes missing atmospheric radiance.
+      [branch]
+      if (ATMOSPHERIC_FOLIAGE_FLICKER_FIX != 0.0f && _85 != 10 && _85 != 24
+          && __3__36__0__0__g_depth.Load(int3(_56, _58, 0)) < 1e-07f) {
+        uint renodx_full_width, renodx_full_height, renodx_half_width, renodx_half_height;
+        uint renodx_width, renodx_height, renodx_ext_width, renodx_ext_height;
+        __3__36__0__0__g_depth.GetDimensions(renodx_full_width, renodx_full_height);
+        __3__36__0__0__g_depthHalf.GetDimensions(renodx_half_width, renodx_half_height);
+        __3__36__0__0__g_texSkyInscatter.GetDimensions(renodx_width, renodx_height);
+        __3__36__0__0__g_texSkyExtinction.GetDimensions(renodx_ext_width, renodx_ext_height);
+        const bool renodx_matching_grids = renodx_width > 0u && renodx_height > 0u
+            && renodx_width == renodx_half_width && renodx_height == renodx_half_height
+            && renodx_width == renodx_ext_width && renodx_height == renodx_ext_height
+            && renodx_width * 2u == renodx_full_width && renodx_height * 2u == renodx_full_height
+            && (renodx_width & 1u) == 0u && (renodx_height & 1u) == 0u
+            && float(renodx_full_width) == _bufferSizeAndInvSize.x
+            && float(renodx_full_height) == _bufferSizeAndInvSize.y;
+        if (renodx_matching_grids) {
+          bool renodx_sky_pair = _788.w == 0.0f;
+          if (!renodx_sky_pair) {
+            const float2 renodx_dimensions = float2(renodx_width, renodx_height);
+            const int2 renodx_max_texel = int2(renodx_width, renodx_height) - 1;
+            const float2 renodx_receiver_position = float2(_73, _74) * renodx_dimensions;
+            float2 renodx_best_uv = float2(_784, _785);
+            float renodx_best_distance = 3.402823466e+38f;
+            const int2 renodx_parity = int2((int(_56 % 2u) << 1) - 1, (int(_58 % 2u) << 1) - 1);
+            [unroll] for (uint renodx_tap = 0u; renodx_tap < 4u; ++renodx_tap) {
+              const int renodx_dx = int(renodx_tap & 1u) * renodx_parity.x;
+              const int renodx_dy = int(renodx_tap >> 1u) * renodx_parity.y;
+              const float2 renodx_uv = float2(float(renodx_dx) * _663 + _73, float(renodx_dy) * _664 + _74);
+              const float renodx_half_depth = __3__36__0__0__g_depthHalf.SampleLevel(__0__4__0__0__g_staticPointClamp, renodx_uv, 0.0f);
+              if (isfinite(renodx_half_depth) && renodx_half_depth >= 0.0f && renodx_half_depth < 1e-07f) {
+                const float renodx_pair_depth = __3__36__0__0__g_texSkyInscatter.SampleLevel(__0__4__0__0__g_staticPointClamp, renodx_uv, 0.0f).w;
+                if (renodx_pair_depth != 0.0f) continue;
+                const int2 renodx_texel = clamp(int2(floor(renodx_uv * renodx_dimensions)), int2(0, 0), renodx_max_texel);
+                const float2 renodx_offset = float2(renodx_texel) + 0.5f - renodx_receiver_position;
+                const float renodx_distance = dot(renodx_offset, renodx_offset);
+                if (!renodx_sky_pair || renodx_distance < renodx_best_distance) {
+                  renodx_sky_pair = true;
+                  renodx_best_distance = renodx_distance;
+                  renodx_best_uv = renodx_uv;
+                }
+              }
+            }
+            if (!renodx_sky_pair) {
+              const int2 renodx_center_half = clamp(int2(floor(float2(_73, _74) * renodx_dimensions)), int2(0, 0), renodx_max_texel);
+              const float2 renodx_neighbor_uv = float2(float(renodx_parity.x) * _663 + _73, float(renodx_parity.y) * _664 + _74);
+              const int2 renodx_neighbor_half = clamp(int2(floor(renodx_neighbor_uv * renodx_dimensions)), int2(0, 0), renodx_max_texel);
+              const int2 renodx_quarter_max = int2(renodx_width, renodx_height) / 2 - 1;
+              const int2 renodx_first_quarter = max(min(renodx_center_half, renodx_neighbor_half) / 2 - 1, int2(0, 0));
+              const int2 renodx_last_quarter = min(max(renodx_center_half, renodx_neighbor_half) / 2 + 1, renodx_quarter_max);
+              const int2 renodx_first_half = renodx_first_quarter * 2;
+              const int2 renodx_last_half = (renodx_last_quarter + 1) * 2 - 1;
+              // The union spans three or four quarter texels per axis, each with four
+              // resolved half children. Test only that bounded 6x6 through 8x8 support.
+              [loop] for (int renodx_y = 0; renodx_y < 8; ++renodx_y) {
+                const int renodx_hy = renodx_first_half.y + renodx_y;
+                if (renodx_hy > renodx_last_half.y) break;
+                [loop] for (int renodx_x = 0; renodx_x < 8; ++renodx_x) {
+                  const int renodx_hx = renodx_first_half.x + renodx_x;
+                  if (renodx_hx > renodx_last_half.x) break;
+                  const int2 renodx_half_xy = int2(renodx_hx, renodx_hy);
+                  const float renodx_half_depth = __3__36__0__0__g_depthHalf.Load(int3(renodx_half_xy, 0));
+                  if (isfinite(renodx_half_depth) && renodx_half_depth >= 0.0f && renodx_half_depth < 1e-07f) {
+                    const float renodx_pair_depth = __3__36__0__0__g_texSkyInscatter.Load(int3(renodx_half_xy, 0)).w;
+                    if (renodx_pair_depth == 0.0f) {
+                      const float2 renodx_offset = float2(renodx_half_xy) + 0.5f - renodx_receiver_position;
+                      const float renodx_distance = dot(renodx_offset, renodx_offset);
+                      if (!renodx_sky_pair || renodx_distance < renodx_best_distance) {
+                        renodx_sky_pair = true;
+                        renodx_best_distance = renodx_distance;
+                        renodx_best_uv = (float2(renodx_half_xy) + 0.5f) / renodx_dimensions;
+                      }
+                    }
+                  }
+                }
+              }
+            }
+            if (renodx_sky_pair) {
+              _784 = renodx_best_uv.x;
+              _785 = renodx_best_uv.y;
+              _788 = __3__36__0__0__g_texSkyInscatter.SampleLevel(__0__4__0__0__g_staticPointClamp, renodx_best_uv, 0.0f);
+              _793 = __3__36__0__0__g_texSkyExtinction.SampleLevel(__0__4__0__0__g_staticPointClamp, renodx_best_uv, 0.0f);
+            }
+          }
+          if (renodx_sky_pair) _727 = 1;
+        }
+      }
+      // RenoDX: <<< [Patch: AtmosphereSkyPairedDepthValidation]
       _800 = _788.x;  // [sem: _3__36__0__0__g_texSkyInscatter_sampleLod_derived]
       _801 = _788.y;  // [sem: _3__36__0__0__g_texSkyInscatter_sampleLod_derived]
       _802 = _788.z;  // [sem: _3__36__0__0__g_texSkyInscatter_sampleLod_derived]

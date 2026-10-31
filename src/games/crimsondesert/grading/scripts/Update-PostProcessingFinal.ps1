@@ -15,6 +15,14 @@
 #     RCAS sharpening with re-tonemapped neighbor taps, RenoDX film grain, fade
 #     re-emission, plus the shared CA/grain-gate/vignette/Finalize patches. Detected
 #     by ExposureConstantBuffer b31.
+# Game 2.04.00 moved ExposureConstantBuffer to b30 (b30 and b31 are accepted, and
+# ColorBlindConstantBuffer b46 or b47) and added a native screen-shift prelude in every
+# final: when _postProcessParams1.z > 0 the scene color is sampled at a shifted or
+# mirrored UV, otherwise at TEXCOORD, and both branches copy the UV and the sample
+# components into shared temporaries that the rest of the shader reads. The center
+# color and UV used by the patches below are therefore resolved per file (see the
+# scene-sample section); 2.03.00 files, which read the sample swizzles directly at
+# TEXCOORD, still regenerate byte for byte.
 # Optional -NativeFolder re-stages each file from the fresh native decompile
 # (matched by the 0x hash in the file name) before patching.
 # Every skipped pattern is reported; treat any MISSING/FAILED list as
@@ -208,7 +216,7 @@ foreach ($file in $files) {
     $hasDepth = $content.Contains('__3__36__0__0__g_depth')
     # Fused permutations inline the tonemap and are the only finals reading the
     # exposure buffer; slim finals receive already-tonemapped scene color.
-    $isFused = [regex]::IsMatch($content, 'cbuffer \S+ExposureConstantBuffer : register\(b31, space35\)')
+    $isFused = [regex]::IsMatch($content, 'cbuffer \S+ExposureConstantBuffer : register\(b(?:30|31), space35\)')
     if ($isFused) { $fusedCount++ } else { $slimCount++ }
 
     if ($isFused) {
@@ -229,7 +237,7 @@ foreach ($file in $files) {
             }
         }
 
-        $exposureWrap = Set-CBufferWrap -Text $content -CBufferPattern '(?s)cbuffer __3__35__0__0__ExposureConstantBuffer : register\(b31, space35\) \{.*?\};' -Newline $newline
+        $exposureWrap = Set-CBufferWrap -Text $content -CBufferPattern '(?s)cbuffer __3__35__0__0__ExposureConstantBuffer : register\(b(?:30|31), space35\) \{.*?\};' -Newline $newline
         $content = $exposureWrap.Content
         if (-not $exposureWrap.Found) { $missingCBufferPattern.Add("$($file.Name): ExposureConstantBuffer") }
 
@@ -238,7 +246,7 @@ foreach ($file in $files) {
         if (-not $pushWrap.Found) { $missingCBufferPattern.Add("$($file.Name): GlobalPushConstants") }
 
         # HDR fused permutations have no color-blind cbuffer; wrap only when present.
-        $colorBlindWrap = Set-CBufferWrap -Text $content -CBufferPattern '(?s)cbuffer __3__35__0__0__ColorBlindConstantBuffer : register\(b47, space35\) \{.*?\};' -Newline $newline
+        $colorBlindWrap = Set-CBufferWrap -Text $content -CBufferPattern '(?s)cbuffer __3__35__0__0__ColorBlindConstantBuffer : register\(b(?:46|47), space35\) \{.*?\};' -Newline $newline
         $content = $colorBlindWrap.Content
         if (-not $colorBlindWrap.Found -and -not $isHdr) { $missingCBufferPattern.Add("$($file.Name): ColorBlindConstantBuffer") }
     } else {
@@ -254,22 +262,79 @@ foreach ($file in $files) {
     $sceneSample = if ($sceneSampleMatch.Success) { $sceneSampleMatch.Groups[1].Value } else { '' }
 
     $chromaticMatch = [regex]::Match($content, 'if\s*\(\s*_postProcessParams\.w\s*>\s*0\.0f\s*\)\s*\{')
+
+    # ---- Center color and UV of the scene sample ----
+    # 2.03.00 shape: the point sample at TEXCOORD is the only center read, and the
+    # chromatic-aberration else-branch and the film-grain else-branch read its
+    # swizzles directly (_41 = _18.x).
+    # 2.04.00 shape (native screen shift): the point sample is the else-branch of
+    # 'if (_postProcessParams1.z > 0.0f)'; its branch and the shifted SampleLevel
+    # branch both assign the UV (_101 = TEXCOORD.x / _83) and the components
+    # (_103 = _95.x / _87.x) to shared temporaries, and everything downstream reads
+    # those: the CA else-branch (_126 = _103), the film-grain else-branch
+    # (_172 = _104), the depth sample and the native sharpener taps (float2(_101, _102)).
+    # The patches use whichever spelling the file has, so the center color stays the
+    # native one and RenoDX never bypasses the screen shift. The same rule gives the
+    # UV for RenoDX's own scene re-samples (RCAS taps): they must be centered on the
+    # UV the center color came from, or the taps would surround the unshifted pixel
+    # while the center is the shifted one.
+    # Without a chromatic-aberration block the 2.03.00 swizzles stay the center color.
+    $centerX = ''; $centerY = ''; $centerZ = ''
+    if ($sceneSampleMatch.Success) { $centerX = "$sceneSample.x"; $centerY = "$sceneSample.y"; $centerZ = "$sceneSample.z" }
+    $shiftUvExpr = 'TEXCOORD'
+    $shiftUvActive = $false
+    if ($sceneSampleMatch.Success -and $chromaticMatch.Success -and $chromaticMatch.Index -gt $sceneSampleMatch.Index) {
+        $centerX = "$sceneSample.x"; $centerY = "$sceneSample.y"; $centerZ = "$sceneSample.z"
+        $sampleRegion = $content.Substring($sceneSampleMatch.Index, $chromaticMatch.Index - $sceneSampleMatch.Index)
+        $aliasX = [regex]::Match($sampleRegion, "(?m)^\s*(_\d+)\s*=\s*$([regex]::Escape($sceneSample))\.x\s*;")
+        $aliasY = [regex]::Match($sampleRegion, "(?m)^\s*(_\d+)\s*=\s*$([regex]::Escape($sceneSample))\.y\s*;")
+        $aliasZ = [regex]::Match($sampleRegion, "(?m)^\s*(_\d+)\s*=\s*$([regex]::Escape($sceneSample))\.z\s*;")
+        $aliasU = [regex]::Match($sampleRegion, '(?m)^\s*(_\d+)\s*=\s*TEXCOORD\.x\s*;')
+        $aliasV = [regex]::Match($sampleRegion, '(?m)^\s*(_\d+)\s*=\s*TEXCOORD\.y\s*;')
+        $aliasHits = @(@($aliasX, $aliasY, $aliasZ, $aliasU, $aliasV) | Where-Object { $_.Success })
+        if ($aliasHits.Count -eq 5) {
+            # Every alias must be assigned in both prelude branches (shifted and
+            # unshifted), or it is not the shared temporary the shader reads.
+            $prelude = $content.Substring(0, $chromaticMatch.Index)
+            $allShared = $true
+            foreach ($alias in @($aliasX, $aliasY, $aliasZ, $aliasU, $aliasV)) {
+                $assignCount = [regex]::Matches($prelude, "(?m)^\s*$([regex]::Escape($alias.Groups[1].Value))\s*=").Count
+                if ($assignCount -ne 2) { $allShared = $false }
+            }
+            if ($allShared) {
+                $centerX = $aliasX.Groups[1].Value
+                $centerY = $aliasY.Groups[1].Value
+                $centerZ = $aliasZ.Groups[1].Value
+                $shiftUvExpr = "float2($($aliasU.Groups[1].Value), $($aliasV.Groups[1].Value))"
+                $shiftUvActive = $true
+            } else {
+                $missing = $true
+            }
+        } elseif ($aliasHits.Count -ne 0) {
+            # A partial alias set is a third shape this script does not know.
+            $missing = $true
+        }
+    }
+    $shiftUvNote = if ($shiftUvActive) {
+        " The neighbor taps are centered on the native screen-shift UV $shiftUvExpr, the UV the center color was sampled at, so the taps stay aligned with the center while the shift is active (the UV equals TEXCOORD when it is not)."
+    } else { '' }
+
     $redVar = ''
     $blueVar = ''
     if ($chromaticMatch.Success -and -not $content.Contains('CUSTOM_CHROMATIC_ABERRATION')) {
         $chromaticEnd = Find-IfElseEnd -Text $content -IfMatch $chromaticMatch
         if ($chromaticEnd -gt 0 -and -not [string]::IsNullOrWhiteSpace($sceneSample)) {
             $chromaticBlock = $content.Substring($chromaticMatch.Index, $chromaticEnd - $chromaticMatch.Index)
-            $redMatch = [regex]::Match($chromaticBlock, "(?m)^\s*(_\d+)\s*=\s*$([regex]::Escape($sceneSample))\.x\s*;")
-            $blueMatch = [regex]::Match($chromaticBlock, "(?m)^\s*(_\d+)\s*=\s*$([regex]::Escape($sceneSample))\.z\s*;")
+            $redMatch = [regex]::Match($chromaticBlock, "(?m)^\s*(_\d+)\s*=\s*$([regex]::Escape($centerX))\s*;")
+            $blueMatch = [regex]::Match($chromaticBlock, "(?m)^\s*(_\d+)\s*=\s*$([regex]::Escape($centerZ))\s*;")
             if ($redMatch.Success -and $blueMatch.Success) {
                 $redVar = $redMatch.Groups[1].Value
                 $blueVar = $blueMatch.Groups[1].Value
                 $insert = $newline +
                     "  // RenoDX: >>> [Patch: FinalChromaticAberration] [Version: $finalControlsPatchVersion]$newline" +
                     "  // Description: Scales only the native red/blue chromatic-aberration offsets between the unchanged center sample and native shifted samples. The effective scalar is 1 when RenoDX is Off, preserving the native offsets.$newline" +
-                    "  $redVar = lerp($sceneSample.x, $redVar, CUSTOM_CHROMATIC_ABERRATION);$newline" +
-                    "  $blueVar = lerp($sceneSample.z, $blueVar, CUSTOM_CHROMATIC_ABERRATION);$newline" +
+                    "  $redVar = lerp($centerX, $redVar, CUSTOM_CHROMATIC_ABERRATION);$newline" +
+                    "  $blueVar = lerp($centerZ, $blueVar, CUSTOM_CHROMATIC_ABERRATION);$newline" +
                     "  // RenoDX: <<< [Patch: FinalChromaticAberration]$newline"
                 $content = $content.Substring(0, $chromaticEnd) + $insert + $content.Substring($chromaticEnd)
             } else {
@@ -306,12 +371,15 @@ foreach ($file in $files) {
             $filmEnd = Find-IfElseEnd -Text $content -IfMatch $filmGateMatch
             $filmBlock = $content.Substring($filmGateMatch.Index, $filmEnd - $filmGateMatch.Index)
             if ([string]::IsNullOrWhiteSpace($redVar) -or [string]::IsNullOrWhiteSpace($blueVar)) {
-                $redMatch = [regex]::Match($content, "(?m)^\s*(_\d+)\s*=\s*$([regex]::Escape($sceneSample))\.x\s*;")
-                $blueMatch = [regex]::Match($content, "(?m)^\s*(_\d+)\s*=\s*$([regex]::Escape($sceneSample))\.z\s*;")
+                # Search from the chromatic-aberration block on: in the screen-shift
+                # shape the prelude itself assigns the center aliases.
+                $searchFrom = if ($chromaticMatch.Success) { $chromaticMatch.Index } else { 0 }
+                $redMatch = [regex]::Match($content.Substring($searchFrom), "(?m)^\s*(_\d+)\s*=\s*$([regex]::Escape($centerX))\s*;")
+                $blueMatch = [regex]::Match($content.Substring($searchFrom), "(?m)^\s*(_\d+)\s*=\s*$([regex]::Escape($centerZ))\s*;")
                 if ($redMatch.Success) { $redVar = $redMatch.Groups[1].Value }
                 if ($blueMatch.Success) { $blueVar = $blueMatch.Groups[1].Value }
             }
-            $colorMatch = [regex]::Match($filmBlock, "(?s)else\s*\{\s*(_\d+)\s*=\s*$([regex]::Escape($redVar))\s*;\s*(_\d+)\s*=\s*$([regex]::Escape($sceneSample))\.y\s*;\s*(_\d+)\s*=\s*$([regex]::Escape($blueVar))\s*;")
+            $colorMatch = [regex]::Match($filmBlock, "(?s)else\s*\{\s*(_\d+)\s*=\s*$([regex]::Escape($redVar))\s*;\s*(_\d+)\s*=\s*$([regex]::Escape($centerY))\s*;\s*(_\d+)\s*=\s*$([regex]::Escape($blueVar))\s*;")
             if ($filmEnd -gt 0 -and $colorMatch.Success) {
                 $colorX = $colorMatch.Groups[1].Value
                 $colorY = $colorMatch.Groups[2].Value
@@ -320,13 +388,13 @@ foreach ($file in $files) {
                 if ($isHdr) {
                     $postProcessBlock = $newline +
                         "  // RenoDX: >>> [Patch: FinalCustomPostProcessingHDR] [Version: $patchVersion]$newline" +
-                        "  // Description: When custom film grain or sharpening is selected, decodes the HDR intermediate with the matching native/custom luminance scale, applies the shared post-process once in BT.709, and restores the PQ intermediate. RenoDX Off clears both type flags, so this block does not execute.$newline" +
+                        "  // Description: When custom film grain or sharpening is selected, decodes the HDR intermediate with the matching native/custom luminance scale, applies the shared post-process once in BT.709, and restores the PQ intermediate. RenoDX Off clears both type flags, so this block does not execute.$shiftUvNote$newline" +
                         "  if (CUSTOM_FILM_GRAIN_TYPE != 0 || CUSTOM_SHARPENING_TYPE != 0) {$newline" +
                         "    float3 color_pq = float3($colorX, $colorY, $colorZ);$newline$newline" +
                         "    float scaling = RENODX_TONE_MAP_TYPE == 0 ? 100.0f : RENODX_DIFFUSE_WHITE_NITS;$newline" +
                         "    float3 color_bt2020 = renodx::color::pq::DecodeSafe(color_pq, scaling);$newline" +
                         "    float3 color_bt709 = renodx::color::bt709::from::BT2020(color_bt2020);$newline" +
-                        "    color_bt709 = CustomPostProcessing(color_bt709, TEXCOORD, __3__36__0__0__g_sceneColor, __0__4__0__0__g_staticBilinearClamp, 0, scaling);$newline" +
+                        "    color_bt709 = CustomPostProcessing(color_bt709, $shiftUvExpr, __3__36__0__0__g_sceneColor, __0__4__0__0__g_staticBilinearClamp, 0, scaling);$newline" +
                         "    color_bt2020 = renodx::color::bt2020::from::BT709(color_bt709);$newline" +
                         "    color_pq = renodx::color::pq::EncodeSafe(color_bt2020, scaling);$newline$newline" +
                         "    $colorX = color_pq.x;$newline" +
@@ -337,10 +405,10 @@ foreach ($file in $files) {
                 } else {
                     $postProcessBlock = $newline +
                         "  // RenoDX: >>> [Patch: FinalCustomPostProcessingSDR] [Version: $patchVersion]$newline" +
-                        "  // Description: When custom film grain or sharpening is selected, decodes the native sRGB-domain color, applies the shared post-process once, and restores the native sRGB storage encoding. RenoDX Off clears both type flags, so this block does not execute.$newline" +
+                        "  // Description: When custom film grain or sharpening is selected, decodes the native sRGB-domain color, applies the shared post-process once, and restores the native sRGB storage encoding. RenoDX Off clears both type flags, so this block does not execute.$shiftUvNote$newline" +
                         "  if (CUSTOM_FILM_GRAIN_TYPE != 0 || CUSTOM_SHARPENING_TYPE != 0) {$newline" +
                         "    float3 color_bt709 = renodx::color::srgb::Decode(float3($colorX, $colorY, $colorZ));$newline" +
-                        "    color_bt709 = CustomPostProcessing(color_bt709, TEXCOORD, __3__36__0__0__g_sceneColor, __0__4__0__0__g_staticBilinearClamp, 1);$newline" +
+                        "    color_bt709 = CustomPostProcessing(color_bt709, $shiftUvExpr, __3__36__0__0__g_sceneColor, __0__4__0__0__g_staticBilinearClamp, 1);$newline" +
                         "    color_bt709 = renodx::color::srgb::Encode(color_bt709);$newline" +
                         "    $colorX = color_bt709.x;$newline" +
                         "    $colorY = color_bt709.y;$newline" +
@@ -556,15 +624,15 @@ foreach ($file in $files) {
                 "$ind" + "float3 _rndx_tonemapped_color = TonemapReplacer(float3($inR, $inG, $inB));$newline" +
                 "$ind// RenoDX: <<< [Patch: FusedFinalTonemapReplace]$newline" +
                 "$ind// RenoDX: >>> [Patch: FusedFinalSharpening] [Version: $patchVersion]$newline" +
-                "$ind// Description: The standalone final pass is where RenoDX RCAS sharpening runs, but this fused permutation tonemaps inside the final pass itself, so no completed final-color texture exists to sample neighbor pixels from. Reconstruct the four RCAS neighbor taps by sampling the raw scene color one texel away in each direction and pass each tap through the same TonemapReplacer applied to the center pixel, then run the shared RCAS resolve. The fused vanilla sharpener, where this permutation carried one, was removed together with the replaced tonemap segment above.$newline" +
+                "$ind// Description: The standalone final pass is where RenoDX RCAS sharpening runs, but this fused permutation tonemaps inside the final pass itself, so no completed final-color texture exists to sample neighbor pixels from. Reconstruct the four RCAS neighbor taps by sampling the raw scene color one texel away in each direction and pass each tap through the same TonemapReplacer applied to the center pixel, then run the shared RCAS resolve. The fused vanilla sharpener, where this permutation carried one, was removed together with the replaced tonemap segment above.$shiftUvNote$newline" +
                 "$ind" + "if (CUSTOM_SHARPENING_TYPE == 1 && CUSTOM_SHARPENING > 0.f) {$newline" +
                 "$ind  uint _rndx_scene_w, _rndx_scene_h;$newline" +
                 "$ind  $sceneRes.GetDimensions(_rndx_scene_w, _rndx_scene_h);$newline" +
                 "$ind  float2 _rndx_texel = 1.0f / float2(_rndx_scene_w, _rndx_scene_h);$newline" +
-                "$ind  float3 _rndx_tap_b = TonemapReplacer($sceneRes.SampleLevel($clampSampler, TEXCOORD + float2(0.0f, -_rndx_texel.y), 0).rgb);$newline" +
-                "$ind  float3 _rndx_tap_d = TonemapReplacer($sceneRes.SampleLevel($clampSampler, TEXCOORD + float2(-_rndx_texel.x, 0.0f), 0).rgb);$newline" +
-                "$ind  float3 _rndx_tap_f = TonemapReplacer($sceneRes.SampleLevel($clampSampler, TEXCOORD + float2(_rndx_texel.x, 0.0f), 0).rgb);$newline" +
-                "$ind  float3 _rndx_tap_h = TonemapReplacer($sceneRes.SampleLevel($clampSampler, TEXCOORD + float2(0.0f, _rndx_texel.y), 0).rgb);$newline" +
+                "$ind  float3 _rndx_tap_b = TonemapReplacer($sceneRes.SampleLevel($clampSampler, $shiftUvExpr + float2(0.0f, -_rndx_texel.y), 0).rgb);$newline" +
+                "$ind  float3 _rndx_tap_d = TonemapReplacer($sceneRes.SampleLevel($clampSampler, $shiftUvExpr + float2(-_rndx_texel.x, 0.0f), 0).rgb);$newline" +
+                "$ind  float3 _rndx_tap_f = TonemapReplacer($sceneRes.SampleLevel($clampSampler, $shiftUvExpr + float2(_rndx_texel.x, 0.0f), 0).rgb);$newline" +
+                "$ind  float3 _rndx_tap_h = TonemapReplacer($sceneRes.SampleLevel($clampSampler, $shiftUvExpr + float2(0.0f, _rndx_texel.y), 0).rgb);$newline" +
                 "$ind  _rndx_tonemapped_color = ApplyRCASTaps(_rndx_tonemapped_color, _rndx_tap_b, _rndx_tap_d, _rndx_tap_f, _rndx_tap_h);$newline" +
                 "$ind}$newline" +
                 "$ind// RenoDX: <<< [Patch: FusedFinalSharpening]$newline" +

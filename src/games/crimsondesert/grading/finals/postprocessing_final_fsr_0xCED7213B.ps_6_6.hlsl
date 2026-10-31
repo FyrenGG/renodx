@@ -1,3 +1,8 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Imports "../../common.hlsl" for the common RenoDX color and shader-injection declarations used below.
+#include "../../common.hlsl"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 Texture2D<float4> __3__36__0__0__g_sceneColor : register(t16, space36);
 
 cbuffer __3__35__0__0__SceneConstantBuffer : register(b16, space35) {
@@ -224,7 +229,17 @@ float4 main(
     _123 = _100;
     _124 = _102;
   }
-  if (_slopeParams.w > 0.0f) {
+  // RenoDX: >>> [Patch: FinalChromaticAberration] [Version: 1.16.00]
+  // Description: Scales only the native red/blue chromatic-aberration offsets between the unchanged center sample and native shifted samples. The effective scalar is 1 when RenoDX is Off, preserving the native offsets.
+  _123 = lerp(_100, _123, CUSTOM_CHROMATIC_ABERRATION);
+  _124 = lerp(_102, _124, CUSTOM_CHROMATIC_ABERRATION);
+  // RenoDX: <<< [Patch: FinalChromaticAberration]
+
+  // RenoDX: >>> [Patch: CustomFilmGrainGate] [Version: 1.16.00]
+  // Description: Keeps the native film-grain branch enabled only when its native strength is positive and RenoDX custom film grain is not selected. RenoDX Off clears the custom type flag, restoring the native condition.
+  bool vanilla_film_grain = (_slopeParams.w > 0.0f) && CUSTOM_FILM_GRAIN_TYPE == 0;
+  if (vanilla_film_grain) {
+  // RenoDX: <<< [Patch: CustomFilmGrainGate]
     _134 = ((TEXCOORD.y + 4.0f) * (TEXCOORD.x + 4.0f)) * _time.x;
     _135 = _134 * 0.7692308f;
     _139 = frac(abs(_135));
@@ -241,6 +256,18 @@ float4 main(
     _169 = _101;
     _170 = _124;
   }
+  // RenoDX: >>> [Patch: FinalCustomPostProcessingSDR] [Version: 1.13.00]
+  // Description: When custom film grain or sharpening is selected, decodes the native sRGB-domain color, applies the shared post-process once, and restores the native sRGB storage encoding. RenoDX Off clears both type flags, so this block does not execute. The neighbor taps are centered on the native screen-shift UV float2(_98, _99), the UV the center color was sampled at, so the taps stay aligned with the center while the shift is active (the UV equals TEXCOORD when it is not).
+  if (CUSTOM_FILM_GRAIN_TYPE != 0 || CUSTOM_SHARPENING_TYPE != 0) {
+    float3 color_bt709 = renodx::color::srgb::Decode(float3(_168, _169, _170));
+    color_bt709 = CustomPostProcessing(color_bt709, float2(_98, _99), __3__36__0__0__g_sceneColor, __0__4__0__0__g_staticBilinearClamp, 1);
+    color_bt709 = renodx::color::srgb::Encode(color_bt709);
+    _168 = color_bt709.x;
+    _169 = color_bt709.y;
+    _170 = color_bt709.z;
+  }
+  // RenoDX: <<< [Patch: FinalCustomPostProcessingSDR]
+
   _201 = 1.0f - abs(_etcParams.w);
   _205 = saturate(_etcParams.w);  // [sem: expr_sat]
   _206 = (_201 * saturate(select((_168 < 0.04045f), (_168 * 0.07739938f), exp2(log2((_168 + 0.055f) * 0.94786733f) * 2.4f)))) + _205;
@@ -275,7 +302,10 @@ float4 main(
   }
   _338 = abs(_287);
   _339 = abs(_288 + -1.0f);
-  _343 = saturate(1.0f - ((_335 * _postProcessParams.x) * dot(float2(_338, _339), float2(_338, _339))));  // [sem: expr_sat]
+  // RenoDX: >>> [Patch: FinalVignetteStrength] [Version: 1.16.00]
+  // Description: The native final pass derives its vignette attenuation from _postProcessParams.x and the squared screen-space radius. This block multiplies only that native coefficient by CUSTOM_VIGNETTE so the control scales the existing vignette without changing its center, falloff equation, saturation, or output routing. CUSTOM_VIGNETTE resolves to 1 when RenoDX is Off, restoring the native expression.
+  _343 = saturate(1.0f - ((_335 * _postProcessParams.x * CUSTOM_VIGNETTE) * dot(float2(_338, _339), float2(_338, _339))));  // [sem: expr_sat]
+  // RenoDX: <<< [Patch: FinalVignetteStrength]
   if (!(SV_Position.y < _viewDir.w)) {
     if (!(SV_Position.y >= (_screenSizeAndInvSize.y - _viewDir.w))) {
       _357 = (_343 * exp2(log2(saturate(mad(_colorBlind0.z, _246, mad(_colorBlind0.y, _245, (_244 * _colorBlind0.x))))) * _276));
@@ -295,5 +325,10 @@ float4 main(
   SV_Target.y = _358;
   SV_Target.z = _359;
   SV_Target.w = _103;
+
+  // RenoDX: >>> [Patch: FinalizePostProcessSDR] [Version: 1.13.00]
+  // Description: Runs the shared SDR finalizer after the native output has been assembled so enabled RenoDX display adjustments are applied once. Its effective controls are neutral when RenoDX is Off.
+  SV_Target.xyz = FinalizeSDR(SV_Target.xyz, _sunDirection.y, _moonDirection.y);
+  // RenoDX: <<< [Patch: FinalizePostProcessSDR]
   return SV_Target;
 }

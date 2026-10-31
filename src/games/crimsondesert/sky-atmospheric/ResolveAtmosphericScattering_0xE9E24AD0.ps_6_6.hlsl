@@ -1,3 +1,8 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 2.03.00]
+// Description: Uses the existing injected feature flags to toggle atmospheric foliage validation.
+#include "../shared.h"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 Texture2D<float4> __3__36__0__0__g_texSkyInscatter : register(t32, space36);
 
 Texture2D<float4> __3__36__0__0__g_texSkyExtinction : register(t41, space36);
@@ -119,6 +124,301 @@ struct OutputSignature {
   float4 SV_Target : SV_Target;
   float4 SV_Target_1 : SV_Target1;
 };
+
+// RenoDX: >>> [Patch: AtmospherePairedDepthValidation] [Version: 2.03.00]
+// Description: Uses depth-matched atmosphere pairs for foreground reconstruction and
+// temporal accumulation. Missing support retains the native current pair with invalid
+// depth for compositing instead of removing the atmosphere.
+bool RenoDXFogDepthMatches(float sampleDepth, float targetLinearDepth, bool history) {
+  if (!isfinite(sampleDepth) || !(sampleDepth >= 1e-07f)) return false;
+  const float sampleLinearDepth = _nearFarProj.x / max(1e-07f, sampleDepth);
+  const float minimumDepth = min(sampleLinearDepth, targetLinearDepth);
+  const float maximumDepth = max(sampleLinearDepth, targetLinearDepth);
+  const float tolerance = history
+      ? 0.1f + max(0.0f, minimumDepth - 20000.0f) * 0.0001f
+      : 0.1f;
+  return (maximumDepth - minimumDepth) / max(1e-06f, maximumDepth) <= tolerance;
+}
+
+struct RenoDXFogHistory {
+  float3 radiance;
+  float3 transmittance;
+  bool valid;
+};
+
+RenoDXFogHistory RenoDXLoadFogHistory(float2 uv, float targetLinearDepth, bool pointHistory) {
+  RenoDXFogHistory result = { float3(0.0f, 0.0f, 0.0f), float3(1.0f, 1.0f, 1.0f), false };
+  if (_temporalReprojectionParams.w > 0.5f || any(!isfinite(uv)) || any(uv < 0.0f) || any(uv > 1.0f)) return result;
+  uint width, height;
+  uint extinctionWidth, extinctionHeight;
+  __3__36__0__0__g_texSkyInscatterHistory.GetDimensions(width, height);
+  __3__36__0__0__g_texSkyExtinctionHistory.GetDimensions(extinctionWidth, extinctionHeight);
+  if (width == 0u || height == 0u || width != extinctionWidth || height != extinctionHeight) return result;
+  const int2 dimensions = int2(width, height);
+  const int2 pointXY = clamp(int2(floor(uv * float2(dimensions))), int2(0, 0), dimensions - 1);
+  if (pointHistory) {
+    const float4 pointRadiance = __3__36__0__0__g_texSkyInscatterHistory.Load(int3(pointXY, 0));
+    if (RenoDXFogDepthMatches(pointRadiance.a, targetLinearDepth, true)) {
+      result.radiance = pointRadiance.rgb;
+      result.transmittance = __3__36__0__0__g_texSkyExtinctionHistory.Load(int3(pointXY, 0)).rgb;
+      result.valid = true;
+      return result;
+    }
+  }
+  const float2 samplePosition = uv * float2(dimensions) - 0.5f;
+  const int2 sampleBase = int2(floor(samplePosition));
+  const float2 fraction = frac(samplePosition);
+  bool everyContributingTapValid = true;
+  float bestDepthError = 3.4028235e+38f;
+  float bestSpatialError = 3.4028235e+38f;
+  [unroll] for (int y = 0; y < 2; ++y) {
+    [unroll] for (int x = 0; x < 2; ++x) {
+      const int2 xy = clamp(sampleBase + int2(x, y), int2(0, 0), dimensions - 1);
+      const float weight = (x == 0 ? 1.0f - fraction.x : fraction.x)
+                         * (y == 0 ? 1.0f - fraction.y : fraction.y);
+      const float4 radiance = __3__36__0__0__g_texSkyInscatterHistory.Load(int3(xy, 0));
+      const bool valid = RenoDXFogDepthMatches(radiance.a, targetLinearDepth, true);
+      everyContributingTapValid = everyContributingTapValid && (weight == 0.0f || valid);
+      if (valid && weight > 0.0f) {
+        const float depthError = abs(_nearFarProj.x / max(1e-07f, radiance.a) - targetLinearDepth);
+        const float2 displacement = float2(xy) - samplePosition;
+        const float spatialError = dot(displacement, displacement);
+        if (!result.valid || depthError < bestDepthError || (depthError == bestDepthError && spatialError < bestSpatialError)) {
+          bestDepthError = depthError;
+          bestSpatialError = spatialError;
+          result.radiance = radiance.rgb;
+          result.transmittance = __3__36__0__0__g_texSkyExtinctionHistory.Load(int3(xy, 0)).rgb;
+          result.valid = true;
+        }
+      }
+    }
+  }
+  if (!pointHistory && everyContributingTapValid && result.valid) {
+    result.radiance = __3__36__0__0__g_texSkyInscatterHistory.SampleLevel(__0__4__0__0__g_staticBilinearClamp, uv, 0.0f).rgb;
+    result.transmittance = __3__36__0__0__g_texSkyExtinctionHistory.SampleLevel(__0__4__0__0__g_staticBilinearClamp, uv, 0.0f).rgb;
+  }
+  return result;
+}
+
+OutputSignature RenoDXResolveForegroundFog(int2 centerXY, float2 historyUV, float targetDepth,
+                                         float targetLinearDepth, float radialDistance,
+                                         int phase, int2 targetParity) {
+  uint width, height;
+  __3__36__0__0__g_texSkyInscatter.GetDimensions(width, height);
+  const int2 dimensions = max(int2(width, height), int2(1, 1));
+  float3 currentRadiance = 0.0f;
+  float3 currentTransmittance = 1.0f;
+  float3 minimumRadiance = 3.4028235e+38f;
+  float3 maximumRadiance = -3.4028235e+38f;
+  float3 minimumTransmittance = 3.4028235e+38f;
+  float3 maximumTransmittance = -3.4028235e+38f;
+  float bestDepthError = 3.4028235e+38f;
+  bool currentValid = false;
+  bool selectedCenter = false;
+  bool allGeometry = true;
+  bool allOpaque = true;
+  [unroll] for (int y = -1; y <= 1; ++y) {
+    [unroll] for (int x = -1; x <= 1; ++x) {
+      if (radialDistance > 128.0f || (x == 0 && y == 0)) {
+        const int2 xy = clamp(centerXY + int2(x, y), int2(0, 0), dimensions - 1);
+        const float4 radiance = __3__36__0__0__g_texSkyInscatter.Load(int3(xy, 0));
+        const float3 transmittance = __3__36__0__0__g_texSkyExtinction.Load(int3(xy, 0)).rgb;
+        allGeometry = allGeometry && radiance.a >= 1e-07f;
+        allOpaque = allOpaque && dot(transmittance, float3(0.212671f, 0.71516f, 0.072169f)) < 0.01f;
+        if (RenoDXFogDepthMatches(radiance.a, targetLinearDepth, false)) {
+          minimumRadiance = min(minimumRadiance, radiance.rgb);
+          maximumRadiance = max(maximumRadiance, radiance.rgb);
+          minimumTransmittance = min(minimumTransmittance, transmittance);
+          maximumTransmittance = max(maximumTransmittance, transmittance);
+          const float sampleLinearDepth = _nearFarProj.x / max(1e-07f, radiance.a);
+          const float maximumDepth = max(sampleLinearDepth, targetLinearDepth);
+          const float depthError = (maximumDepth - min(sampleLinearDepth, targetLinearDepth)) / max(1e-06f, maximumDepth);
+          const bool isCenter = x == 0 && y == 0;
+          if (!currentValid || isCenter || (!selectedCenter && depthError < bestDepthError)) {
+            currentRadiance = radiance.rgb;
+            currentTransmittance = transmittance;
+            bestDepthError = depthError;
+            selectedCenter = isCenter;
+          }
+          currentValid = true;
+        }
+      }
+    }
+  }
+  RenoDXFogHistory history = RenoDXLoadFogHistory(historyUV, targetLinearDepth, !allOpaque && !allGeometry);
+  if (history.valid && currentValid) {
+    history.radiance = clamp(history.radiance, minimumRadiance, maximumRadiance);
+    history.transmittance = clamp(history.transmittance, minimumTransmittance, maximumTransmittance);
+  }
+  if (!currentValid && !history.valid) {
+    // Preserve the native current sample for compositing, but do not admit this
+    // unsupported pair as depth-matched history on a later frame.
+    OutputSignature fallback;
+    fallback.SV_Target = float4(__3__36__0__0__g_texSkyInscatter.Load(int3(centerXY, 0)).rgb, -1.0f);
+    fallback.SV_Target_1 = float4(__3__36__0__0__g_texSkyExtinction.Load(int3(centerXY, 0)).rgb, 0.0f);
+    return fallback;
+  }
+  const float historyWeight = (!currentValid || phase % 2 != targetParity.x || phase / 2 != targetParity.y) ? 1.0f : 0.8f;
+  const float3 radiance = history.valid ? lerp(currentRadiance, history.radiance, historyWeight) : currentRadiance;
+  const float3 transmittance = history.valid ? lerp(currentTransmittance, history.transmittance, historyWeight) : currentTransmittance;
+  OutputSignature result;
+  result.SV_Target = float4(radiance, (currentValid || history.valid) ? targetDepth : -1.0f);
+  result.SV_Target_1 = float4(transmittance, 0.0f);
+  return result;
+}
+// RenoDX: <<< [Patch: AtmospherePairedDepthValidation]
+
+// RenoDX: >>> [Patch: AtmosphereSkyPairedDepthValidation] [Version: 2.03.00]
+// Description: Reconstructs sky only from atmosphere pairs carrying sky depth. The
+// producer retains raw depth, while resolved history uses a zero sky tag. Unsupported
+// current or history samples never enter the color bounds or temporal blend. Without
+// support, the native current pair remains available to compositing with invalid depth.
+bool RenoDXCurrentSkyDepth(float depth) {
+  return isfinite(depth) && depth >= 0.0f && depth < 1e-07f;
+}
+
+RenoDXFogHistory RenoDXLoadSkyHistory(float2 uv, bool pointHistory) {
+  RenoDXFogHistory result = { float3(0.0f, 0.0f, 0.0f), float3(1.0f, 1.0f, 1.0f), false };
+  if (_temporalReprojectionParams.w > 0.5f || any(!isfinite(uv)) || any(uv < 0.0f) || any(uv > 1.0f)) return result;
+  uint width, height;
+  uint extinctionWidth, extinctionHeight;
+  __3__36__0__0__g_texSkyInscatterHistory.GetDimensions(width, height);
+  __3__36__0__0__g_texSkyExtinctionHistory.GetDimensions(extinctionWidth, extinctionHeight);
+  if (width == 0u || height == 0u || width != extinctionWidth || height != extinctionHeight) return result;
+  const int2 dimensions = int2(width, height);
+  const int2 pointXY = clamp(int2(floor(uv * float2(dimensions))), int2(0, 0), dimensions - 1);
+  if (pointHistory) {
+    const float4 pointRadiance = __3__36__0__0__g_texSkyInscatterHistory.Load(int3(pointXY, 0));
+    if (pointRadiance.a == 0.0f) {
+      result.radiance = pointRadiance.rgb;
+      result.transmittance = __3__36__0__0__g_texSkyExtinctionHistory.Load(int3(pointXY, 0)).rgb;
+      result.valid = true;
+      return result;
+    }
+  }
+  const float2 samplePosition = uv * float2(dimensions) - 0.5f;
+  const int2 sampleBase = int2(floor(samplePosition));
+  const float2 fraction = frac(samplePosition);
+  bool everyContributingTapValid = true;
+  float bestSpatialError = 3.4028235e+38f;
+  [unroll] for (int y = 0; y < 2; ++y) {
+    [unroll] for (int x = 0; x < 2; ++x) {
+      const int2 xy = clamp(sampleBase + int2(x, y), int2(0, 0), dimensions - 1);
+      const float weight = (x == 0 ? 1.0f - fraction.x : fraction.x)
+                         * (y == 0 ? 1.0f - fraction.y : fraction.y);
+      const float4 radiance = __3__36__0__0__g_texSkyInscatterHistory.Load(int3(xy, 0));
+      const bool valid = radiance.a == 0.0f;
+      everyContributingTapValid = everyContributingTapValid && (weight == 0.0f || valid);
+      if (valid && weight > 0.0f) {
+        const float2 displacement = float2(xy) - samplePosition;
+        const float spatialError = dot(displacement, displacement);
+        if (!result.valid || spatialError < bestSpatialError) {
+          bestSpatialError = spatialError;
+          result.radiance = radiance.rgb;
+          result.transmittance = __3__36__0__0__g_texSkyExtinctionHistory.Load(int3(xy, 0)).rgb;
+          result.valid = true;
+        }
+      }
+    }
+  }
+  if (!pointHistory && everyContributingTapValid && result.valid) {
+    result.radiance = __3__36__0__0__g_texSkyInscatterHistory.SampleLevel(__0__4__0__0__g_staticBilinearClamp, uv, 0.0f).rgb;
+    result.transmittance = __3__36__0__0__g_texSkyExtinctionHistory.SampleLevel(__0__4__0__0__g_staticBilinearClamp, uv, 0.0f).rgb;
+  }
+  return result;
+}
+
+// RenoDX: >>> [Patch: AtmosphereSkyHistoryProjection] [Version: 2.03.00]
+// Description: Reprojects the sky direction between the jittered current and
+// history grids. Keeping the direction homogeneous removes camera translation
+// and camera-relative origin changes; invalid projections admit no history.
+float2 RenoDXSkyHistoryUV(float2 sourceUV) {
+  const float4 farH = mul(_invViewProjRelative, float4(sourceUV.x * 2.0f - 1.0f, 1.0f - sourceUV.y * 2.0f, 0.0f, 1.0f));
+  // Inverse-projection column 2 is the homogeneous perspective camera center.
+  // Remove that center before setting w=0, including finite-far projections.
+  const float4 cameraH = float4(_invViewProjRelative[0].z, _invViewProjRelative[1].z,
+                               _invViewProjRelative[2].z, _invViewProjRelative[3].z);
+  if (any(!isfinite(farH)) || any(!isfinite(cameraH)) || cameraH.w == 0.0f) return float2(-1.0f, -1.0f);
+  const float3 direction = farH.xyz - cameraH.xyz * (farH.w / cameraH.w);
+  const float4 previousClip = mul(_viewProjRelativePrev, float4(direction, 0.0f));
+  if (any(!isfinite(previousClip)) || previousClip.w <= 0.0f) return float2(-1.0f, -1.0f);
+  const float2 previousNDC = previousClip.xy / previousClip.w;
+  return float2(previousNDC.x * 0.5f + 0.5f, 0.5f - previousNDC.y * 0.5f);
+}
+// RenoDX: <<< [Patch: AtmosphereSkyHistoryProjection]
+
+OutputSignature RenoDXResolveSkyFog(int2 centerXY, float2 historyUV, int phase, int2 targetParity) {
+  uint width, height;
+  uint extinctionWidth, extinctionHeight;
+  __3__36__0__0__g_texSkyInscatter.GetDimensions(width, height);
+  __3__36__0__0__g_texSkyExtinction.GetDimensions(extinctionWidth, extinctionHeight);
+  const bool dimensionsValid = width != 0u && height != 0u && width == extinctionWidth && height == extinctionHeight;
+  const int2 dimensions = max(int2(width, height), int2(1, 1));
+  float3 currentRadiance = 0.0f;
+  float3 currentTransmittance = 1.0f;
+  float3 minimumRadiance = 3.4028235e+38f;
+  float3 maximumRadiance = -3.4028235e+38f;
+  float3 minimumTransmittance = 3.4028235e+38f;
+  float3 maximumTransmittance = -3.4028235e+38f;
+  float bestSpatialError = 3.4028235e+38f;
+  bool currentValid = false;
+  bool allSky = dimensionsValid;
+  bool allGeometry = dimensionsValid;
+  bool allOpaque = dimensionsValid;
+  if (dimensionsValid) {
+    [unroll] for (int y = -1; y <= 1; ++y) {
+      [unroll] for (int x = -1; x <= 1; ++x) {
+        const int2 xy = clamp(centerXY + int2(x, y), int2(0, 0), dimensions - 1);
+        const float4 radiance = __3__36__0__0__g_texSkyInscatter.Load(int3(xy, 0));
+        const float3 transmittance = __3__36__0__0__g_texSkyExtinction.Load(int3(xy, 0)).rgb;
+        const bool valid = RenoDXCurrentSkyDepth(radiance.a);
+        allSky = allSky && valid;
+        allGeometry = allGeometry && isfinite(radiance.a) && radiance.a >= 1e-07f;
+        allOpaque = allOpaque && dot(transmittance, float3(0.212671f, 0.71516f, 0.072169f)) < 0.01f;
+        if (valid) {
+          minimumRadiance = min(minimumRadiance, radiance.rgb);
+          maximumRadiance = max(maximumRadiance, radiance.rgb);
+          minimumTransmittance = min(minimumTransmittance, transmittance);
+          maximumTransmittance = max(maximumTransmittance, transmittance);
+          const float2 displacement = float2(xy - centerXY);
+          const float spatialError = dot(displacement, displacement);
+          if (!currentValid || spatialError < bestSpatialError) {
+            bestSpatialError = spatialError;
+            currentRadiance = radiance.rgb;
+            currentTransmittance = transmittance;
+          }
+          currentValid = true;
+        }
+      }
+    }
+  }
+  RenoDXFogHistory history = RenoDXLoadSkyHistory(historyUV, !allOpaque && !allSky && !allGeometry);
+  if (history.valid && currentValid) {
+    history.radiance = clamp(history.radiance, minimumRadiance, maximumRadiance);
+    history.transmittance = clamp(history.transmittance, minimumTransmittance, maximumTransmittance);
+  }
+  if (!currentValid && !history.valid) {
+    // A sky half texel can also supply the native fallback for a thin foreground
+    // receiver. Keep its atmosphere data while leaving its depth unvalidated.
+    OutputSignature fallback;
+    fallback.SV_Target = float4(__3__36__0__0__g_texSkyInscatter.Load(int3(centerXY, 0)).rgb, -1.0f);
+    fallback.SV_Target_1 = float4(__3__36__0__0__g_texSkyExtinction.Load(int3(centerXY, 0)).rgb, 0.0f);
+    return fallback;
+  }
+  float3 radiance = currentRadiance;
+  float3 transmittance = currentTransmittance;
+  if (history.valid) {
+    // Renormalize over supported samples so missing current data cannot darken valid history.
+    const float historyWeight = !currentValid || phase % 2 != targetParity.x || phase / 2 != targetParity.y ? 1.0f : 0.8f;
+    radiance = lerp(currentRadiance, history.radiance, historyWeight);
+    transmittance = lerp(currentTransmittance, history.transmittance, historyWeight);
+  }
+  OutputSignature result;
+  result.SV_Target = float4(radiance, (currentValid || history.valid) ? 0.0f : -1.0f);
+  result.SV_Target_1 = float4(transmittance, 0.0f);
+  return result;
+}
+// RenoDX: <<< [Patch: AtmosphereSkyPairedDepthValidation]
 
 OutputSignature main(
   precise noperspective float4 SV_Position : SV_Position,
@@ -297,6 +597,20 @@ OutputSignature main(
   _130 = mad((_viewProjRelativeNoJitterPrev[3].z), _102, mad((_viewProjRelativeNoJitterPrev[3].y), _101, ((_viewProjRelativeNoJitterPrev[3].x) * _100))) + (_viewProjRelativeNoJitterPrev[3].w);
   _135 = (((mad((_viewProjRelativeNoJitterPrev[0].z), _102, mad((_viewProjRelativeNoJitterPrev[0].y), _101, ((_viewProjRelativeNoJitterPrev[0].x) * _100))) + (_viewProjRelativeNoJitterPrev[0].w)) / _130) * 0.5f) + 0.5f;
   _136 = 0.5f - (((mad((_viewProjRelativeNoJitterPrev[1].z), _102, mad((_viewProjRelativeNoJitterPrev[1].y), _101, ((_viewProjRelativeNoJitterPrev[1].x) * _100))) + (_viewProjRelativeNoJitterPrev[1].w)) / _130) * 0.5f);
+  // RenoDX: >>> [Patch: AtmospherePairedDepthValidation] [Version: 2.03.00]
+  // Description: Uses paired depth for foreground reconstruction.
+  if (ATMOSPHERIC_FOLIAGE_FLICKER_FIX != 0.0f && !_55) {
+    return RenoDXResolveForegroundFog(int2(_17, _18), float2(_135, _136), _49, _54,
+                                     sqrt((_100 * _100) + (_101 * _101) + (_102 * _102)),
+                                     _37, int2(_42, _43));
+  }
+  // RenoDX: <<< [Patch: AtmospherePairedDepthValidation]
+  // RenoDX: >>> [Patch: AtmosphereSkyPairedDepthValidation] [Version: 2.03.00]
+  // Description: Validates current and history sky pairs before assigning a resolved sky tag.
+  if (ATMOSPHERIC_FOLIAGE_FLICKER_FIX != 0.0f && _55) {
+    return RenoDXResolveSkyFog(int2(_17, _18), RenoDXSkyHistoryUV(TEXCOORD), _37, int2(_42, _43));
+  }
+  // RenoDX: <<< [Patch: AtmosphereSkyPairedDepthValidation]
   if ((_55) || (sqrt(((_101 * _101) + (_100 * _100)) + (_102 * _102)) > 128.0f)) {
     _147 = _31;
     _148 = _56;
@@ -589,7 +903,10 @@ OutputSignature main(
   SV_Target.x = _435;
   SV_Target.y = _436;
   SV_Target.z = _437;
-  SV_Target.w = 1.0f;
+  // RenoDX: >>> [Patch: AtmospherePairedDepthValidation] [Version: 2.03.00]
+  // Description: Tags sky depth when validation is enabled; Off preserves the native alpha.
+  SV_Target.w = ATMOSPHERIC_FOLIAGE_FLICKER_FIX != 0.0f ? 0.0f : 1.0f;
+  // RenoDX: <<< [Patch: AtmospherePairedDepthValidation]
   SV_Target_1.x = _438;
   SV_Target_1.y = _439;
   SV_Target_1.z = _440;

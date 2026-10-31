@@ -23,7 +23,7 @@ cbuffer __3__35__0__0__SceneConstantBuffer : register(b16, space35) {
 #endif
 #endif
 
-cbuffer __3__35__0__0__ExposureConstantBuffer : register(b31, space35) {
+cbuffer __3__35__0__0__ExposureConstantBuffer : register(b30, space35) {
   float4 _exposure0 : packoffset(c000.x);
   float4 _exposure1 : packoffset(c001.x);
   float4 _exposure2 : packoffset(c002.x);

@@ -30,7 +30,7 @@ struct SceneSunSample {
 
 // Visible SkyMaterial / SceneConstantBuffer contract. Verify this group when
 // porting the visible sky shader referenced by the observer hook in addon.cpp.
-inline constexpr uint32_t kSceneSunRegister = 22;
+inline constexpr uint32_t kSceneSunRegister = 18;
 inline constexpr uint32_t kSceneSunSpace = 35;
 inline constexpr size_t kSceneFrameOffset = 32;
 inline constexpr size_t kSceneSunOffset = 672;

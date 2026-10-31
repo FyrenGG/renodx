@@ -1,3 +1,8 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Imports the exact shared spectral and/or Dawn/Dusk helpers required by this shader's owned patch families.
+#include "sky_spectral_common.hlsli"
+#include "sky_dawn_dusk_common.hlsli"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
 struct CloudDensityVolume {
   column_major float4x4 _relativeWorldToLocal;
   float4 _shapeParameter;
@@ -384,6 +389,11 @@ void main(
   uint3 SV_GroupThreadID : SV_GroupThreadID,
   uint SV_GroupIndex : SV_GroupIndex
 ) {
+  // RenoDX: >>> [Patch: DawnDuskImprovements] [Version: 1.13.00]
+  // Description: Computes the gated Dawn/Dusk factor and its Mie-g companion at function scope so every structurally recovered branch and final output site has one initialized dominating definition.
+  float _dawnDuskFactor = DawnDuskFactor(_sunDirection.y);
+  float _boostedMieG = MiePhaseBoostedG(_miePhaseConst, _dawnDuskFactor);
+  // RenoDX: <<< [Patch: DawnDuskImprovements]
   int _60;
   uint _65;
   uint _66;
@@ -6183,16 +6193,43 @@ void main(
           _5028 = _5027 * (_mieAerosolAbsorption + 1.0f);
           _5029 = _5028 * (_4939.y + _5004);
           _5038 = _cloudScatteringCoefficient / _distanceScale;
-          _5040 = (_5015 * 1.9607843e-07f) + (_ozoneRatio * 2.0556001e-06f);
+          // RenoDX: >>> [Patch: SkySpectralOzone] [Version: 1.13.00]
+          // Description: Routes the exact native ozone absorption literal(s) through the gated spectral constants; every Off selection resolves to the original float value.
+          _5040 = (_5015 * 1.9607843e-07f) + (_ozoneRatio * SKY_OZONE_1);
           _5041 = _5040 * _5008;
           _5042 = (_5038 * (_4888 + _5007)) + _5029;
-          _5044 = (_5018 * 1.9607843e-07f) + (_ozoneRatio * 4.9788005e-06f);
+          _5044 = (_5018 * 1.9607843e-07f) + (_ozoneRatio * SKY_OZONE_2);
           _5045 = _5044 * _5008;
-          _5047 = (_5020 * 1.9607843e-07f) + (_ozoneRatio * 2.1360002e-07f);
+          _5047 = (_5020 * 1.9607843e-07f) + (_ozoneRatio * SKY_OZONE_3);
+          // RenoDX: <<< [Patch: SkySpectralOzone]
           _5048 = _5047 * _5008;
           _5053 = exp2((_5041 + _5042) * -1.442695f);
           _5054 = exp2((_5045 + _5042) * -1.442695f);
           _5055 = exp2((_5048 + _5042) * -1.442695f);
+          // RenoDX: >>> [Patch: DawnDuskCloudReddening] [Version: 1.13.00]
+          // Description: At cloud-dense ray-march steps during dawn/dusk, attenuates the green/blue
+          //              transmittance channels (branchless *= below; red untouched) so sunrise and
+          //              sunset clouds redden the way long-path Rayleigh-filtered sunlight should.
+          //              Vanilla computes extinction uniformly across cloud and clear air, so clouds
+          //              never warm at the horizon. CloudReddeningFactor (sky_weather_common.hlsli)
+          //              returns identity 1.0 unless ALL of the following hold (there is no dedicated
+          //              cloud-reddening toggle): (1) CUSTOM_WEATHER_EDITING resolves to 1, defined
+          //              in shared.h as runtime Ray Reconstruction detection (RR_ENABLED) AND the
+          //              CustomWeatherEditing flag bit (UI "Dynamic Dawn/Dusk Hues", default On
+          //              per the addon.cpp settings list, inert without RR); (2) the step's cloud
+          //              optical depth argument is > 0; (3) _dawnDuskFactor > 0, requiring
+          //              DAWN_DUSK_IMPROVEMENTS (UI "Dawn/Dusk Improvements", default On) and
+          //              sun elevation inside the -0.17..0.26 rad window; (4) the rolled weather
+          //              preset's cloudReddening column > 0 (strength comes from that column). The saturating
+          //              curve plateaus at 0.65x G/B for thick clouds instead of going black. If any
+          //              condition fails the factor is exactly 1.0 and the multiplies are bit-exact
+          //              no-ops.
+          // [CLOUD_REDDENING] boost G/B extinction at cloud-dense steps
+          float _cloudRedFactor = CloudReddeningFactor((_5007 * (_4888 + _5038)), _dawnDuskFactor, false);
+          _5053 *= 1.f;               // R unchanged
+          _5054 *= _cloudRedFactor;   // G attenuated
+          _5055 *= _cloudRedFactor;   // B attenuated
+          // RenoDX: <<< [Patch: DawnDuskCloudReddening]
           _5068 = ((_5054 * 0.33951f) + (_5053 * 0.61312f)) + (_5055 * 0.04737f);
           _5069 = ((_5054 * 0.91636f) + (_5053 * 0.0702f)) + (_5055 * 0.01345f);
           _5070 = ((_5054 * 0.10958f) + (_5053 * 0.02062f)) + (_5055 * 0.8698f);
@@ -6218,10 +6255,36 @@ void main(
           _5185 = exp2(((_5040 * _5003) + _5176) * -1.442695f);
           _5186 = exp2(((_5044 * _5003) + _5176) * -1.442695f);
           _5187 = exp2(((_5047 * _5003) + _5176) * -1.442695f);
+          // RenoDX: >>> [Patch: DawnDuskCloudReddening] [Version: 1.13.00]
+          // Description: Attenuates only the exact green and blue members of this native RGB transmittance triplet using the path-specific cloud optical depth; red is unchanged and the helper returns identity unless all feature gates are active.
+          float _rndx_cloud_red_2_5187 = CloudReddeningFactor((_5007 * (_4889 + _5038)), _dawnDuskFactor, false);
+          _5186 *= _rndx_cloud_red_2_5187;
+          _5187 *= _rndx_cloud_red_2_5187;
+          // RenoDX: <<< [Patch: DawnDuskCloudReddening]
           _5206 = _1605 * _5027;
-          _5229 = (((((_5140 + ((_5129 * _4976) * _5068)) * _5038) + ((_5015 * _5092) * _5068)) + ((_5119 * _5072) * _mieScatterColor.x)) + ((_1396 * (((_5186 * 0.33951f) + (_5185 * 0.61312f)) + (_5187 * 0.04737f))) * (((_mieScatterColor.x * _5206) + (_5015 * _5090)) + (_5038 * ((_4991 * _2556) + (_4976 * _4965)))))) * _650;
-          _5237 = (((((_5143 + ((_5129 * _4977) * _5069)) * _5038) + ((_5018 * _5092) * _5069)) + ((_5119 * _5074) * _mieScatterColor.y)) + ((_1397 * (((_5186 * 0.91636f) + (_5185 * 0.0702f)) + (_5187 * 0.01345f))) * (((_mieScatterColor.y * _5206) + (_5018 * _5090)) + (_5038 * ((_4992 * _2556) + (_4977 * _4965)))))) * _650;
-          _5245 = (((((_5146 + ((_5129 * _4978) * _5070)) * _5038) + ((_5020 * _5092) * _5070)) + ((_5119 * _5076) * _mieScatterColor.z)) + ((_1398 * (((_5186 * 0.10958f) + (_5185 * 0.02062f)) + (_5187 * 0.8698f))) * (((_mieScatterColor.z * _5206) + (_5020 * _5090)) + (_5038 * ((_4993 * _2556) + (_4978 * _4965)))))) * _650;
+          // RenoDX: >>> [Patch: SkySpectralRayleigh] [Version: 1.16.00]
+          // Description: Selects which matrix converts Rayleigh in-scatter radiance into the working
+          //              space. Beta stays native everywhere, so extinction and ozone are untouched;
+          //              only the conversion changes. Each row carries two Rayleigh radiance terms:
+          //              the view-path term against the cloud-attenuated transmittance triple
+          //              (_5053/_5054/_5055) and the sun-path term against the sun transmittance
+          //              triple (_5185/_5186/_5187), and both convert per wavelength through
+          //              SKY_SPECTRAL_TO_WORKING when enabled. The cloud, volume-fog and Mie terms
+          //              carry display-referred artist colour and keep the vanilla matrix, as does
+          //              transmittance itself. 2.04.00 gives the cloud and fog in-scatter per-channel
+          //              weights (_4976.._4978, _4991.._4993); they stay inside the SKY_VAN_DOT factor
+          //              exactly as the native expression has them. Each Off arm is the complete native
+          //              expression.
+          _5229 = SKY_SCATTERING
+            ? (((((_5140 + ((_5129 * _4976) * _5068)) * _5038) + SKY_RAY_INSCATTER(0, _5053, _5054, _5055, _5015, _5018, _5020, _5092)) + ((_5119 * _5072) * _mieScatterColor.x)) + (_1396 * SKY_RAY_INSCATTER(0, _5185, _5186, _5187, _5015, _5018, _5020, _5090) + _1396 * SKY_VAN_DOT(0, _5185, _5186, _5187) * ((_mieScatterColor.x * _5206) + (_5038 * ((_4991 * _2556) + (_4976 * _4965)))))) * _650
+            : (((((_5140 + ((_5129 * _4976) * _5068)) * _5038) + ((_5015 * _5092) * _5068)) + ((_5119 * _5072) * _mieScatterColor.x)) + ((_1396 * (((_5186 * 0.33951f) + (_5185 * 0.61312f)) + (_5187 * 0.04737f))) * (((_mieScatterColor.x * _5206) + (_5015 * _5090)) + (_5038 * ((_4991 * _2556) + (_4976 * _4965)))))) * _650;
+          _5237 = SKY_SCATTERING
+            ? (((((_5143 + ((_5129 * _4977) * _5069)) * _5038) + SKY_RAY_INSCATTER(1, _5053, _5054, _5055, _5015, _5018, _5020, _5092)) + ((_5119 * _5074) * _mieScatterColor.y)) + (_1397 * SKY_RAY_INSCATTER(1, _5185, _5186, _5187, _5015, _5018, _5020, _5090) + _1397 * SKY_VAN_DOT(1, _5185, _5186, _5187) * ((_mieScatterColor.y * _5206) + (_5038 * ((_4992 * _2556) + (_4977 * _4965)))))) * _650
+            : (((((_5143 + ((_5129 * _4977) * _5069)) * _5038) + ((_5018 * _5092) * _5069)) + ((_5119 * _5074) * _mieScatterColor.y)) + ((_1397 * (((_5186 * 0.91636f) + (_5185 * 0.0702f)) + (_5187 * 0.01345f))) * (((_mieScatterColor.y * _5206) + (_5018 * _5090)) + (_5038 * ((_4992 * _2556) + (_4977 * _4965)))))) * _650;
+          _5245 = SKY_SCATTERING
+            ? (((((_5146 + ((_5129 * _4978) * _5070)) * _5038) + SKY_RAY_INSCATTER(2, _5053, _5054, _5055, _5015, _5018, _5020, _5092)) + ((_5119 * _5076) * _mieScatterColor.z)) + (_1398 * SKY_RAY_INSCATTER(2, _5185, _5186, _5187, _5015, _5018, _5020, _5090) + _1398 * SKY_VAN_DOT(2, _5185, _5186, _5187) * ((_mieScatterColor.z * _5206) + (_5038 * ((_4993 * _2556) + (_4978 * _4965)))))) * _650
+            : (((((_5146 + ((_5129 * _4978) * _5070)) * _5038) + ((_5020 * _5092) * _5070)) + ((_5119 * _5076) * _mieScatterColor.z)) + ((_1398 * (((_5186 * 0.10958f) + (_5185 * 0.02062f)) + (_5187 * 0.8698f))) * (((_mieScatterColor.z * _5206) + (_5020 * _5090)) + (_5038 * ((_4993 * _2556) + (_4978 * _4965)))))) * _650;
+          // RenoDX: <<< [Patch: SkySpectralRayleigh]
           if (_4965 > 0.001f) {
             _5249 = _cloudPhaseConstFront * 0.5f;
             _5250 = _5249 * _5249;
@@ -6230,6 +6293,30 @@ void main(
             _5275 = exp2((_5041 + _5268) * -1.442695f);
             _5276 = exp2((_5045 + _5268) * -1.442695f);
             _5277 = exp2((_5048 + _5268) * -1.442695f);
+            // RenoDX: >>> [Patch: DawnDuskCloudReddening] [Version: 1.13.00]
+            // Description: At cloud-dense ray-march steps during dawn/dusk, attenuates the green/blue
+            //              transmittance channels (branchless *= below; red untouched) so sunrise and
+            //              sunset clouds redden the way long-path Rayleigh-filtered sunlight should.
+            //              Vanilla computes extinction uniformly across cloud and clear air, so clouds
+            //              never warm at the horizon. CloudReddeningFactor (sky_weather_common.hlsli)
+            //              returns identity 1.0 unless ALL of the following hold (there is no dedicated
+            //              cloud-reddening toggle): (1) CUSTOM_WEATHER_EDITING resolves to 1, defined
+            //              in shared.h as runtime Ray Reconstruction detection (RR_ENABLED) AND the
+            //              CustomWeatherEditing flag bit (UI "Dynamic Dawn/Dusk Hues", default On
+            //              per the addon.cpp settings list, inert without RR); (2) the step's cloud
+            //              optical depth argument is > 0; (3) _dawnDuskFactor > 0, requiring
+            //              DAWN_DUSK_IMPROVEMENTS (UI "Dawn/Dusk Improvements", default On) and
+            //              sun elevation inside the -0.17..0.26 rad window; (4) the rolled weather
+            //              preset's cloudReddening column > 0 (strength comes from that column). The saturating
+            //              curve plateaus at 0.65x G/B for thick clouds instead of going black. If any
+            //              condition fails the factor is exactly 1.0 and the multiplies are bit-exact
+            //              no-ops.
+            // [CLOUD_REDDENING] boost G/B extinction at cloud-dense steps
+            float _cloudRedFactor3 = CloudReddeningFactor((_5007 * ((_4888 * 0.20000000298023224f) + _5038)), _dawnDuskFactor, false);
+            _5275 *= 1.f;                // R unchanged
+            _5276 *= _cloudRedFactor3;   // G attenuated
+            _5277 *= _cloudRedFactor3;   // B attenuated
+            // RenoDX: <<< [Patch: DawnDuskCloudReddening]
             _5296 = _5038 * (((_4965 * _1589) * 51.2f) * _650);
             _5313 = (((((_5296 * _4976) * _5084) * _5264) * (((_5276 * 0.33951f) + (_5275 * 0.61312f)) + (_5277 * 0.04737f))) + _5229);
             _5314 = (((((_5296 * _4977) * _5084) * _5264) * (((_5276 * 0.91636f) + (_5275 * 0.0702f)) + (_5277 * 0.01345f))) + _5237);
@@ -8420,13 +8507,40 @@ void main(
             _8662 = _mieAerosolDensity * 2e-05f;
             _8663 = _8662 * (_mieAerosolAbsorption + 1.0f);
             _8673 = _cloudScatteringCoefficient / _distanceScale;
-            _8675 = (_8650 * 1.9607843e-07f) + (_ozoneRatio * 2.0556001e-06f);
+            // RenoDX: >>> [Patch: SkySpectralOzone] [Version: 1.13.00]
+            // Description: Routes the exact native ozone absorption literal(s) through the gated spectral constants; every Off selection resolves to the original float value.
+            _8675 = (_8650 * 1.9607843e-07f) + (_ozoneRatio * SKY_OZONE_1);
             _8677 = (_8673 * (_8566 + _8642)) + (_8663 * (_8617.y + _8639));
-            _8679 = (_8653 * 1.9607843e-07f) + (_ozoneRatio * 4.9788005e-06f);
-            _8682 = (_8655 * 1.9607843e-07f) + (_ozoneRatio * 2.1360002e-07f);
+            _8679 = (_8653 * 1.9607843e-07f) + (_ozoneRatio * SKY_OZONE_2);
+            _8682 = (_8655 * 1.9607843e-07f) + (_ozoneRatio * SKY_OZONE_3);
+            // RenoDX: <<< [Patch: SkySpectralOzone]
             _8688 = exp2(((_8675 * _8643) + _8677) * -1.442695f);
             _8689 = exp2(((_8679 * _8643) + _8677) * -1.442695f);
             _8690 = exp2(((_8682 * _8643) + _8677) * -1.442695f);
+            // RenoDX: >>> [Patch: DawnDuskCloudReddening] [Version: 1.13.00]
+            // Description: At cloud-dense ray-march steps during dawn/dusk, attenuates the green/blue
+            //              transmittance channels (branchless *= below; red untouched) so sunrise and
+            //              sunset clouds redden the way long-path Rayleigh-filtered sunlight should.
+            //              Vanilla computes extinction uniformly across cloud and clear air, so clouds
+            //              never warm at the horizon. CloudReddeningFactor (sky_weather_common.hlsli)
+            //              returns identity 1.0 unless ALL of the following hold (there is no dedicated
+            //              cloud-reddening toggle): (1) CUSTOM_WEATHER_EDITING resolves to 1, defined
+            //              in shared.h as runtime Ray Reconstruction detection (RR_ENABLED) AND the
+            //              CustomWeatherEditing flag bit (UI "Dynamic Dawn/Dusk Hues", default On
+            //              per the addon.cpp settings list, inert without RR); (2) the step's cloud
+            //              optical depth argument is > 0; (3) _dawnDuskFactor > 0, requiring
+            //              DAWN_DUSK_IMPROVEMENTS (UI "Dawn/Dusk Improvements", default On) and
+            //              sun elevation inside the -0.17..0.26 rad window; (4) the rolled weather
+            //              preset's cloudReddening column > 0 (strength comes from that column). The saturating
+            //              curve plateaus at 0.65x G/B for thick clouds instead of going black. If any
+            //              condition fails the factor is exactly 1.0 and the multiplies are bit-exact
+            //              no-ops.
+            // [CLOUD_REDDENING] boost G/B extinction at cloud-dense steps
+            float _cloudRedFactor4 = CloudReddeningFactor((_8673 * (_8566 + _8642)), _dawnDuskFactor, false);
+            _8688 *= 1.f;                // R unchanged
+            _8689 *= _cloudRedFactor4;   // G attenuated
+            _8690 *= _cloudRedFactor4;   // B attenuated
+            // RenoDX: <<< [Patch: DawnDuskCloudReddening]
             _8703 = ((_8689 * 0.33951f) + (_8688 * 0.61312f)) + (_8690 * 0.04737f);
             _8704 = ((_8689 * 0.91636f) + (_8688 * 0.0702f)) + (_8690 * 0.01345f);
             _8705 = ((_8689 * 0.10958f) + (_8688 * 0.02062f)) + (_8690 * 0.8698f);
@@ -8439,6 +8553,24 @@ void main(
             _8730 = _miePhaseConst * _miePhaseConst;
             _8749 = ((_mieAerosolDensity * 1.5915493e-06f) * (((1.0f - _8730) * 3.0f) / ((_8730 + 2.0f) * 2.0f))) * (_230 / exp2(log2((_8730 + 1.0f) - (_miePhaseConst * _232)) * 1.5f));
             _8758 = exp2(log2(1.0f - exp2((_8709 * -14.42695f) * _5477)) * 1.25f) * ((_240 * 64.0f) * _5477);
+            // RenoDX: >>> [Patch: DawnDuskImprovements] [Version: 1.13.00]
+            // Description: Companion copies of the sun Henyey-Greenstein phase terms computed with the
+            //              dawn/dusk-boosted g (see the [Patch: DawnDuskImprovements] setup block near
+            //              the top of main): the sun in-scatter path consumes the *b companions for a
+            //              stronger forward-scatter lobe around the low sun, while the moon HG keeps
+            //              the vanilla variables. When Dawn/Dusk Improvements is Off (or the sun is
+            //              outside the dawn/dusk window) _boostedMieG equals the vanilla
+            //              _miePhaseConst, so the companions are bit-identical to the vanilla terms
+            //              they mirror.
+            // [DAWN_DUSK] Sun HG uses boosted g - vanilla _8730/_8749 kept for reference
+            float _8730b = _8730;
+            float _8749b = _8749;
+            [branch]
+            if (DAWN_DUSK_IMPROVEMENTS == 1.f) {
+              _8730b = _boostedMieG * _boostedMieG;
+              _8749b = ((_mieAerosolDensity * 1.591549334989395e-06f) * (((1.0f - _8730b) * 3.0f) / ((_8730b + 2.0f) * 2.0f))) * (_230 / exp2(log2((_8730b + 1.0f) - (_boostedMieG * _232)) * 1.5f));
+            }
+            // RenoDX: <<< [Patch: DawnDuskImprovements]
             _8765 = _258 * 2.0f;
             _8766 = (_8721 * _8703) * _volumeFogScatterColor.x;
             _8768 = (_8721 * _8704) * _volumeFogScatterColor.y;
@@ -8449,15 +8581,66 @@ void main(
             _8812 = exp2(((_8675 * _8638) + _8803) * -1.442695f);
             _8813 = exp2(((_8679 * _8638) + _8803) * -1.442695f);
             _8814 = exp2(((_8682 * _8638) + _8803) * -1.442695f);
+            // RenoDX: >>> [Patch: DawnDuskCloudReddening] [Version: 1.13.00]
+            // Description: At cloud-dense ray-march steps during dawn/dusk, attenuates the green/blue
+            //              transmittance channels (branchless *= below; red untouched) so sunrise and
+            //              sunset clouds redden the way long-path Rayleigh-filtered sunlight should.
+            //              Vanilla computes extinction uniformly across cloud and clear air, so clouds
+            //              never warm at the horizon. CloudReddeningFactor (sky_weather_common.hlsli)
+            //              returns identity 1.0 unless ALL of the following hold (there is no dedicated
+            //              cloud-reddening toggle): (1) CUSTOM_WEATHER_EDITING resolves to 1, defined
+            //              in shared.h as runtime Ray Reconstruction detection (RR_ENABLED) AND the
+            //              CustomWeatherEditing flag bit (UI "Dynamic Dawn/Dusk Hues", default On
+            //              per the addon.cpp settings list, inert without RR); (2) the step's cloud
+            //              optical depth argument is > 0; (3) _dawnDuskFactor > 0, requiring
+            //              DAWN_DUSK_IMPROVEMENTS (UI "Dawn/Dusk Improvements", default On) and
+            //              sun elevation inside the -0.17..0.26 rad window; (4) the rolled weather
+            //              preset's cloudReddening column > 0 (strength comes from that column). The saturating
+            //              curve plateaus at 0.65x G/B for thick clouds instead of going black. If any
+            //              condition fails the factor is exactly 1.0 and the multiplies are bit-exact
+            //              no-ops.
+            // [CLOUD_REDDENING] boost G/B extinction at cloud-dense steps
+            float _cloudRedFactor5 = CloudReddeningFactor((_8673 * (_8567 + _8642)), _dawnDuskFactor, false);
+            _8812 *= 1.f;                // R unchanged
+            _8813 *= _cloudRedFactor5;   // G attenuated
+            _8814 *= _cloudRedFactor5;   // B attenuated
+            // RenoDX: <<< [Patch: DawnDuskCloudReddening]
             _8830 = (((_8813 * 0.33951f) + (_8812 * 0.61312f)) + (_8814 * 0.04737f)) * _5554;
             _8831 = (((_8813 * 0.91636f) + (_8812 * 0.0702f)) + (_8814 * 0.01345f)) * _5555;
             _8832 = (((_8813 * 0.10958f) + (_8812 * 0.02062f)) + (_8814 * 0.8698f)) * _5556;
             _8833 = _5572 * _8662;
             _8838 = _8673 * (_6233 + _5477);
             _8848 = _5571 * 4.901961e-06f;
-            _8877 = ((((_precomputedAmbients[48].x) * ((_8706 * _8778) + (_8766 * _8782))) + _5332) + ((((_8848 * _8650) * (_8830 + (_8703 * _8725))) + (((((_8749 * _8706) * _mieScatterColor.x) + ((((_8758 * _8629) * _8703) + (_8766 * _8765)) * _8673)) + (_8830 * ((_mieScatterColor.x * _8833) + (_8838 * _8629)))) * 25.0f)) * _215));
-            _8878 = ((((_precomputedAmbients[48].y) * ((_8707 * _8778) + (_8768 * _8782))) + _5333) + ((((_8848 * _8653) * (_8831 + (_8704 * _8725))) + (((((_8749 * _8707) * _mieScatterColor.y) + ((((_8758 * _8629) * _8704) + (_8768 * _8765)) * _8673)) + (_8831 * ((_mieScatterColor.y * _8833) + (_8838 * _8629)))) * 25.0f)) * _215));
-            _8879 = ((((_precomputedAmbients[48].z) * ((_8708 * _8778) + (_8770 * _8782))) + _5334) + ((((_8848 * _8655) * (_8832 + (_8705 * _8725))) + (((((_8749 * _8708) * _mieScatterColor.z) + ((((_8758 * _8629) * _8705) + (_8770 * _8765)) * _8673)) + (_8832 * ((_mieScatterColor.z * _8833) + (_8838 * _8629)))) * 25.0f)) * _215));
+            // RenoDX: >>> [Patch: SkySpectralRayleigh] [Version: 1.16.00]
+            // Description: Selects which matrix converts this region's sun Rayleigh in-scatter
+            //              radiance into the working space. The row carries two Rayleigh terms:
+            //              a gather term against the view-path transmittance triple
+            //              (_8812/_8813/_8814), weighted by that row's multi-gather channel
+            //              (_5554/_5555/_5556), and a single-scatter term against the step
+            //              transmittance triple (_8688/_8689/_8690) carrying the sun Rayleigh
+            //              phase _8725. Both convert per wavelength through
+            //              SKY_SPECTRAL_TO_WORKING when enabled; the density carrier _8848 rides
+            //              through as the macro's phase argument, which preserves this region's
+            //              scale because its betas are the raw packed ints. Beta stays native, so
+            //              extinction and ozone are untouched, and the Mie, cloud and volume-fog
+            //              terms of the same accumulator keep the vanilla matrix. Each Off arm is
+            //              the complete native expression.
+            float _rndx_sky_ray_r2_x = SKY_SCATTERING
+              ? ((_5554 * SKY_RAY_INSCATTER(0, _8812, _8813, _8814, _8650, _8653, _8655, _8848)) + SKY_RAY_INSCATTER(0, _8688, _8689, _8690, _8650, _8653, _8655, (_8848 * _8725)))
+              : ((_8848 * _8650) * (_8830 + (_8703 * _8725)));
+            float _rndx_sky_ray_r2_y = SKY_SCATTERING
+              ? ((_5555 * SKY_RAY_INSCATTER(1, _8812, _8813, _8814, _8650, _8653, _8655, _8848)) + SKY_RAY_INSCATTER(1, _8688, _8689, _8690, _8650, _8653, _8655, (_8848 * _8725)))
+              : ((_8848 * _8653) * (_8831 + (_8704 * _8725)));
+            float _rndx_sky_ray_r2_z = SKY_SCATTERING
+              ? ((_5556 * SKY_RAY_INSCATTER(2, _8812, _8813, _8814, _8650, _8653, _8655, _8848)) + SKY_RAY_INSCATTER(2, _8688, _8689, _8690, _8650, _8653, _8655, (_8848 * _8725)))
+              : ((_8848 * _8655) * (_8832 + (_8705 * _8725)));
+            // RenoDX: <<< [Patch: SkySpectralRayleigh]
+            // RenoDX: >>> [Patch: DawnDuskImprovements] [Version: 1.13.00]
+            // Description: Routes only the positive sun-Mie term in the recovered RGB accumulation cluster through the existing boosted phase companion; every other native term remains unchanged.
+            _8877 = ((((_precomputedAmbients[48].x) * ((_8706 * _8778) + (_8766 * _8782))) + _5332) + ((_rndx_sky_ray_r2_x + (((((_8749b * _8706) * _mieScatterColor.x) + ((((_8758 * _8629) * _8703) + (_8766 * _8765)) * _8673)) + (_8830 * ((_mieScatterColor.x * _8833) + (_8838 * _8629)))) * 25.0f)) * _215));
+            _8878 = ((((_precomputedAmbients[48].y) * ((_8707 * _8778) + (_8768 * _8782))) + _5333) + ((_rndx_sky_ray_r2_y + (((((_8749b * _8707) * _mieScatterColor.y) + ((((_8758 * _8629) * _8704) + (_8768 * _8765)) * _8673)) + (_8831 * ((_mieScatterColor.y * _8833) + (_8838 * _8629)))) * 25.0f)) * _215));
+            _8879 = ((((_precomputedAmbients[48].z) * ((_8708 * _8778) + (_8770 * _8782))) + _5334) + ((_rndx_sky_ray_r2_z + (((((_8749b * _8708) * _mieScatterColor.z) + ((((_8758 * _8629) * _8705) + (_8770 * _8765)) * _8673)) + (_8832 * ((_mieScatterColor.z * _8833) + (_8838 * _8629)))) * 25.0f)) * _215));
+            // RenoDX: <<< [Patch: DawnDuskImprovements]
             _8880 = _8638;
             _8881 = _8639;
             _8882 = _8640;
@@ -8537,6 +8720,14 @@ void main(
             _8994 = _8993 * 0.059683103f;
             _8998 = _miePhaseConst * _miePhaseConst;
             _9013 = ((((1.0f - _8998) * 3.0f) / ((_8998 + 2.0f) * 2.0f)) * 0.07957747f) * (_8993 / exp2(log2((_8998 + 1.0f) - ((_8928 * 2.0f) * _miePhaseConst)) * 1.5f));
+            // RenoDX: >>> [Patch: DawnDuskImprovements] [Version: 1.13.00]
+            // Description: Initializes the companion from the exact adjacent native phase and overwrites it with the boosted-g formula only when Dawn/Dusk Improvements is enabled.
+            float _rndx_sky_mie_phase_b_1 = _9013;
+            [branch]
+            if (DAWN_DUSK_IMPROVEMENTS == 1.f) {
+              _rndx_sky_mie_phase_b_1 = ((((1.0f - (_boostedMieG * _boostedMieG)) * 3.0f) / (((_boostedMieG * _boostedMieG) + 2.0f) * 2.0f)) * 0.07957747f) * (_8993 / exp2(log2(((_boostedMieG * _boostedMieG) + 1.0f) - ((_8928 * 2.0f) * _boostedMieG)) * 1.5f));
+            }
+            // RenoDX: <<< [Patch: DawnDuskImprovements]
             // [sem: _3__36__0__0__g_texPrecomputedLUTMulti_sampleLod]
             _9018 = __3__36__0__0__g_texPrecomputedLUTMulti.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_8973, _8971, _8978), 0.0f);
             // [sem: _3__36__0__0__g_texPrecomputedLUTMultiMie_sampleLod]
@@ -8600,9 +8791,12 @@ void main(
             _9228 = _earthRadius - _8920;
             _9240 = (exp2((_9228 / _rayleighScaledHeight) * 1.442695f) * sqrt(_rayleighScaledHeight * _9223)) * (dot(float2((_9162 / (sqrt((_9166 * 1.52f) + 4.0f) + (abs(_9138) * 2.3193f))), (exp2(_9216 * (_9210 / _rayleighScaledHeight)) * (_9163 / (sqrt(((_9139 * _9139) * 1.52f) + 4.0f) + (abs(_9139) * 2.3193f))))), float2(1.0f, -1.0f)) + _9173);
             _9261 = ((((_mieAerosolDensity * 2e-05f) * (_mieAerosolAbsorption + 1.0f)) * sqrt(_mieScaledHeight * _9223)) * exp2((_9228 / _mieScaledHeight) * 1.442695f)) * (dot(float2((_9164 / (sqrt((_9167 * 1.52f) + 4.0f) + (abs(_9140) * 2.3193f))), (exp2(_9216 * (_9210 / _mieScaledHeight)) * (_9165 / (sqrt(((_9141 * _9141) * 1.52f) + 4.0f) + (abs(_9141) * 2.3193f))))), float2(1.0f, -1.0f)) + _9179);
-            _9279 = exp2(((((((float)((uint)((uint)(((uint)((uint)(_rayleighScatteringColor)) >> 16) & 255)))) * 1.9607843e-07f) + (_ozoneRatio * 2.0556001e-06f)) * _9240) + _9261) * -1.442695f);
-            _9280 = exp2(((((((float)((uint)((uint)(((uint)((uint)(_rayleighScatteringColor)) >> 8) & 255)))) * 1.9607843e-07f) + (_ozoneRatio * 4.9788005e-06f)) * _9240) + _9261) * -1.442695f);
-            _9281 = exp2(((((((float)((uint)((uint)(_rayleighScatteringColor & 255)))) * 1.9607843e-07f) + (_ozoneRatio * 2.1360002e-07f)) * _9240) + _9261) * -1.442695f);
+            // RenoDX: >>> [Patch: SkySpectralOzone] [Version: 1.13.00]
+            // Description: Routes the exact native ozone absorption literal(s) through the gated spectral constants; every Off selection resolves to the original float value.
+            _9279 = exp2(((((((float)((uint)((uint)(((uint)((uint)(_rayleighScatteringColor)) >> 16) & 255)))) * 1.9607843e-07f) + (_ozoneRatio * SKY_OZONE_1)) * _9240) + _9261) * -1.442695f);
+            _9280 = exp2(((((((float)((uint)((uint)(((uint)((uint)(_rayleighScatteringColor)) >> 8) & 255)))) * 1.9607843e-07f) + (_ozoneRatio * SKY_OZONE_2)) * _9240) + _9261) * -1.442695f);
+            _9281 = exp2(((((((float)((uint)((uint)(_rayleighScatteringColor & 255)))) * 1.9607843e-07f) + (_ozoneRatio * SKY_OZONE_3)) * _9240) + _9261) * -1.442695f);
+            // RenoDX: <<< [Patch: SkySpectralOzone]
             _9301 = _8889;
             _9302 = _8893;
             _9303 = _8894;
@@ -8614,9 +8808,12 @@ void main(
             _9309 = _9279;
             _9310 = _9280;
             _9311 = _9281;
-            _9312 = max(0.0f, (((((_9013 * _8986.x) + (_8981.x * _8994)) + _9018.x) + _9023.x) - (_9279 * ((((_9090.x * _9013) + (_9086.x * _8994)) + _9100.x) + _9104.x))));
-            _9313 = max(0.0f, (((((_9013 * _8986.y) + (_8981.y * _8994)) + _9018.y) + _9023.y) - (_9280 * ((((_9090.y * _9013) + (_9086.y * _8994)) + _9100.y) + _9104.y))));
-            _9314 = max(0.0f, (((((_9013 * _8986.z) + (_8981.z * _8994)) + _9018.z) + _9023.z) - (_9281 * ((((_9090.z * _9013) + (_9086.z * _8994)) + _9100.z) + _9104.z))));
+            // RenoDX: >>> [Patch: DawnDuskImprovements] [Version: 1.13.00]
+            // Description: Substitutes the boosted phase companion only in each positive sun single-scatter term; the second native phase occurrence in the subtracted occlusion term is intentionally preserved.
+            _9312 = max(0.0f, (((((_rndx_sky_mie_phase_b_1 * _8986.x) + (_8981.x * _8994)) + _9018.x) + _9023.x) - (_9279 * ((((_9090.x * _9013) + (_9086.x * _8994)) + _9100.x) + _9104.x))));
+            _9313 = max(0.0f, (((((_rndx_sky_mie_phase_b_1 * _8986.y) + (_8981.y * _8994)) + _9018.y) + _9023.y) - (_9280 * ((((_9090.y * _9013) + (_9086.y * _8994)) + _9100.y) + _9104.y))));
+            _9314 = max(0.0f, (((((_rndx_sky_mie_phase_b_1 * _8986.z) + (_8981.z * _8994)) + _9018.z) + _9023.z) - (_9281 * ((((_9090.z * _9013) + (_9086.z * _8994)) + _9100.z) + _9104.z))));
+            // RenoDX: <<< [Patch: DawnDuskImprovements]
           } else {
             _9301 = _8889;
             _9302 = _8893;
@@ -8755,9 +8952,12 @@ void main(
           _9228 = _earthRadius - _8920;
           _9240 = (exp2((_9228 / _rayleighScaledHeight) * 1.442695f) * sqrt(_rayleighScaledHeight * _9223)) * (dot(float2((_9162 / (sqrt((_9166 * 1.52f) + 4.0f) + (abs(_9138) * 2.3193f))), (exp2(_9216 * (_9210 / _rayleighScaledHeight)) * (_9163 / (sqrt(((_9139 * _9139) * 1.52f) + 4.0f) + (abs(_9139) * 2.3193f))))), float2(1.0f, -1.0f)) + _9173);
           _9261 = ((((_mieAerosolDensity * 2e-05f) * (_mieAerosolAbsorption + 1.0f)) * sqrt(_mieScaledHeight * _9223)) * exp2((_9228 / _mieScaledHeight) * 1.442695f)) * (dot(float2((_9164 / (sqrt((_9167 * 1.52f) + 4.0f) + (abs(_9140) * 2.3193f))), (exp2(_9216 * (_9210 / _mieScaledHeight)) * (_9165 / (sqrt(((_9141 * _9141) * 1.52f) + 4.0f) + (abs(_9141) * 2.3193f))))), float2(1.0f, -1.0f)) + _9179);
-          _9279 = exp2(((((((float)((uint)((uint)(((uint)((uint)(_rayleighScatteringColor)) >> 16) & 255)))) * 1.9607843e-07f) + (_ozoneRatio * 2.0556001e-06f)) * _9240) + _9261) * -1.442695f);
-          _9280 = exp2(((((((float)((uint)((uint)(((uint)((uint)(_rayleighScatteringColor)) >> 8) & 255)))) * 1.9607843e-07f) + (_ozoneRatio * 4.9788005e-06f)) * _9240) + _9261) * -1.442695f);
-          _9281 = exp2(((((((float)((uint)((uint)(_rayleighScatteringColor & 255)))) * 1.9607843e-07f) + (_ozoneRatio * 2.1360002e-07f)) * _9240) + _9261) * -1.442695f);
+          // RenoDX: >>> [Patch: SkySpectralOzone] [Version: 1.13.00]
+          // Description: Routes the exact native ozone absorption literal(s) through the gated spectral constants; every Off selection resolves to the original float value.
+          _9279 = exp2(((((((float)((uint)((uint)(((uint)((uint)(_rayleighScatteringColor)) >> 16) & 255)))) * 1.9607843e-07f) + (_ozoneRatio * SKY_OZONE_1)) * _9240) + _9261) * -1.442695f);
+          _9280 = exp2(((((((float)((uint)((uint)(((uint)((uint)(_rayleighScatteringColor)) >> 8) & 255)))) * 1.9607843e-07f) + (_ozoneRatio * SKY_OZONE_2)) * _9240) + _9261) * -1.442695f);
+          _9281 = exp2(((((((float)((uint)((uint)(_rayleighScatteringColor & 255)))) * 1.9607843e-07f) + (_ozoneRatio * SKY_OZONE_3)) * _9240) + _9261) * -1.442695f);
+          // RenoDX: <<< [Patch: SkySpectralOzone]
           _9301 = _8889;
           _9302 = _8893;
           _9303 = _8894;
@@ -8840,6 +9040,14 @@ void main(
       _9418 = _9417 * 0.059683103f;
       _9422 = _miePhaseConst * _miePhaseConst;
       _9437 = ((((1.0f - _9422) * 3.0f) / ((_9422 + 2.0f) * 2.0f)) * 0.07957747f) * (_9417 / exp2(log2((_9422 + 1.0f) - ((_9352 * 2.0f) * _miePhaseConst)) * 1.5f));
+      // RenoDX: >>> [Patch: DawnDuskImprovements] [Version: 1.13.00]
+      // Description: Initializes the companion from the exact adjacent native phase and overwrites it with the boosted-g formula only when Dawn/Dusk Improvements is enabled.
+      float _rndx_sky_mie_phase_b_2 = _9437;
+      [branch]
+      if (DAWN_DUSK_IMPROVEMENTS == 1.f) {
+        _rndx_sky_mie_phase_b_2 = ((((1.0f - (_boostedMieG * _boostedMieG)) * 3.0f) / (((_boostedMieG * _boostedMieG) + 2.0f) * 2.0f)) * 0.07957747f) * (_9417 / exp2(log2(((_boostedMieG * _boostedMieG) + 1.0f) - ((_9352 * 2.0f) * _boostedMieG)) * 1.5f));
+      }
+      // RenoDX: <<< [Patch: DawnDuskImprovements]
       // [sem: _3__36__0__0__g_texPrecomputedLUTMulti_sampleLod]
       _9442 = __3__36__0__0__g_texPrecomputedLUTMulti.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_9397, _9395, _9402), 0.0f);
       // [sem: _3__36__0__0__g_texPrecomputedLUTMultiMie_sampleLod]
@@ -8904,15 +9112,21 @@ void main(
       _9653 = _earthRadius - _9344;
       _9665 = (exp2((_9653 / _rayleighScaledHeight) * 1.442695f) * sqrt(_rayleighScaledHeight * _9648)) * (dot(float2((_9587 / (sqrt((_9591 * 1.52f) + 4.0f) + (abs(_9563) * 2.3193f))), (exp2(_9641 * (_9635 / _rayleighScaledHeight)) * (_9588 / (sqrt(((_9564 * _9564) * 1.52f) + 4.0f) + (abs(_9564) * 2.3193f))))), float2(1.0f, -1.0f)) + _9598);
       _9686 = ((((_mieAerosolDensity * 2e-05f) * (_mieAerosolAbsorption + 1.0f)) * sqrt(_mieScaledHeight * _9648)) * exp2((_9653 / _mieScaledHeight) * 1.442695f)) * (dot(float2((_9589 / (sqrt((_9592 * 1.52f) + 4.0f) + (abs(_9565) * 2.3193f))), (exp2(_9641 * (_9635 / _mieScaledHeight)) * (_9590 / (sqrt(((_9566 * _9566) * 1.52f) + 4.0f) + (abs(_9566) * 2.3193f))))), float2(1.0f, -1.0f)) + _9604);
-      _9703 = exp2(((((((float)((uint)((uint)(((uint)((uint)(_rayleighScatteringColor)) >> 16) & 255)))) * 1.9607843e-07f) + (_ozoneRatio * 2.0556001e-06f)) * _9665) + _9686) * -1.442695f);
-      _9704 = exp2(((((((float)((uint)((uint)(((uint)((uint)(_rayleighScatteringColor)) >> 8) & 255)))) * 1.9607843e-07f) + (_ozoneRatio * 4.9788005e-06f)) * _9665) + _9686) * -1.442695f);
-      _9705 = exp2(((((((float)((uint)((uint)(_rayleighScatteringColor & 255)))) * 1.9607843e-07f) + (_ozoneRatio * 2.1360002e-07f)) * _9665) + _9686) * -1.442695f);
+      // RenoDX: >>> [Patch: SkySpectralOzone] [Version: 1.13.00]
+      // Description: Routes the exact native ozone absorption literal(s) through the gated spectral constants; every Off selection resolves to the original float value.
+      _9703 = exp2(((((((float)((uint)((uint)(((uint)((uint)(_rayleighScatteringColor)) >> 16) & 255)))) * 1.9607843e-07f) + (_ozoneRatio * SKY_OZONE_1)) * _9665) + _9686) * -1.442695f);
+      _9704 = exp2(((((((float)((uint)((uint)(((uint)((uint)(_rayleighScatteringColor)) >> 8) & 255)))) * 1.9607843e-07f) + (_ozoneRatio * SKY_OZONE_2)) * _9665) + _9686) * -1.442695f);
+      _9705 = exp2(((((((float)((uint)((uint)(_rayleighScatteringColor & 255)))) * 1.9607843e-07f) + (_ozoneRatio * SKY_OZONE_3)) * _9665) + _9686) * -1.442695f);
+      // RenoDX: <<< [Patch: SkySpectralOzone]
       _9725 = _9703;
       _9726 = _9704;
       _9727 = _9705;
-      _9728 = max(0.0f, (((((_9437 * _9410.x) + (_9405.x * _9418)) + _9442.x) + _9447.x) - (_9703 * ((((_9514.x * _9437) + (_9510.x * _9418)) + _9524.x) + _9528.x))));
-      _9729 = max(0.0f, (((((_9437 * _9410.y) + (_9405.y * _9418)) + _9442.y) + _9447.y) - (_9704 * ((((_9514.y * _9437) + (_9510.y * _9418)) + _9524.y) + _9528.y))));
-      _9730 = max(0.0f, (((((_9437 * _9410.z) + (_9405.z * _9418)) + _9442.z) + _9447.z) - (_9705 * ((((_9514.z * _9437) + (_9510.z * _9418)) + _9524.z) + _9528.z))));
+      // RenoDX: >>> [Patch: DawnDuskImprovements] [Version: 1.13.00]
+      // Description: Substitutes the boosted phase companion only in each positive sun single-scatter term; the second native phase occurrence in the subtracted occlusion term is intentionally preserved.
+      _9728 = max(0.0f, (((((_rndx_sky_mie_phase_b_2 * _9410.x) + (_9405.x * _9418)) + _9442.x) + _9447.x) - (_9703 * ((((_9514.x * _9437) + (_9510.x * _9418)) + _9524.x) + _9528.x))));
+      _9729 = max(0.0f, (((((_rndx_sky_mie_phase_b_2 * _9410.y) + (_9405.y * _9418)) + _9442.y) + _9447.y) - (_9704 * ((((_9514.y * _9437) + (_9510.y * _9418)) + _9524.y) + _9528.y))));
+      _9730 = max(0.0f, (((((_rndx_sky_mie_phase_b_2 * _9410.z) + (_9405.z * _9418)) + _9442.z) + _9447.z) - (_9705 * ((((_9514.z * _9437) + (_9510.z * _9418)) + _9524.z) + _9528.z))));
+      // RenoDX: <<< [Patch: DawnDuskImprovements]
     } else {
       _9725 = _9309;
       _9726 = _9310;
@@ -8922,12 +9136,25 @@ void main(
       _9730 = _9314;
     }
     _9764 = ((_cloudScatteringCoefficient / _distanceScale) * (_9305 + _9304)) + (((_9303 * 2e-05f) * _mieAerosolDensity) * (_mieAerosolAbsorption + 1.0f));
-    _9775 = exp2(((((((float)((uint)((uint)(((uint)((uint)(_rayleighScatteringColor)) >> 16) & 255)))) * 1.9607843e-07f) + (_ozoneRatio * 2.0556001e-06f)) * _9302) + _9764) * -1.442695f);
-    _9776 = exp2(((((((float)((uint)((uint)(((uint)((uint)(_rayleighScatteringColor)) >> 8) & 255)))) * 1.9607843e-07f) + (_ozoneRatio * 4.9788005e-06f)) * _9302) + _9764) * -1.442695f);
-    _9777 = exp2((_9764 + (((_ozoneRatio * 2.1360002e-07f) + (((float)((uint)((uint)(_rayleighScatteringColor & 255)))) * 1.9607843e-07f)) * _9302)) * -1.442695f);
+    // RenoDX: >>> [Patch: SkySpectralOzone] [Version: 1.13.00]
+    // Description: Routes the exact native ozone absorption literal(s) through the gated spectral constants; every Off selection resolves to the original float value.
+    _9775 = exp2(((((((float)((uint)((uint)(((uint)((uint)(_rayleighScatteringColor)) >> 16) & 255)))) * 1.9607843e-07f) + (_ozoneRatio * SKY_OZONE_1)) * _9302) + _9764) * -1.442695f);
+    _9776 = exp2(((((((float)((uint)((uint)(((uint)((uint)(_rayleighScatteringColor)) >> 8) & 255)))) * 1.9607843e-07f) + (_ozoneRatio * SKY_OZONE_2)) * _9302) + _9764) * -1.442695f);
+    _9777 = exp2((_9764 + (((_ozoneRatio * SKY_OZONE_3) + (((float)((uint)((uint)(_rayleighScatteringColor & 255)))) * 1.9607843e-07f)) * _9302)) * -1.442695f);
+    // RenoDX: <<< [Patch: SkySpectralOzone]
     _9784 = ((_9728 * _215) * _9775) + _9306;
     _9785 = ((_9729 * _215) * _9776) + _9307;
     _9786 = ((_9730 * _215) * _9777) + _9308;
+    // RenoDX: >>> [Patch: SpectralAerialPerspective] [Version: 1.16.00]
+    // Description: Carries the aerial LUT in-scatter term with the same per-wavelength segment
+    //              transmittance and ambient weight the native combine applies above, identical to
+    //              the aerial part of _9784/_9785/_9786, so the terminal write can select which
+    //              matrix converts it. 2.04.00 folds the underwater light extinction into the sun
+    //              ambient weight (_215 = atten * ambient7.y); the native product is used unchanged.
+    float _rndx_ap_lut_x = ((_9728 * _215) * _9775);
+    float _rndx_ap_lut_y = ((_9729 * _215) * _9776);
+    float _rndx_ap_lut_z = ((_9730 * _215) * _9777);
+    // RenoDX: <<< [Patch: SpectralAerialPerspective]
     _9787 = _9775 * _9725;
     _9788 = _9776 * _9726;
     _9789 = _9777 * _9727;
@@ -9034,9 +9261,26 @@ void main(
     _10103 = (((_9788 * 0.33951f) + (_9787 * 0.61312f)) + (_9789 * 0.04737f));
     _10104 = (((_9788 * 0.91636f) + (_9787 * 0.0702f)) + (_9789 * 0.01345f));
     _10105 = (((_9788 * 0.10958f) + (_9787 * 0.02062f)) + (_9789 * 0.8698f));
-    _10106 = (_10098 * (((_9785 * 0.33951f) + (_9784 * 0.61312f)) + (_9786 * 0.04737f)));
-    _10107 = (_10098 * (((_9785 * 0.91636f) + (_9784 * 0.0702f)) + (_9786 * 0.01345f)));
-    _10108 = (_10098 * (((_9785 * 0.10958f) + (_9784 * 0.02062f)) + (_9786 * 0.8698f)));
+    // RenoDX: >>> [Patch: SpectralAerialPerspective] [Version: 1.16.00]
+    // Description: Selects which matrix converts the aerial in-scatter written to the sky
+    //              in-scatter target. The aerial LUT term is per-wavelength radiance at 680/550/440
+    //              nm with no colour matrix applied yet, so it converts through
+    //              SKY_SPECTRAL_TO_WORKING when enabled; its fused Mie share rides along, which the
+    //              near-unit row sums keep within about one percent of the vanilla conversion. The
+    //              ray-march accumulator (_9306/_9307/_9308) is already working-space colour and
+    //              keeps the vanilla conversion the native code gives it. The adjacent extinction
+    //              write below is a transmittance and stays vanilla in both states. Each Off arm is
+    //              the complete native expression.
+    _10106 = SPECTRAL_AERIAL_PERSPECTIVE
+      ? (_10098 * (SKY_SPEC_DOT(0, _rndx_ap_lut_x, _rndx_ap_lut_y, _rndx_ap_lut_z) + SKY_VAN_DOT(0, _9306, _9307, _9308)))
+      : (_10098 * (((_9785 * 0.33951f) + (_9784 * 0.61312f)) + (_9786 * 0.04737f)));
+    _10107 = SPECTRAL_AERIAL_PERSPECTIVE
+      ? (_10098 * (SKY_SPEC_DOT(1, _rndx_ap_lut_x, _rndx_ap_lut_y, _rndx_ap_lut_z) + SKY_VAN_DOT(1, _9306, _9307, _9308)))
+      : (_10098 * (((_9785 * 0.91636f) + (_9784 * 0.0702f)) + (_9786 * 0.01345f)));
+    _10108 = SPECTRAL_AERIAL_PERSPECTIVE
+      ? (_10098 * (SKY_SPEC_DOT(2, _rndx_ap_lut_x, _rndx_ap_lut_y, _rndx_ap_lut_z) + SKY_VAN_DOT(2, _9306, _9307, _9308)))
+      : (_10098 * (((_9785 * 0.10958f) + (_9784 * 0.02062f)) + (_9786 * 0.8698f)));
+    // RenoDX: <<< [Patch: SpectralAerialPerspective]
   } else {
     _10103 = 1.0f;
     _10104 = 1.0f;
@@ -9045,6 +9289,78 @@ void main(
     _10107 = 0.0f;
     _10108 = 0.0f;
   }
+  // RenoDX: >>> [Patch: DawnDuskImprovements] [Version: 1.13.00]
+  // Description: Applies a directional warm/cool hue bias to the final inscatter during the
+  //              dawn/dusk window: the sun-facing and away-from-sun hemispheres get distinct horizon
+  //              hues (vanilla east and west horizons look nearly identical at sunrise and sunset).
+  //              Bias colours come from WeatherInscatterBias via InscatterColorBias
+  //              (sky_dawn_dusk_common.hlsli / sky_weather_common.hlsli); when Dynamic Dawn/Dusk
+  //              Hues is additionally active the warm tint shifts per day cycle. Gated by
+  //              DAWN_DUSK_IMPROVEMENTS (UI "Dawn/Dusk Improvements", default On per the
+  //              addon.cpp settings list); when Off (or outside the window) the helper returns
+  //              (1,1,1) and the multiplies are bit-exact no-ops.
+  // [DAWN_DUSK] Inscatter colour bias
+  float _viewSunDot = dot(float3(_132, _133, _134), float3(_sunDirection.x, _sunDirection.y, _sunDirection.z));
+  float3 _inscatterBias = InscatterColorBias(_viewSunDot, _dawnDuskFactor, float3(_10103, _10104, _10105));
+  _10106 *= _inscatterBias.x;
+  _10107 *= _inscatterBias.y;
+  _10108 *= _inscatterBias.z;
+  // RenoDX: <<< [Patch: DawnDuskImprovements]
+  // RenoDX: >>> [Patch: SnowFogInscatterClamp] [Version: 1.13.00]
+  // Description: Clamps the final inscatter luminance to (1 - extinction luminance) * K before the
+  //              UAV write, so Mie forward scattering cannot drive massive sky brightness swings in
+  //              dense fog and snow weather (vanilla lets inscatter grow unbounded relative to
+  //              extinction, producing pulsing whiteouts as the camera or sun angle moves). K = 500
+  //              in this visible-sky shader and K = 100 in the offscreen sky probe shader
+  //              (RenderAtmosphericScatteringOffscreenSky, which feeds the GI cubemap and
+  //              needs a tighter budget); the two coefficients are a matched pair and must be
+  //              retuned together. Gated by SNOW_FOG_FIX (UI "Snow / Fog Lighting Fixes",
+  //              default On per the addon.cpp settings list); when Off the branch is skipped
+  //              entirely and the output is bit-exact vanilla.
+  //              Native water and air-pocket depth queries suppress underwater inscatter down to
+  //              0.02x while leaving extinction unchanged. The clamp therefore compares attenuated
+  //              inscatter against an unattenuated threshold, with up to 50x more headroom.
+  //              The ceiling is floored at zero. The extinction luminance can exceed 1.0 for
+  //              near-unity transmittance, so an unfloored (1 - lum) would be negative and would flip
+  //              positive inscatter to negative instead of capping it. The cause is not rounding: the
+  //              vanilla RGB-to-working-space matrix applied just above has an un-normalized green row
+  //              (its coefficients sum to 1.0000100135803223), so with all three transmittances at 1.0
+  //              the luminance reaches about 1.0000072 - roughly 60 ULP past 1, a property of the
+  //              constants rather than of float error. In every path traced so far the inscatter is
+  //              simultaneously zero there, so the pre-existing (_sky_insc_lum > 0.0001f) test already
+  //              suppressed the clamp and no artifact has been observed; this floor is defensive. It
+  //              does change one case: if the luminance is NaN the comparison chain now drives the
+  //              scale to zero rather than leaving inscatter untouched.
+  // [SNOW_FOG_FIX]
+  if (SNOW_FOG_FIX == 1.f) {
+    float _sky_ext_lum = dot(float3(_10103, _10104, _10105), float3(0.2126f, 0.7152f, 0.0722f));
+    float _sky_max_insc = max(0.0f, 1.0f - _sky_ext_lum) * 500.0f;
+    float _sky_insc_lum = dot(float3(_10106, _10107, _10108), float3(0.2126f, 0.7152f, 0.0722f));
+    if (_sky_insc_lum > _sky_max_insc && _sky_insc_lum > 0.0001f) {
+      float _sky_clamp_scale = _sky_max_insc / _sky_insc_lum;
+      _10106 *= _sky_clamp_scale;
+      _10107 *= _sky_clamp_scale;
+      _10108 *= _sky_clamp_scale;
+    }
+  }
+  // RenoDX: <<< [Patch: SnowFogInscatterClamp]
+  // RenoDX: >>> [Patch: NightSkyAttenuation] [Version: 1.13.00]
+  // Description: Multiplies the final inscatter RGB by a sun-elevation brightness ramp as the last
+  //              step before the UAV write (extinction untouched): 10% brightness while the sun is
+  //              below ~+5 deg (0.087 rad), ramping to 100% by +10 deg (0.17 rad), unity above
+  //              (NightSkyAttenuation, sky_dawn_dusk_common.hlsli). Vanilla scattering brightens the
+  //              sky far too early (~3am-4:30am) and keeps it bright well after sunset; this keeps
+  //              nights genuinely dark. Gated by NIGHT_SKY_ATTENUATION (UI "Darker Nights/Dawn/Dusk
+  //             ", default On per the addon.cpp settings list); when Off the helper returns
+  //              exactly 1.0 and the multiplies are bit-exact no-ops.
+  // [NIGHT_SKY_ATTENUATION] Reduce sky brightness when sun is below horizon
+  {
+    float _nightSkyAtten = NightSkyAttenuation(_sunDirection.y);
+    _10106 *= _nightSkyAtten;
+    _10107 *= _nightSkyAtten;
+    _10108 *= _nightSkyAtten;
+  }
+  // RenoDX: <<< [Patch: NightSkyAttenuation]
   __3__38__0__1__g_texSkyInscatterUAV[int2((int)(SV_DispatchThreadID.x), (int)(SV_DispatchThreadID.y))] = float4(_10106, _10107, _10108, _79.x);
   __3__38__0__1__g_texSkyExtinctionUAV[int2((int)(SV_DispatchThreadID.x), (int)(SV_DispatchThreadID.y))] = float4(_10103, _10104, _10105, 0.0f);
 }

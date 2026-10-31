@@ -1,3 +1,8 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Imports "../../common.hlsl" for the common RenoDX color and shader-injection declarations used below.
+#include "../../common.hlsl"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 Texture2D<float4> __3__36__0__0__g_sceneColor : register(t16, space36);
 
 cbuffer __3__35__0__0__SceneConstantBuffer : register(b16, space35) {
@@ -218,7 +223,17 @@ float4 main(
     _121 = _98;
     _122 = _100;
   }
-  if (_slopeParams.w > 0.0f) {
+  // RenoDX: >>> [Patch: FinalChromaticAberration] [Version: 1.16.00]
+  // Description: Scales only the native red/blue chromatic-aberration offsets between the unchanged center sample and native shifted samples. The effective scalar is 1 when RenoDX is Off, preserving the native offsets.
+  _121 = lerp(_98, _121, CUSTOM_CHROMATIC_ABERRATION);
+  _122 = lerp(_100, _122, CUSTOM_CHROMATIC_ABERRATION);
+  // RenoDX: <<< [Patch: FinalChromaticAberration]
+
+  // RenoDX: >>> [Patch: CustomFilmGrainGate] [Version: 1.16.00]
+  // Description: Keeps the native film-grain branch enabled only when its native strength is positive and RenoDX custom film grain is not selected. RenoDX Off clears the custom type flag, restoring the native condition.
+  bool vanilla_film_grain = (_slopeParams.w > 0.0f) && CUSTOM_FILM_GRAIN_TYPE == 0;
+  if (vanilla_film_grain) {
+  // RenoDX: <<< [Patch: CustomFilmGrainGate]
     _132 = ((TEXCOORD.y + 4.0f) * (TEXCOORD.x + 4.0f)) * _time.x;
     _133 = _132 * 0.7692308f;
     _137 = frac(abs(_133));
@@ -235,11 +250,32 @@ float4 main(
     _167 = _99;
     _168 = _122;
   }
+  // RenoDX: >>> [Patch: FinalCustomPostProcessingHDR] [Version: 1.13.00]
+  // Description: When custom film grain or sharpening is selected, decodes the HDR intermediate with the matching native/custom luminance scale, applies the shared post-process once in BT.709, and restores the PQ intermediate. RenoDX Off clears both type flags, so this block does not execute. The neighbor taps are centered on the native screen-shift UV float2(_96, _97), the UV the center color was sampled at, so the taps stay aligned with the center while the shift is active (the UV equals TEXCOORD when it is not).
+  if (CUSTOM_FILM_GRAIN_TYPE != 0 || CUSTOM_SHARPENING_TYPE != 0) {
+    float3 color_pq = float3(_166, _167, _168);
+
+    float scaling = RENODX_TONE_MAP_TYPE == 0 ? 100.0f : RENODX_DIFFUSE_WHITE_NITS;
+    float3 color_bt2020 = renodx::color::pq::DecodeSafe(color_pq, scaling);
+    float3 color_bt709 = renodx::color::bt709::from::BT2020(color_bt2020);
+    color_bt709 = CustomPostProcessing(color_bt709, float2(_96, _97), __3__36__0__0__g_sceneColor, __0__4__0__0__g_staticBilinearClamp, 0, scaling);
+    color_bt2020 = renodx::color::bt2020::from::BT709(color_bt709);
+    color_pq = renodx::color::pq::EncodeSafe(color_bt2020, scaling);
+
+    _166 = color_pq.x;
+    _167 = color_pq.y;
+    _168 = color_pq.z;
+  }
+  // RenoDX: <<< [Patch: FinalCustomPostProcessingHDR]
+
   _196 = 1.0f - abs(_etcParams.w);
   _200 = saturate(_etcParams.w);  // [sem: expr_sat]
-  _201 = (_196 * select((_166 < 0.04045f), (_166 * 0.07739938f), exp2(log2((_166 + 0.055f) * 0.94786733f) * 2.4f))) + _200;
-  _202 = (_196 * select((_167 < 0.04045f), (_167 * 0.07739938f), exp2(log2((_167 + 0.055f) * 0.94786733f) * 2.4f))) + _200;
-  _203 = (_196 * select((_168 < 0.04045f), (_168 * 0.07739938f), exp2(log2((_168 + 0.055f) * 0.94786733f) * 2.4f))) + _200;
+  // RenoDX: >>> [Patch: RemoveFinalSrgbDecodeHDR] [Version: 1.16.00]
+  // Description: The paired HDR tonemap writer stores raw PQ, so the final pass must blend those three channels directly instead of applying vanilla's sRGB decode and corrupting the coordinated intermediate.
+  _201 = (_196 * _166) + _200;
+  _202 = (_196 * _167) + _200;
+  _203 = (_196 * _168) + _200;
+  // RenoDX: <<< [Patch: RemoveFinalSrgbDecodeHDR]
   if (_colorGradingParams.w > 0.0f) {
     _208 = saturate(_colorGradingParams.w);  // [sem: expr_sat]
     _225 = (((max(0.0f, (1.0f - _201)) - _201) * _208) + _201);
@@ -266,7 +302,10 @@ float4 main(
   }
   _313 = abs(_262);
   _314 = abs(_263 + -1.0f);
-  _318 = saturate(1.0f - ((_310 * _postProcessParams.x) * dot(float2(_313, _314), float2(_313, _314))));  // [sem: expr_sat]
+  // RenoDX: >>> [Patch: FinalVignetteStrength] [Version: 1.16.00]
+  // Description: The native final pass derives its vignette attenuation from _postProcessParams.x and the squared screen-space radius. This block multiplies only that native coefficient by CUSTOM_VIGNETTE so the control scales the existing vignette without changing its center, falloff equation, saturation, or output routing. CUSTOM_VIGNETTE resolves to 1 when RenoDX is Off, restoring the native expression.
+  _318 = saturate(1.0f - ((_310 * _postProcessParams.x * CUSTOM_VIGNETTE) * dot(float2(_313, _314), float2(_313, _314))));  // [sem: expr_sat]
+  // RenoDX: <<< [Patch: FinalVignetteStrength]
   _328 = exp2(log2(_318 * exp2(log2(max(0.0f, (_234 + -0.8359375f)) / (18.851562f - (_234 * 18.6875f))) * 6.277395f)) * 0.15930176f);
   _329 = exp2(log2(_318 * exp2(log2(max(0.0f, (_235 + -0.8359375f)) / (18.851562f - (_235 * 18.6875f))) * 6.277395f)) * 0.15930176f);
   _330 = exp2(log2(_318 * exp2(log2(max(0.0f, (_236 + -0.8359375f)) / (18.851562f - (_236 * 18.6875f))) * 6.277395f)) * 0.15930176f);
@@ -289,5 +328,10 @@ float4 main(
   SV_Target.y = _369;
   SV_Target.z = _370;
   SV_Target.w = _101;
+
+  // RenoDX: >>> [Patch: FinalizePostProcessHDR] [Version: 1.13.00]
+  // Description: Runs the shared HDR finalizer after the native output has been assembled so enabled RenoDX display adjustments are applied once. Its effective controls are neutral when RenoDX is Off.
+  SV_Target.xyz = FinalizeHDR(SV_Target.xyz, _sunDirection.y, _moonDirection.y);
+  // RenoDX: <<< [Patch: FinalizePostProcessHDR]
   return SV_Target;
 }

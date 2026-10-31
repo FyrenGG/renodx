@@ -303,6 +303,7 @@ inline constexpr FlagName kCustomFlags2Names[] = {
     {CUSTOM_FLAGS2__MICRO_SHADOW_FLICKER_FIX, "MICRO_SHADOW_FLICKER_FIX"},
     {CUSTOM_FLAGS2__SHADOW_DISTANCE_SEAM_FIX, "SHADOW_DISTANCE_SEAM_FIX"},
     {CUSTOM_FLAGS2__ATMOSPHERIC_FOLIAGE_FLICKER_FIX, "ATMOSPHERIC_FOLIAGE_FLICKER_FIX"},
+    {CUSTOM_FLAGS2__FOLIAGE_SNOW_PATCH_FIX, "FOLIAGE_SNOW_PATCH_FIX"},
 };
 
 // ---------------------------------------------------------------------------------------------

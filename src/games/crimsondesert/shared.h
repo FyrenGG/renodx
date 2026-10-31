@@ -57,6 +57,7 @@
 #define CUSTOM_FLAGS2__MICRO_SHADOW_FLICKER_FIX         0b10000u
 #define CUSTOM_FLAGS2__SHADOW_DISTANCE_SEAM_FIX         0b1000000u
 #define CUSTOM_FLAGS2__ATMOSPHERIC_FOLIAGE_FLICKER_FIX   0x100u
+#define CUSTOM_FLAGS2__FOLIAGE_SNOW_PATCH_FIX           0x200u
 #define CUSTOM_FLAGS2                              shader_injection.custom_flags_2
 
 #ifdef __cplusplus
@@ -101,6 +102,9 @@
 #define SHADOW_DISTANCE_SEAM_FIX               ((CUSTOM_FLAGS2_AS_UINT & CUSTOM_FLAGS2__SHADOW_DISTANCE_SEAM_FIX) != 0u ? 1.f : 0.f)
 
 #define ATMOSPHERIC_FOLIAGE_FLICKER_FIX         ((CUSTOM_FLAGS2_AS_UINT & CUSTOM_FLAGS2__ATMOSPHERIC_FOLIAGE_FLICKER_FIX) != 0u ? 1.f : 0.f)
+// Gate for the foliage snow fixes in GlobalAfterSSDMFoliagesSnow. Off keeps the native pass; On keeps every
+// grid vertex so snow is decided per pixel (vertex shader) and softens the cover mask edge (pixel shader).
+#define FOLIAGE_SNOW_PATCH_FIX                  ((CUSTOM_FLAGS2_AS_UINT & CUSTOM_FLAGS2__FOLIAGE_SNOW_PATCH_FIX) != 0u ? 1.f : 0.f)
 
 #define RENODX_TONE_MAP_TYPE                   ((CUSTOM_FLAGS_AS_UINT & CUSTOM_FLAGS__TONE_MAP_TYPE) != 0u ? 1.f : 0.f)
 #define RENODX_PEAK_WHITE_NITS                 shader_injection.peak_white_nits

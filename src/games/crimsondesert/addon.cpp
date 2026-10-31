@@ -26,6 +26,7 @@
 #include "../../utils/swapchain.hpp"
 #include "./aurora_session.hpp"
 #include "./debug_log.hpp"
+#include "./rr_detector_hashes.h"
 #include "./shader_activity.hpp"
 #include "./sky_sun_observer.hpp"
 #include "./shared.h"
@@ -354,7 +355,9 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
 
   // Ray Reconstruction/Regeneration detectors:
   // - kDlssRayReconstructionDetectorHash: DLSS RR prep signal, observed when NVIDIA Ray Reconstruction is enabled.
-  // - kSpecularRayRegenerationDetectorHash: specular Ray Regeneration signal from EvaluateSpecularRadianceCS.
+  // - kRayReconstructionSpecularHashes (rr_detector_hashes.h): every EvaluateSpecularRadianceCS
+  //   permutation of the ray reconstruction path. DLSS Ray Reconstruction and FSR Ray Regeneration
+  //   both select one of them; FSR never runs the DLSS prep pass.
   //
   // These are DETECTION-ONLY hashes: the addon never replaces these shaders, it only watches for them
   // being drawn. That makes them invisible to any hash remap driven by the replacement-file set, so they
@@ -362,9 +365,8 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
   // fails — the draw simply never matches, RR is never detected, and every RR-gated setting silently
   // greys out. Verify with tools/crimsondesert/shader-port/audit-addon-hash-literals.py, which checks
   // every literal here against the old and new package indexes.
-  constexpr uint32_t kDlssRayReconstructionDetectorHash = 0xEA5B6880u;    // PrepareDlssRRCS
-  constexpr uint32_t kSpecularRayRegenerationDetectorHash = 0xE0B1AB90u;  // EvaluateSpecularRadianceCS
-  for (uint32_t hash : {kDlssRayReconstructionDetectorHash, kSpecularRayRegenerationDetectorHash}) {
+  constexpr uint32_t kDlssRayReconstructionDetectorHash = 0xEA5B6880u;  // PrepareDlssRRCS
+  auto add_rr_detector = [&shaders](uint32_t hash) {
     if (auto it = shaders.find(hash); it != shaders.end()) {
       MarkShaderDraw(it->second, &rr_draw);
     } else {
@@ -373,6 +375,10 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
         return false;
       });
     }
+  };
+  add_rr_detector(kDlssRayReconstructionDetectorHash);
+  for (uint32_t hash : renodx::games::crimsondesert::kRayReconstructionSpecularHashes) {
+    add_rr_detector(hash);
   }
 
   // Night-only SceneShadowTiled compute replacements.

@@ -85,6 +85,15 @@ static void OnVRSPreDraw(reshade::api::command_list* cmd_list) {
   HRESULT hr = native_cmd_list->QueryInterface(__uuidof(ID3D12GraphicsCommandList5), reinterpret_cast<void**>(&cmd_list5));
   if (FAILED(hr) || cmd_list5 == nullptr) return;
 
+  // The shading rate is graphics state: direct command lists and their bundles may set it. The
+  // indirect hook also fires for ExecuteIndirect on the game's compute queues (about a thousand times
+  // a second), where the call is invalid and only works while the driver ignores it.
+  const D3D12_COMMAND_LIST_TYPE list_type = cmd_list5->GetType();
+  if (list_type != D3D12_COMMAND_LIST_TYPE_DIRECT && list_type != D3D12_COMMAND_LIST_TYPE_BUNDLE) {
+    cmd_list5->Release();
+    return;
+  }
+
   // Resolve the vtable function pointer once (double-checked lock)
   auto resolved = native_rs_set_shading_rate.load(std::memory_order_relaxed);
   if (resolved == nullptr && state == 0) {
@@ -140,7 +149,10 @@ static bool OnVRSDrawIndexed(reshade::api::command_list* cmd_list, uint32_t, uin
   OnVRSPreDraw(cmd_list);
   return false;
 }
-static bool OnVRSDrawOrDispatchIndirect(reshade::api::command_list* cmd_list, reshade::api::indirect_command, reshade::api::resource, uint64_t, uint32_t, uint32_t) {
+static bool OnVRSDrawOrDispatchIndirect(reshade::api::command_list* cmd_list, reshade::api::indirect_command kind, reshade::api::resource, uint64_t, uint32_t, uint32_t) {
+  // Dispatches never rasterize. ReShade reports most of this game's indirect commands as unknown,
+  // so the command list type check in OnVRSPreDraw does most of the filtering.
+  if (kind == reshade::api::indirect_command::dispatch || kind == reshade::api::indirect_command::dispatch_rays) return false;
   OnVRSPreDraw(cmd_list);
   return false;
 }

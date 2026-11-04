@@ -1046,64 +1046,65 @@ float4 main(
       } else {
         _444 = _383;
       }
-      _448 = (_444 * _277) + _379;
-      _449 = (_444 * _278) + _380;
-      _450 = (_444 * _279) + _381;
-      _451 = _448 * 4.0f;
-      _455 = frac(abs(_451));
-      _460 = _449 * 4.0f;
-      _464 = frac(abs(_460));
-      _469 = _450 * 4.0f;
-      _473 = frac(abs(_469));
-      _481 = abs((select((_451 >= (-0.0f - _451)), _455, (-0.0f - _455)) * 0.25f) + -0.125f) + -0.0005f;
-      _482 = abs((select((_460 >= (-0.0f - _460)), _464, (-0.0f - _464)) * 0.25f) + -0.125f) + -0.0005f;
-      _483 = abs((select((_469 >= (-0.0f - _469)), _473, (-0.0f - _473)) * 0.25f) + -0.125f) + -0.0005f;
-      _484 = max(_481, 0.0f);
-      _485 = max(_482, 0.0f);
-      _486 = max(_483, 0.0f);
-      _487 = _484 * _484;
-      _488 = _485 * _485;
-      _489 = _488 + _487;
-      _490 = _486 * _486;
-      _493 = max(_482, _483);
-      _496 = min(max(_481, _493), 0.0f) + sqrt(_489 + _490);
-      _498 = (_448 + 0.001f) * 4.0f;
-      _502 = frac(abs(_498));
-      _508 = abs((select((_498 >= (-0.0f - _498)), _502, (-0.0f - _502)) * 0.25f) + -0.125f) + -0.0005f;
-      _509 = max(_508, 0.0f);
-      _517 = (_449 + 0.001f) * 4.0f;
-      _521 = frac(abs(_517));
-      _527 = abs((select((_517 >= (-0.0f - _517)), _521, (-0.0f - _521)) * 0.25f) + -0.125f) + -0.0005f;
-      _528 = max(_527, 0.0f);
-      _537 = (_450 + 0.001f) * 4.0f;
-      _541 = frac(abs(_537));
-      _547 = abs((select((_537 >= (-0.0f - _537)), _541, (-0.0f - _541)) * 0.25f) + -0.125f) + -0.0005f;
-      _548 = max(_547, 0.0f);
-      _556 = min(max(_508, _493), 0.0f) + (sqrt((_490 + _488) + (_509 * _509)) - _496);
-      _558 = min(max(_481, max(_527, _483)), 0.0f) + (sqrt((_490 + _487) + (_528 * _528)) - _496);
-      _560 = min(max(_481, max(_482, _547)), 0.0f) + (sqrt((_548 * _548) + _489) - _496);
-      _562 = rsqrt(dot(float3(_556, _558, _560), float3(_556, _558, _560)));  // [sem: invLength]
-      _570 = -0.0f - _sunDirection.x;
-      _571 = -0.0f - _sunDirection.y;
-      _572 = -0.0f - _sunDirection.z;
-      _574 = rsqrt(dot(float3(_570, _571, _572), float3(_570, _571, _572)));  // [sem: invLength]
-      _578 = dot(float3((_562 * _556), (_562 * _558), (_562 * _560)), float3((_574 * _570), (_574 * _571), (_574 * _572)));
-      _581 = saturate((_444 * 0.22222224f) + -0.11111112f);  // [sem: expr_sat]
-      _585 = (_581 * _581) * (3.0f - (_581 * 2.0f));
-      _588 = 1.0f - (_578 - (_585 * _578));
-      _589 = _588 * _588;
-      _592 = ((_589 * _589) * 0.2f) + 0.1f;
-      _593 = _592 * _592;
-      _594 = _593 * 0.7f;
-      _595 = _593 * 0.4f;
-      _596 = _593 * 0.1f;
-      _603 = WaveReadLaneFirst(_materialIndex);
-      _611 = WaveReadLaneFirst(BindlessParameters_PostProcessMemoryRead_CD[((int)((uint)((uint)(select(((uint)_603 < (uint)170000), _603, 0))) + (uint)(0)))].BindlessParameters_PostProcessMemoryRead_CD._cubeSpaceEffectRatio);
-      _619 = saturate((_594 - (_594 * _585)) * _611);  // [sem: expr_sat]
-      _620 = saturate((_595 - (_595 * _585)) * _611);  // [sem: expr_sat]
-      _621 = saturate((_596 - (_596 * _585)) * _611);  // [sem: expr_sat]
+      break;
       break;
     }
+    _448 = (_444 * _277) + _379;
+    _449 = (_444 * _278) + _380;
+    _450 = (_444 * _279) + _381;
+    _451 = _448 * 4.0f;
+    _455 = frac(abs(_451));
+    _460 = _449 * 4.0f;
+    _464 = frac(abs(_460));
+    _469 = _450 * 4.0f;
+    _473 = frac(abs(_469));
+    _481 = abs((select((_451 >= (-0.0f - _451)), _455, (-0.0f - _455)) * 0.25f) + -0.125f) + -0.0005f;
+    _482 = abs((select((_460 >= (-0.0f - _460)), _464, (-0.0f - _464)) * 0.25f) + -0.125f) + -0.0005f;
+    _483 = abs((select((_469 >= (-0.0f - _469)), _473, (-0.0f - _473)) * 0.25f) + -0.125f) + -0.0005f;
+    _484 = max(_481, 0.0f);
+    _485 = max(_482, 0.0f);
+    _486 = max(_483, 0.0f);
+    _487 = _484 * _484;
+    _488 = _485 * _485;
+    _489 = _488 + _487;
+    _490 = _486 * _486;
+    _493 = max(_482, _483);
+    _496 = min(max(_481, _493), 0.0f) + sqrt(_489 + _490);
+    _498 = (_448 + 0.001f) * 4.0f;
+    _502 = frac(abs(_498));
+    _508 = abs((select((_498 >= (-0.0f - _498)), _502, (-0.0f - _502)) * 0.25f) + -0.125f) + -0.0005f;
+    _509 = max(_508, 0.0f);
+    _517 = (_449 + 0.001f) * 4.0f;
+    _521 = frac(abs(_517));
+    _527 = abs((select((_517 >= (-0.0f - _517)), _521, (-0.0f - _521)) * 0.25f) + -0.125f) + -0.0005f;
+    _528 = max(_527, 0.0f);
+    _537 = (_450 + 0.001f) * 4.0f;
+    _541 = frac(abs(_537));
+    _547 = abs((select((_537 >= (-0.0f - _537)), _541, (-0.0f - _541)) * 0.25f) + -0.125f) + -0.0005f;
+    _548 = max(_547, 0.0f);
+    _556 = min(max(_508, _493), 0.0f) + (sqrt((_490 + _488) + (_509 * _509)) - _496);
+    _558 = min(max(_481, max(_527, _483)), 0.0f) + (sqrt((_490 + _487) + (_528 * _528)) - _496);
+    _560 = min(max(_481, max(_482, _547)), 0.0f) + (sqrt((_548 * _548) + _489) - _496);
+    _562 = rsqrt(dot(float3(_556, _558, _560), float3(_556, _558, _560)));  // [sem: invLength]
+    _570 = -0.0f - _sunDirection.x;
+    _571 = -0.0f - _sunDirection.y;
+    _572 = -0.0f - _sunDirection.z;
+    _574 = rsqrt(dot(float3(_570, _571, _572), float3(_570, _571, _572)));  // [sem: invLength]
+    _578 = dot(float3((_562 * _556), (_562 * _558), (_562 * _560)), float3((_574 * _570), (_574 * _571), (_574 * _572)));
+    _581 = saturate((_444 * 0.22222224f) + -0.11111112f);  // [sem: expr_sat]
+    _585 = (_581 * _581) * (3.0f - (_581 * 2.0f));
+    _588 = 1.0f - (_578 - (_585 * _578));
+    _589 = _588 * _588;
+    _592 = ((_589 * _589) * 0.2f) + 0.1f;
+    _593 = _592 * _592;
+    _594 = _593 * 0.7f;
+    _595 = _593 * 0.4f;
+    _596 = _593 * 0.1f;
+    _603 = WaveReadLaneFirst(_materialIndex);
+    _611 = WaveReadLaneFirst(BindlessParameters_PostProcessMemoryRead_CD[((int)((uint)((uint)(select(((uint)_603 < (uint)170000), _603, 0))) + (uint)(0)))].BindlessParameters_PostProcessMemoryRead_CD._cubeSpaceEffectRatio);
+    _619 = saturate((_594 - (_594 * _585)) * _611);  // [sem: expr_sat]
+    _620 = saturate((_595 - (_595 * _585)) * _611);  // [sem: expr_sat]
+    _621 = saturate((_596 - (_596 * _585)) * _611);  // [sem: expr_sat]
   } else {
     _619 = 0.0f;  // [sem: expr_sat]
     _620 = 0.0f;  // [sem: expr_sat]
@@ -1223,175 +1224,22 @@ float4 main(
             _844 = _894;
             continue;
           }
-          while(true) {
-            _837 = (int)(_835) + (int)(1);
-            if (!(_837 == 2)) {
-              _831 = _890;
-              _832 = _891;
-              _833 = _892;
-              _834 = _893;
-              _835 = _837;
-              __loop_jump_target = 830;
-              break;
-            }
-            while(true) {
-              _828 = (int)(_826) + (int)(1);
-              if (!(_828 == 2)) {
-                _822 = _890;
-                _823 = _891;
-                _824 = _892;
-                _825 = _893;
-                _826 = _828;
-                __loop_jump_target = 821;
-                break;
-              }
-              _904 = (_891 + _818) / _814;
-              _905 = (_892 + _819) / _814;
-              _906 = (_893 + _820) / _814;
-              _934 = mad((_viewProj[3].z), _906, mad((_viewProj[3].y), _905, ((_viewProj[3].x) * _904))) + (_viewProj[3].w);
-              _939 = (((mad((_viewProj[0].z), _906, mad((_viewProj[0].y), _905, ((_viewProj[0].x) * _904))) + (_viewProj[0].w)) / _934) * 0.5f) + 0.5f;
-              _940 = 0.5f - (((mad((_viewProj[1].z), _906, mad((_viewProj[1].y), _905, ((_viewProj[1].x) * _904))) + (_viewProj[1].w)) / _934) * 0.5f);
-              _945 = _904 - _mainPosition.x;
-              _946 = _905 - _mainPosition.y;
-              _947 = _906 - _mainPosition.z;
-              // [sem: expr_sat]
-              _956 = saturate(1.0f - ((1.0f - ((1.0f / max(1e-05f, _744)) * sqrt(dot(float3(_945, _946, _947), float3(_945, _946, _947))))) * 1.0152284f));
-              _958 = 1.0f - saturate(_956);
-              _959 = _956 * 0.5f;
-              _961 = (_144 - _939) / _958;
-              _963 = (_145 - _940) / _958;
-              _964 = sin(_959);
-              _965 = cos(_959);
-              _971 = mad((-0.0f - _964), _963, (_965 * _961)) + _939;
-              _972 = mad(_965, _963, (_964 * _961)) + _940;
-              _984 = (saturate(_159.x * 1.5f) * 0.5f) * saturate(frac(sin(dot(float2(((float)((int)((int)((_bufferSizeAndInvSize.x + -1.0f) * saturate(_144))))), ((float)((int)((int)((_bufferSizeAndInvSize.y + -1.0f) * saturate(_145)))))), float2(12.9898f, 78.233f))) * 43758.547f) + 0.5f);
-              _985 = _984 * mad((_798 * _783), _279, mad((_798 * _782), _278, (_801 * _781)));
-              _986 = _985 * 0.8333334f;
-              _987 = _984 * mad((_798 * _792), _279, mad((_798 * _791), _278, (_801 * _790)));
-              _988 = _987 * 0.8333334f;
-              // [sem: _3__36__0__0__g_postProcessSizeColor_sample]
-              _993 = __3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearWrap, float2((_986 + _144), (_988 + _145)));
-              // [sem: _3__36__0__0__g_postProcessSizeColor_sample]
-              _997 = __3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearWrap, float2((_971 + _986), (_972 + _988)));
-              _1007 = (pow(_997.x, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
-              _1008 = (pow(_997.y, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
-              _1009 = (pow(_997.z, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
-              _1037 = WaveReadLaneFirst(_materialIndex);
-              _1045 = WaveReadLaneFirst(BindlessParameters_PostProcessMemoryRead_CD[((int)((uint)((uint)(select(((uint)_1037 < (uint)170000), _1037, 0))) + (uint)(0)))].BindlessParameters_PostProcessMemoryRead_CD._maskThreshold);
-              _1047 = (float)((bool)(_993.w < _1045));
-              _1054 = (_1047 * ((exp2(log2(max(0.0f, (_1007 + -0.8359375f)) / (18.851562f - (_1007 * 18.6875f))) * 6.277395f) * 4000.0f) - _660)) + _660;
-              _1055 = (_1047 * ((exp2(log2(max(0.0f, (_1008 + -0.8359375f)) / (18.851562f - (_1008 * 18.6875f))) * 6.277395f) * 4000.0f) - _661)) + _661;
-              _1056 = (_1047 * ((exp2(log2(max(0.0f, (_1009 + -0.8359375f)) / (18.851562f - (_1009 * 18.6875f))) * 6.277395f) * 4000.0f) - _662)) + _662;
-              if (!(_993.w > 0.9f)) {
-                _1059 = _985 * 0.6666667f;
-                _1060 = _987 * 0.6666667f;
-                // [sem: _3__36__0__0__g_postProcessSizeColor_sample]
-                _1065 = __3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearWrap, float2((_1059 + _144), (_1060 + _145)));
-                // [sem: _3__36__0__0__g_postProcessSizeColor_sample]
-                _1069 = __3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearWrap, float2((_971 + _1059), (_972 + _1060)));
-                _1079 = (pow(_1069.x, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
-                _1080 = (pow(_1069.y, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
-                _1081 = (pow(_1069.z, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
-                _1109 = WaveReadLaneFirst(_materialIndex);
-                _1117 = WaveReadLaneFirst(BindlessParameters_PostProcessMemoryRead_CD[((int)((uint)((uint)(select(((uint)_1109 < (uint)170000), _1109, 0))) + (uint)(0)))].BindlessParameters_PostProcessMemoryRead_CD._maskThreshold);
-                _1119 = (float)((bool)(_1065.w < _1117));
-                _1126 = (_1119 * ((exp2(log2(max(0.0f, (_1079 + -0.8359375f)) / (18.851562f - (_1079 * 18.6875f))) * 6.277395f) * 4000.0f) - _1054)) + _1054;
-                _1127 = (_1119 * ((exp2(log2(max(0.0f, (_1080 + -0.8359375f)) / (18.851562f - (_1080 * 18.6875f))) * 6.277395f) * 4000.0f) - _1055)) + _1055;
-                _1128 = (_1119 * ((exp2(log2(max(0.0f, (_1081 + -0.8359375f)) / (18.851562f - (_1081 * 18.6875f))) * 6.277395f) * 4000.0f) - _1056)) + _1056;
-                if (!(_1065.w > 0.9f)) {
-                  _1131 = _985 * 0.5f;
-                  _1132 = _987 * 0.5f;
-                  // [sem: _3__36__0__0__g_postProcessSizeColor_sample]
-                  _1137 = __3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearWrap, float2((_1131 + _144), (_1132 + _145)));
-                  // [sem: _3__36__0__0__g_postProcessSizeColor_sample]
-                  _1141 = __3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearWrap, float2((_971 + _1131), (_972 + _1132)));
-                  _1151 = (pow(_1141.x, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
-                  _1152 = (pow(_1141.y, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
-                  _1153 = (pow(_1141.z, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
-                  _1181 = WaveReadLaneFirst(_materialIndex);
-                  _1189 = WaveReadLaneFirst(BindlessParameters_PostProcessMemoryRead_CD[((int)((uint)((uint)(select(((uint)_1181 < (uint)170000), _1181, 0))) + (uint)(0)))].BindlessParameters_PostProcessMemoryRead_CD._maskThreshold);
-                  _1191 = (float)((bool)(_1137.w < _1189));
-                  _1198 = (_1191 * ((exp2(log2(max(0.0f, (_1151 + -0.8359375f)) / (18.851562f - (_1151 * 18.6875f))) * 6.277395f) * 4000.0f) - _1126)) + _1126;
-                  _1199 = (_1191 * ((exp2(log2(max(0.0f, (_1152 + -0.8359375f)) / (18.851562f - (_1152 * 18.6875f))) * 6.277395f) * 4000.0f) - _1127)) + _1127;
-                  _1200 = (_1191 * ((exp2(log2(max(0.0f, (_1153 + -0.8359375f)) / (18.851562f - (_1153 * 18.6875f))) * 6.277395f) * 4000.0f) - _1128)) + _1128;
-                  if (!(_1137.w > 0.9f)) {
-                    _1203 = _985 * 0.33333334f;
-                    _1204 = _987 * 0.33333334f;
-                    // [sem: _3__36__0__0__g_postProcessSizeColor_sample]
-                    _1209 = __3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearWrap, float2((_1203 + _144), (_1204 + _145)));
-                    // [sem: _3__36__0__0__g_postProcessSizeColor_sample]
-                    _1213 = __3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearWrap, float2((_971 + _1203), (_972 + _1204)));
-                    _1223 = (pow(_1213.x, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
-                    _1224 = (pow(_1213.y, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
-                    _1225 = (pow(_1213.z, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
-                    _1253 = WaveReadLaneFirst(_materialIndex);
-                    _1261 = WaveReadLaneFirst(BindlessParameters_PostProcessMemoryRead_CD[((int)((uint)((uint)(select(((uint)_1253 < (uint)170000), _1253, 0))) + (uint)(0)))].BindlessParameters_PostProcessMemoryRead_CD._maskThreshold);
-                    _1263 = (float)((bool)(_1209.w < _1261));
-                    _1270 = (_1263 * ((exp2(log2(max(0.0f, (_1223 + -0.8359375f)) / (18.851562f - (_1223 * 18.6875f))) * 6.277395f) * 4000.0f) - _1198)) + _1198;
-                    _1271 = (_1263 * ((exp2(log2(max(0.0f, (_1224 + -0.8359375f)) / (18.851562f - (_1224 * 18.6875f))) * 6.277395f) * 4000.0f) - _1199)) + _1199;
-                    _1272 = (_1263 * ((exp2(log2(max(0.0f, (_1225 + -0.8359375f)) / (18.851562f - (_1225 * 18.6875f))) * 6.277395f) * 4000.0f) - _1200)) + _1200;
-                    if (!(_1209.w > 0.9f)) {
-                      _1275 = _985 * 0.16666667f;
-                      _1276 = _987 * 0.16666667f;
-                      // [sem: _3__36__0__0__g_postProcessSizeColor_sample]
-                      _1281 = __3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearWrap, float2((_1275 + _144), (_1276 + _145)));
-                      // [sem: _3__36__0__0__g_postProcessSizeColor_sample]
-                      _1285 = __3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearWrap, float2((_971 + _1275), (_972 + _1276)));
-                      _1295 = (pow(_1285.x, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
-                      _1296 = (pow(_1285.y, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
-                      _1297 = (pow(_1285.z, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
-                      _1325 = WaveReadLaneFirst(_materialIndex);
-                      _1333 = WaveReadLaneFirst(BindlessParameters_PostProcessMemoryRead_CD[((int)((uint)((uint)(select(((uint)_1325 < (uint)170000), _1325, 0))) + (uint)(0)))].BindlessParameters_PostProcessMemoryRead_CD._maskThreshold);
-                      _1335 = (float)((bool)(_1281.w < _1333));
-                      _1346 = ((_1335 * ((exp2(log2(max(0.0f, (_1297 + -0.8359375f)) / (18.851562f - (_1297 * 18.6875f))) * 6.277395f) * 4000.0f) - _1272)) + _1272);
-                      _1347 = ((_1335 * ((exp2(log2(max(0.0f, (_1296 + -0.8359375f)) / (18.851562f - (_1296 * 18.6875f))) * 6.277395f) * 4000.0f) - _1271)) + _1271);
-                      _1348 = ((_1335 * ((exp2(log2(max(0.0f, (_1295 + -0.8359375f)) / (18.851562f - (_1295 * 18.6875f))) * 6.277395f) * 4000.0f) - _1270)) + _1270);
-                      _1349 = _1281.w;
-                    } else {
-                      _1346 = _1272;
-                      _1347 = _1271;
-                      _1348 = _1270;
-                      _1349 = _1209.w;
-                    }
-                  } else {
-                    _1346 = _1200;
-                    _1347 = _1199;
-                    _1348 = _1198;
-                    _1349 = _1137.w;
-                  }
-                } else {
-                  _1346 = _1128;
-                  _1347 = _1127;
-                  _1348 = _1126;
-                  _1349 = _1065.w;
-                }
-              } else {
-                _1346 = _1056;
-                _1347 = _1055;
-                _1348 = _1054;
-                _1349 = _993.w;
-              }
-              // [sem: _3__36__0__0__g_postProcessSizeColor_sample]
-              _1352 = __3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearWrap, float2(_971, _972));
-              _1362 = (pow(_1352.x, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
-              _1363 = (pow(_1352.y, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
-              _1364 = (pow(_1352.z, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
-              _1392 = WaveReadLaneFirst(_materialIndex);
-              _1400 = WaveReadLaneFirst(BindlessParameters_PostProcessMemoryRead_CD[((int)((uint)((uint)(select(((uint)_1392 < (uint)170000), _1392, 0))) + (uint)(0)))].BindlessParameters_PostProcessMemoryRead_CD._maskThreshold);
-              _1402 = (float)((bool)(_1349 < _1400));
-              _1413 = ((_1402 * ((exp2(log2(max(0.0f, (_1362 + -0.8359375f)) / (18.851562f - (_1362 * 18.6875f))) * 6.277395f) * 10000.0f) - _1348)) + _1348);
-              _1414 = ((_1402 * ((exp2(log2(max(0.0f, (_1363 + -0.8359375f)) / (18.851562f - (_1363 * 18.6875f))) * 6.277395f) * 10000.0f) - _1347)) + _1347);
-              _1415 = ((_1402 * ((exp2(log2(max(0.0f, (_1364 + -0.8359375f)) / (18.851562f - (_1364 * 18.6875f))) * 6.277395f) * 10000.0f) - _1346)) + _1346);
-              break;
-            }
-            if (__loop_jump_target != -1) {
-              break;
-            }
+          break;
+          break;
+        }
+        while(true) {
+          _837 = (int)(_835) + (int)(1);
+          if (!(_837 == 2)) {
+            _831 = _890;
+            _832 = _891;
+            _833 = _892;
+            _834 = _893;
+            _835 = _837;
+            __loop_jump_target = 830;
             break;
           }
-          if (__loop_jump_target != -1) {
-            break;
-          }
+          __loop_jump_target = 827;
+          break;
           break;
         }
         if (__loop_jump_target == 830) {
@@ -1403,6 +1251,24 @@ float4 main(
         }
         break;
       }
+      if (__loop_jump_target == 827) {
+        __loop_jump_target = -1;
+      }
+      while(true) {
+        _828 = (int)(_826) + (int)(1);
+        if (!(_828 == 2)) {
+          _822 = _890;
+          _823 = _891;
+          _824 = _892;
+          _825 = _893;
+          _826 = _828;
+          __loop_jump_target = 821;
+          break;
+        }
+        __loop_jump_target = 896;
+        break;
+        break;
+      }
       if (__loop_jump_target == 821) {
         __loop_jump_target = -1;
         continue;
@@ -1412,6 +1278,145 @@ float4 main(
       }
       break;
     }
+    if (__loop_jump_target == 896) {
+      __loop_jump_target = -1;
+    }
+    _904 = (_891 + _818) / _814;
+    _905 = (_892 + _819) / _814;
+    _906 = (_893 + _820) / _814;
+    _934 = mad((_viewProj[3].z), _906, mad((_viewProj[3].y), _905, ((_viewProj[3].x) * _904))) + (_viewProj[3].w);
+    _939 = (((mad((_viewProj[0].z), _906, mad((_viewProj[0].y), _905, ((_viewProj[0].x) * _904))) + (_viewProj[0].w)) / _934) * 0.5f) + 0.5f;
+    _940 = 0.5f - (((mad((_viewProj[1].z), _906, mad((_viewProj[1].y), _905, ((_viewProj[1].x) * _904))) + (_viewProj[1].w)) / _934) * 0.5f);
+    _945 = _904 - _mainPosition.x;
+    _946 = _905 - _mainPosition.y;
+    _947 = _906 - _mainPosition.z;
+    // [sem: expr_sat]
+    _956 = saturate(1.0f - ((1.0f - ((1.0f / max(1e-05f, _744)) * sqrt(dot(float3(_945, _946, _947), float3(_945, _946, _947))))) * 1.0152284f));
+    _958 = 1.0f - saturate(_956);
+    _959 = _956 * 0.5f;
+    _961 = (_144 - _939) / _958;
+    _963 = (_145 - _940) / _958;
+    _964 = sin(_959);
+    _965 = cos(_959);
+    _971 = mad((-0.0f - _964), _963, (_965 * _961)) + _939;
+    _972 = mad(_965, _963, (_964 * _961)) + _940;
+    _984 = (saturate(_159.x * 1.5f) * 0.5f) * saturate(frac(sin(dot(float2(((float)((int)((int)((_bufferSizeAndInvSize.x + -1.0f) * saturate(_144))))), ((float)((int)((int)((_bufferSizeAndInvSize.y + -1.0f) * saturate(_145)))))), float2(12.9898f, 78.233f))) * 43758.547f) + 0.5f);
+    _985 = _984 * mad((_798 * _783), _279, mad((_798 * _782), _278, (_801 * _781)));
+    _986 = _985 * 0.8333334f;
+    _987 = _984 * mad((_798 * _792), _279, mad((_798 * _791), _278, (_801 * _790)));
+    _988 = _987 * 0.8333334f;
+    // [sem: _3__36__0__0__g_postProcessSizeColor_sample]
+    _993 = __3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearWrap, float2((_986 + _144), (_988 + _145)));
+    // [sem: _3__36__0__0__g_postProcessSizeColor_sample]
+    _997 = __3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearWrap, float2((_971 + _986), (_972 + _988)));
+    _1007 = (pow(_997.x, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
+    _1008 = (pow(_997.y, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
+    _1009 = (pow(_997.z, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
+    _1037 = WaveReadLaneFirst(_materialIndex);
+    _1045 = WaveReadLaneFirst(BindlessParameters_PostProcessMemoryRead_CD[((int)((uint)((uint)(select(((uint)_1037 < (uint)170000), _1037, 0))) + (uint)(0)))].BindlessParameters_PostProcessMemoryRead_CD._maskThreshold);
+    _1047 = (float)((bool)(_993.w < _1045));
+    _1054 = (_1047 * ((exp2(log2(max(0.0f, (_1007 + -0.8359375f)) / (18.851562f - (_1007 * 18.6875f))) * 6.277395f) * 4000.0f) - _660)) + _660;
+    _1055 = (_1047 * ((exp2(log2(max(0.0f, (_1008 + -0.8359375f)) / (18.851562f - (_1008 * 18.6875f))) * 6.277395f) * 4000.0f) - _661)) + _661;
+    _1056 = (_1047 * ((exp2(log2(max(0.0f, (_1009 + -0.8359375f)) / (18.851562f - (_1009 * 18.6875f))) * 6.277395f) * 4000.0f) - _662)) + _662;
+    if (!(_993.w > 0.9f)) {
+      _1059 = _985 * 0.6666667f;
+      _1060 = _987 * 0.6666667f;
+      // [sem: _3__36__0__0__g_postProcessSizeColor_sample]
+      _1065 = __3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearWrap, float2((_1059 + _144), (_1060 + _145)));
+      // [sem: _3__36__0__0__g_postProcessSizeColor_sample]
+      _1069 = __3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearWrap, float2((_971 + _1059), (_972 + _1060)));
+      _1079 = (pow(_1069.x, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
+      _1080 = (pow(_1069.y, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
+      _1081 = (pow(_1069.z, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
+      _1109 = WaveReadLaneFirst(_materialIndex);
+      _1117 = WaveReadLaneFirst(BindlessParameters_PostProcessMemoryRead_CD[((int)((uint)((uint)(select(((uint)_1109 < (uint)170000), _1109, 0))) + (uint)(0)))].BindlessParameters_PostProcessMemoryRead_CD._maskThreshold);
+      _1119 = (float)((bool)(_1065.w < _1117));
+      _1126 = (_1119 * ((exp2(log2(max(0.0f, (_1079 + -0.8359375f)) / (18.851562f - (_1079 * 18.6875f))) * 6.277395f) * 4000.0f) - _1054)) + _1054;
+      _1127 = (_1119 * ((exp2(log2(max(0.0f, (_1080 + -0.8359375f)) / (18.851562f - (_1080 * 18.6875f))) * 6.277395f) * 4000.0f) - _1055)) + _1055;
+      _1128 = (_1119 * ((exp2(log2(max(0.0f, (_1081 + -0.8359375f)) / (18.851562f - (_1081 * 18.6875f))) * 6.277395f) * 4000.0f) - _1056)) + _1056;
+      if (!(_1065.w > 0.9f)) {
+        _1131 = _985 * 0.5f;
+        _1132 = _987 * 0.5f;
+        // [sem: _3__36__0__0__g_postProcessSizeColor_sample]
+        _1137 = __3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearWrap, float2((_1131 + _144), (_1132 + _145)));
+        // [sem: _3__36__0__0__g_postProcessSizeColor_sample]
+        _1141 = __3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearWrap, float2((_971 + _1131), (_972 + _1132)));
+        _1151 = (pow(_1141.x, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
+        _1152 = (pow(_1141.y, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
+        _1153 = (pow(_1141.z, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
+        _1181 = WaveReadLaneFirst(_materialIndex);
+        _1189 = WaveReadLaneFirst(BindlessParameters_PostProcessMemoryRead_CD[((int)((uint)((uint)(select(((uint)_1181 < (uint)170000), _1181, 0))) + (uint)(0)))].BindlessParameters_PostProcessMemoryRead_CD._maskThreshold);
+        _1191 = (float)((bool)(_1137.w < _1189));
+        _1198 = (_1191 * ((exp2(log2(max(0.0f, (_1151 + -0.8359375f)) / (18.851562f - (_1151 * 18.6875f))) * 6.277395f) * 4000.0f) - _1126)) + _1126;
+        _1199 = (_1191 * ((exp2(log2(max(0.0f, (_1152 + -0.8359375f)) / (18.851562f - (_1152 * 18.6875f))) * 6.277395f) * 4000.0f) - _1127)) + _1127;
+        _1200 = (_1191 * ((exp2(log2(max(0.0f, (_1153 + -0.8359375f)) / (18.851562f - (_1153 * 18.6875f))) * 6.277395f) * 4000.0f) - _1128)) + _1128;
+        if (!(_1137.w > 0.9f)) {
+          _1203 = _985 * 0.33333334f;
+          _1204 = _987 * 0.33333334f;
+          // [sem: _3__36__0__0__g_postProcessSizeColor_sample]
+          _1209 = __3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearWrap, float2((_1203 + _144), (_1204 + _145)));
+          // [sem: _3__36__0__0__g_postProcessSizeColor_sample]
+          _1213 = __3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearWrap, float2((_971 + _1203), (_972 + _1204)));
+          _1223 = (pow(_1213.x, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
+          _1224 = (pow(_1213.y, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
+          _1225 = (pow(_1213.z, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
+          _1253 = WaveReadLaneFirst(_materialIndex);
+          _1261 = WaveReadLaneFirst(BindlessParameters_PostProcessMemoryRead_CD[((int)((uint)((uint)(select(((uint)_1253 < (uint)170000), _1253, 0))) + (uint)(0)))].BindlessParameters_PostProcessMemoryRead_CD._maskThreshold);
+          _1263 = (float)((bool)(_1209.w < _1261));
+          _1270 = (_1263 * ((exp2(log2(max(0.0f, (_1223 + -0.8359375f)) / (18.851562f - (_1223 * 18.6875f))) * 6.277395f) * 4000.0f) - _1198)) + _1198;
+          _1271 = (_1263 * ((exp2(log2(max(0.0f, (_1224 + -0.8359375f)) / (18.851562f - (_1224 * 18.6875f))) * 6.277395f) * 4000.0f) - _1199)) + _1199;
+          _1272 = (_1263 * ((exp2(log2(max(0.0f, (_1225 + -0.8359375f)) / (18.851562f - (_1225 * 18.6875f))) * 6.277395f) * 4000.0f) - _1200)) + _1200;
+          if (!(_1209.w > 0.9f)) {
+            _1275 = _985 * 0.16666667f;
+            _1276 = _987 * 0.16666667f;
+            // [sem: _3__36__0__0__g_postProcessSizeColor_sample]
+            _1281 = __3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearWrap, float2((_1275 + _144), (_1276 + _145)));
+            // [sem: _3__36__0__0__g_postProcessSizeColor_sample]
+            _1285 = __3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearWrap, float2((_971 + _1275), (_972 + _1276)));
+            _1295 = (pow(_1285.x, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
+            _1296 = (pow(_1285.y, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
+            _1297 = (pow(_1285.z, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
+            _1325 = WaveReadLaneFirst(_materialIndex);
+            _1333 = WaveReadLaneFirst(BindlessParameters_PostProcessMemoryRead_CD[((int)((uint)((uint)(select(((uint)_1325 < (uint)170000), _1325, 0))) + (uint)(0)))].BindlessParameters_PostProcessMemoryRead_CD._maskThreshold);
+            _1335 = (float)((bool)(_1281.w < _1333));
+            _1346 = ((_1335 * ((exp2(log2(max(0.0f, (_1297 + -0.8359375f)) / (18.851562f - (_1297 * 18.6875f))) * 6.277395f) * 4000.0f) - _1272)) + _1272);
+            _1347 = ((_1335 * ((exp2(log2(max(0.0f, (_1296 + -0.8359375f)) / (18.851562f - (_1296 * 18.6875f))) * 6.277395f) * 4000.0f) - _1271)) + _1271);
+            _1348 = ((_1335 * ((exp2(log2(max(0.0f, (_1295 + -0.8359375f)) / (18.851562f - (_1295 * 18.6875f))) * 6.277395f) * 4000.0f) - _1270)) + _1270);
+            _1349 = _1281.w;
+          } else {
+            _1346 = _1272;
+            _1347 = _1271;
+            _1348 = _1270;
+            _1349 = _1209.w;
+          }
+        } else {
+          _1346 = _1200;
+          _1347 = _1199;
+          _1348 = _1198;
+          _1349 = _1137.w;
+        }
+      } else {
+        _1346 = _1128;
+        _1347 = _1127;
+        _1348 = _1126;
+        _1349 = _1065.w;
+      }
+    } else {
+      _1346 = _1056;
+      _1347 = _1055;
+      _1348 = _1054;
+      _1349 = _993.w;
+    }
+    _1352 = __3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearWrap, float2(_971, _972));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample]
+    _1362 = (pow(_1352.x, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
+    _1363 = (pow(_1352.y, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
+    _1364 = (pow(_1352.z, 0.012683313f));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
+    _1392 = WaveReadLaneFirst(_materialIndex);
+    _1400 = WaveReadLaneFirst(BindlessParameters_PostProcessMemoryRead_CD[((int)((uint)((uint)(select(((uint)_1392 < (uint)170000), _1392, 0))) + (uint)(0)))].BindlessParameters_PostProcessMemoryRead_CD._maskThreshold);
+    _1402 = (float)((bool)(_1349 < _1400));
+    _1413 = ((_1402 * ((exp2(log2(max(0.0f, (_1362 + -0.8359375f)) / (18.851562f - (_1362 * 18.6875f))) * 6.277395f) * 10000.0f) - _1348)) + _1348);
+    _1414 = ((_1402 * ((exp2(log2(max(0.0f, (_1363 + -0.8359375f)) / (18.851562f - (_1363 * 18.6875f))) * 6.277395f) * 10000.0f) - _1347)) + _1347);
+    _1415 = ((_1402 * ((exp2(log2(max(0.0f, (_1364 + -0.8359375f)) / (18.851562f - (_1364 * 18.6875f))) * 6.277395f) * 10000.0f) - _1346)) + _1346);
   } else {
     _1413 = _660;
     _1414 = _661;
@@ -1477,18 +1482,19 @@ float4 main(
           _1544 = _1591;
           continue;
         }
-        if (!(_723 == _renderPassSelfPlayer)) {
-          _1605 = (_723 == _renderPassTest);
-        } else {
-          _1605 = true;
-        }
-        _1611 = saturate(_1584 * 1.08f);  // [sem: expr_sat]
-        _1614 = max(0.001f, _exposure0.x);
-        _1622 = ((((_1581 * 0.54f) * select(_1605, 0.55f, 0.5f)) / _1614) * _1611);
-        _1623 = ((((_1582 * 0.54f) * select(_1605, 0.7f, 0.8f)) / _1614) * _1611);
-        _1624 = (((_1583 * 0.54f) / _1614) * _1611);
+        break;
         break;
       }
+      if (!(_723 == _renderPassSelfPlayer)) {
+        _1605 = (_723 == _renderPassTest);
+      } else {
+        _1605 = true;
+      }
+      _1611 = saturate(_1584 * 1.08f);  // [sem: expr_sat]
+      _1614 = max(0.001f, _exposure0.x);
+      _1622 = ((((_1581 * 0.54f) * select(_1605, 0.55f, 0.5f)) / _1614) * _1611);
+      _1623 = ((((_1582 * 0.54f) * select(_1605, 0.7f, 0.8f)) / _1614) * _1611);
+      _1624 = (((_1583 * 0.54f) / _1614) * _1611);
     } else {
       _1622 = 0.0f;
       _1623 = 0.0f;

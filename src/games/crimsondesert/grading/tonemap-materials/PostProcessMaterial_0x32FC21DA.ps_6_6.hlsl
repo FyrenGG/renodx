@@ -525,80 +525,10 @@ float4 main(
     _324 = WaveReadLaneFirst(_materialIndex);
     _332 = WaveReadLaneFirst(BindlessParameters_PostProcessAxiom_CD[((int)((uint)((uint)(select(((uint)_324 < (uint)170000), _324, 0))) + (uint)(0)))].BindlessParameters_PostProcessAxiom_CD._axiomEyeRadius);
     _337 = 1.0f - saturate(sqrt(((_315 * _315) + (_316 * _316)) + (_317 * _317)) / max(0.001f, (_332 * _214)));
+    bool __defer_216_353 = false;
     if ((_135 == _renderPassSelfPlayer) || ((!(_135 == _renderPassSelfPlayer)) && (_135 == _renderPassTest))) {
       if (_337 > 0.0f) {
-        _354 = 2.0f / _32;
-        _365 = WaveReadLaneFirst(_materialIndex);
-        _373 = WaveReadLaneFirst(BindlessParameters_PostProcessAxiom_CD[((int)((uint)((uint)(select(((uint)_365 < (uint)170000), _365, 0))) + (uint)(0)))].BindlessParameters_PostProcessAxiom_CD._noiseTex);
-        _380 = __0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_373 < (uint)65000), _373, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticBilinearWrap, float2((((_354 * TEXCOORD.x) - (_108.x * 0.25f)) + (_time.x * 0.1f)), ((_354 * TEXCOORD.y) - (_108.y * 0.25f))));
-        // [sem: expr_sat]
-        _393 = saturate(1.0f - dot(float3(_168, _169, _170), float3((-0.0f - _viewDir.x), (-0.0f - _viewDir.y), (-0.0f - _viewDir.z))));
-        _396 = _380.z + -0.5f;
-        _398 = saturate(((_393 * _393) * _393) + _396);  // [sem: expr_sat]
-        if ((_135 == _renderPassSelfPlayer) || ((!(_135 == _renderPassSelfPlayer)) && (_135 == _renderPassTest))) {
-          _407 = WaveReadLaneFirst(_materialIndex);
-          _415 = WaveReadLaneFirst(BindlessParameters_PostProcessAxiom_CD[((int)((uint)((uint)(select(((uint)_407 < (uint)170000), _407, 0))) + (uint)(0)))].BindlessParameters_PostProcessAxiom_CD._axiomPlayerColor);
-          _418 = (float)((uint)((uint)(((uint)((uint)(_415)) >> 16) & 255)));
-          _421 = (float)((uint)((uint)(((uint)((uint)(_415)) >> 8) & 255)));
-          _423 = (float)((uint)((uint)(_415 & 255)));
-          _576 = (select(((_418 * 0.003921569f) < 0.04045f), (_418 * 0.000303527f), exp2(log2((_418 * 0.003717127f) + 0.052132703f) * 2.4f)) * _398);
-          _577 = (select(((_421 * 0.003921569f) < 0.04045f), (_421 * 0.000303527f), exp2(log2((_421 * 0.003717127f) + 0.052132703f) * 2.4f)) * _398);
-          _578 = (select(((_423 * 0.003921569f) < 0.04045f), (_423 * 0.000303527f), exp2(log2((_423 * 0.003717127f) + 0.052132703f) * 2.4f)) * _398);
-        } else {
-          if (_135 == _renderPassDetectItem) {
-            _459 = WaveReadLaneFirst(_materialIndex);
-            _467 = WaveReadLaneFirst(BindlessParameters_PostProcessAxiom_CD[((int)((uint)((uint)(select(((uint)_459 < (uint)170000), _459, 0))) + (uint)(0)))].BindlessParameters_PostProcessAxiom_CD._axiomEyeTargetColor);
-            _470 = (float)((uint)((uint)(((uint)((uint)(_467)) >> 16) & 255)));
-            _473 = (float)((uint)((uint)(((uint)((uint)(_467)) >> 8) & 255)));
-            _475 = (float)((uint)((uint)(_467 & 255)));
-            _500 = select(((_470 * 0.003921569f) < 0.04045f), (_470 * 0.000303527f), exp2(log2((_470 * 0.003717127f) + 0.052132703f) * 2.4f));
-            _501 = select(((_473 * 0.003921569f) < 0.04045f), (_473 * 0.000303527f), exp2(log2((_473 * 0.003717127f) + 0.052132703f) * 2.4f));
-            _502 = select(((_475 * 0.003921569f) < 0.04045f), (_475 * 0.000303527f), exp2(log2((_475 * 0.003717127f) + 0.052132703f) * 2.4f));
-            // [sem: expr_sat]
-            _520 = saturate(1.0f - dot(float3((((_380.x + -0.5f) * 4.0f) + _168), (((_380.y + -0.5f) * 4.0f) + _169), ((_396 * 4.0f) + _170)), float3((-0.0f - _viewDir.x), (-0.0f - _viewDir.y), (-0.0f - _viewDir.z))));
-            _522 = saturate(_520 * _520);  // [sem: expr_sat]
-            _525 = saturate((_337 * 2.0f) + -1.0f);  // [sem: expr_sat]
-            // [sem: _3__36__0__0__g_specularAO_sampleLod]
-            _532 = __3__36__0__0__g_specularAO.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2((TEXCOORD.x - (_111 * 0.049999997f)), (TEXCOORD.y - (_112 * 0.049999997f))), 0.0f);
-            if (!(_532.w < 0.1f)) {
-              if (_532.w < 0.14f) {
-                _548 = (_500 + 1.0f);
-                _549 = _501;
-                _550 = _502;
-              } else {
-                if (_532.w < 0.17f) {
-                  _548 = _500;
-                  _549 = (_501 + 1.0f);
-                  _550 = _502;
-                } else {
-                  if (_532.w < 0.3f) {
-                    _548 = _500;
-                    _549 = _501;
-                    _550 = (_502 + 1.0f);
-                  } else {
-                    _548 = _500;
-                    _549 = _501;
-                    _550 = _502;
-                  }
-                }
-              }
-            } else {
-              _548 = _500;
-              _549 = _501;
-              _550 = _502;
-            }
-            _554 = _500 * _398;
-            _555 = _501 * _398;
-            _556 = _502 * _398;
-            _576 = ((((_554 - _268) + (((_548 * _522) - _554) * _525)) * _337) + _268);
-            _577 = ((((_555 - _269) + (((_549 * _522) - _555) * _525)) * _337) + _269);
-            _578 = ((((_556 - _270) + (((_550 * _522) - _556) * _525)) * _337) + _270);
-          } else {
-            _576 = _268;
-            _577 = _269;
-            _578 = _270;
-          }
-        }
+        __defer_216_353 = true;
       } else {
         _576 = _268;
         _577 = _269;
@@ -606,82 +536,85 @@ float4 main(
       }
     } else {
       if ((_337 > 0.0f) && (_135 == _renderPassDetectItem)) {
-        _354 = 2.0f / _32;
-        _365 = WaveReadLaneFirst(_materialIndex);
-        _373 = WaveReadLaneFirst(BindlessParameters_PostProcessAxiom_CD[((int)((uint)((uint)(select(((uint)_365 < (uint)170000), _365, 0))) + (uint)(0)))].BindlessParameters_PostProcessAxiom_CD._noiseTex);
-        _380 = __0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_373 < (uint)65000), _373, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticBilinearWrap, float2((((_354 * TEXCOORD.x) - (_108.x * 0.25f)) + (_time.x * 0.1f)), ((_354 * TEXCOORD.y) - (_108.y * 0.25f))));
-        // [sem: expr_sat]
-        _393 = saturate(1.0f - dot(float3(_168, _169, _170), float3((-0.0f - _viewDir.x), (-0.0f - _viewDir.y), (-0.0f - _viewDir.z))));
-        _396 = _380.z + -0.5f;
-        _398 = saturate(((_393 * _393) * _393) + _396);  // [sem: expr_sat]
-        if ((_135 == _renderPassSelfPlayer) || ((!(_135 == _renderPassSelfPlayer)) && (_135 == _renderPassTest))) {
-          _407 = WaveReadLaneFirst(_materialIndex);
-          _415 = WaveReadLaneFirst(BindlessParameters_PostProcessAxiom_CD[((int)((uint)((uint)(select(((uint)_407 < (uint)170000), _407, 0))) + (uint)(0)))].BindlessParameters_PostProcessAxiom_CD._axiomPlayerColor);
-          _418 = (float)((uint)((uint)(((uint)((uint)(_415)) >> 16) & 255)));
-          _421 = (float)((uint)((uint)(((uint)((uint)(_415)) >> 8) & 255)));
-          _423 = (float)((uint)((uint)(_415 & 255)));
-          _576 = (select(((_418 * 0.003921569f) < 0.04045f), (_418 * 0.000303527f), exp2(log2((_418 * 0.003717127f) + 0.052132703f) * 2.4f)) * _398);
-          _577 = (select(((_421 * 0.003921569f) < 0.04045f), (_421 * 0.000303527f), exp2(log2((_421 * 0.003717127f) + 0.052132703f) * 2.4f)) * _398);
-          _578 = (select(((_423 * 0.003921569f) < 0.04045f), (_423 * 0.000303527f), exp2(log2((_423 * 0.003717127f) + 0.052132703f) * 2.4f)) * _398);
-        } else {
-          if (_135 == _renderPassDetectItem) {
-            _459 = WaveReadLaneFirst(_materialIndex);
-            _467 = WaveReadLaneFirst(BindlessParameters_PostProcessAxiom_CD[((int)((uint)((uint)(select(((uint)_459 < (uint)170000), _459, 0))) + (uint)(0)))].BindlessParameters_PostProcessAxiom_CD._axiomEyeTargetColor);
-            _470 = (float)((uint)((uint)(((uint)((uint)(_467)) >> 16) & 255)));
-            _473 = (float)((uint)((uint)(((uint)((uint)(_467)) >> 8) & 255)));
-            _475 = (float)((uint)((uint)(_467 & 255)));
-            _500 = select(((_470 * 0.003921569f) < 0.04045f), (_470 * 0.000303527f), exp2(log2((_470 * 0.003717127f) + 0.052132703f) * 2.4f));
-            _501 = select(((_473 * 0.003921569f) < 0.04045f), (_473 * 0.000303527f), exp2(log2((_473 * 0.003717127f) + 0.052132703f) * 2.4f));
-            _502 = select(((_475 * 0.003921569f) < 0.04045f), (_475 * 0.000303527f), exp2(log2((_475 * 0.003717127f) + 0.052132703f) * 2.4f));
-            // [sem: expr_sat]
-            _520 = saturate(1.0f - dot(float3((((_380.x + -0.5f) * 4.0f) + _168), (((_380.y + -0.5f) * 4.0f) + _169), ((_396 * 4.0f) + _170)), float3((-0.0f - _viewDir.x), (-0.0f - _viewDir.y), (-0.0f - _viewDir.z))));
-            _522 = saturate(_520 * _520);  // [sem: expr_sat]
-            _525 = saturate((_337 * 2.0f) + -1.0f);  // [sem: expr_sat]
-            // [sem: _3__36__0__0__g_specularAO_sampleLod]
-            _532 = __3__36__0__0__g_specularAO.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2((TEXCOORD.x - (_111 * 0.049999997f)), (TEXCOORD.y - (_112 * 0.049999997f))), 0.0f);
-            if (!(_532.w < 0.1f)) {
-              if (_532.w < 0.14f) {
-                _548 = (_500 + 1.0f);
-                _549 = _501;
-                _550 = _502;
-              } else {
-                if (_532.w < 0.17f) {
-                  _548 = _500;
-                  _549 = (_501 + 1.0f);
-                  _550 = _502;
-                } else {
-                  if (_532.w < 0.3f) {
-                    _548 = _500;
-                    _549 = _501;
-                    _550 = (_502 + 1.0f);
-                  } else {
-                    _548 = _500;
-                    _549 = _501;
-                    _550 = _502;
-                  }
-                }
-              }
-            } else {
-              _548 = _500;
-              _549 = _501;
-              _550 = _502;
-            }
-            _554 = _500 * _398;
-            _555 = _501 * _398;
-            _556 = _502 * _398;
-            _576 = ((((_554 - _268) + (((_548 * _522) - _554) * _525)) * _337) + _268);
-            _577 = ((((_555 - _269) + (((_549 * _522) - _555) * _525)) * _337) + _269);
-            _578 = ((((_556 - _270) + (((_550 * _522) - _556) * _525)) * _337) + _270);
-          } else {
-            _576 = _268;
-            _577 = _269;
-            _578 = _270;
-          }
-        }
+        __defer_216_353 = true;
       } else {
         _576 = _268;
         _577 = _269;
         _578 = _270;
+      }
+    }
+    if (__defer_216_353) {
+      _354 = 2.0f / _32;
+      _365 = WaveReadLaneFirst(_materialIndex);
+      _373 = WaveReadLaneFirst(BindlessParameters_PostProcessAxiom_CD[((int)((uint)((uint)(select(((uint)_365 < (uint)170000), _365, 0))) + (uint)(0)))].BindlessParameters_PostProcessAxiom_CD._noiseTex);
+      _380 = __0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_373 < (uint)65000), _373, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticBilinearWrap, float2((((_354 * TEXCOORD.x) - (_108.x * 0.25f)) + (_time.x * 0.1f)), ((_354 * TEXCOORD.y) - (_108.y * 0.25f))));
+      // [sem: expr_sat]
+      _393 = saturate(1.0f - dot(float3(_168, _169, _170), float3((-0.0f - _viewDir.x), (-0.0f - _viewDir.y), (-0.0f - _viewDir.z))));
+      _396 = _380.z + -0.5f;
+      _398 = saturate(((_393 * _393) * _393) + _396);  // [sem: expr_sat]
+      if ((_135 == _renderPassSelfPlayer) || ((!(_135 == _renderPassSelfPlayer)) && (_135 == _renderPassTest))) {
+        _407 = WaveReadLaneFirst(_materialIndex);
+        _415 = WaveReadLaneFirst(BindlessParameters_PostProcessAxiom_CD[((int)((uint)((uint)(select(((uint)_407 < (uint)170000), _407, 0))) + (uint)(0)))].BindlessParameters_PostProcessAxiom_CD._axiomPlayerColor);
+        _418 = (float)((uint)((uint)(((uint)((uint)(_415)) >> 16) & 255)));
+        _421 = (float)((uint)((uint)(((uint)((uint)(_415)) >> 8) & 255)));
+        _423 = (float)((uint)((uint)(_415 & 255)));
+        _576 = (select(((_418 * 0.003921569f) < 0.04045f), (_418 * 0.000303527f), exp2(log2((_418 * 0.003717127f) + 0.052132703f) * 2.4f)) * _398);
+        _577 = (select(((_421 * 0.003921569f) < 0.04045f), (_421 * 0.000303527f), exp2(log2((_421 * 0.003717127f) + 0.052132703f) * 2.4f)) * _398);
+        _578 = (select(((_423 * 0.003921569f) < 0.04045f), (_423 * 0.000303527f), exp2(log2((_423 * 0.003717127f) + 0.052132703f) * 2.4f)) * _398);
+      } else {
+        if (_135 == _renderPassDetectItem) {
+          _459 = WaveReadLaneFirst(_materialIndex);
+          _467 = WaveReadLaneFirst(BindlessParameters_PostProcessAxiom_CD[((int)((uint)((uint)(select(((uint)_459 < (uint)170000), _459, 0))) + (uint)(0)))].BindlessParameters_PostProcessAxiom_CD._axiomEyeTargetColor);
+          _470 = (float)((uint)((uint)(((uint)((uint)(_467)) >> 16) & 255)));
+          _473 = (float)((uint)((uint)(((uint)((uint)(_467)) >> 8) & 255)));
+          _475 = (float)((uint)((uint)(_467 & 255)));
+          _500 = select(((_470 * 0.003921569f) < 0.04045f), (_470 * 0.000303527f), exp2(log2((_470 * 0.003717127f) + 0.052132703f) * 2.4f));
+          _501 = select(((_473 * 0.003921569f) < 0.04045f), (_473 * 0.000303527f), exp2(log2((_473 * 0.003717127f) + 0.052132703f) * 2.4f));
+          _502 = select(((_475 * 0.003921569f) < 0.04045f), (_475 * 0.000303527f), exp2(log2((_475 * 0.003717127f) + 0.052132703f) * 2.4f));
+          // [sem: expr_sat]
+          _520 = saturate(1.0f - dot(float3((((_380.x + -0.5f) * 4.0f) + _168), (((_380.y + -0.5f) * 4.0f) + _169), ((_396 * 4.0f) + _170)), float3((-0.0f - _viewDir.x), (-0.0f - _viewDir.y), (-0.0f - _viewDir.z))));
+          _522 = saturate(_520 * _520);  // [sem: expr_sat]
+          _525 = saturate((_337 * 2.0f) + -1.0f);  // [sem: expr_sat]
+          // [sem: _3__36__0__0__g_specularAO_sampleLod]
+          _532 = __3__36__0__0__g_specularAO.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2((TEXCOORD.x - (_111 * 0.049999997f)), (TEXCOORD.y - (_112 * 0.049999997f))), 0.0f);
+          if (!(_532.w < 0.1f)) {
+            if (_532.w < 0.14f) {
+              _548 = (_500 + 1.0f);
+              _549 = _501;
+              _550 = _502;
+            } else {
+              if (_532.w < 0.17f) {
+                _548 = _500;
+                _549 = (_501 + 1.0f);
+                _550 = _502;
+              } else {
+                if (_532.w < 0.3f) {
+                  _548 = _500;
+                  _549 = _501;
+                  _550 = (_502 + 1.0f);
+                } else {
+                  _548 = _500;
+                  _549 = _501;
+                  _550 = _502;
+                }
+              }
+            }
+          } else {
+            _548 = _500;
+            _549 = _501;
+            _550 = _502;
+          }
+          _554 = _500 * _398;
+          _555 = _501 * _398;
+          _556 = _502 * _398;
+          _576 = ((((_554 - _268) + (((_548 * _522) - _554) * _525)) * _337) + _268);
+          _577 = ((((_555 - _269) + (((_549 * _522) - _555) * _525)) * _337) + _269);
+          _578 = ((((_556 - _270) + (((_550 * _522) - _556) * _525)) * _337) + _270);
+        } else {
+          _576 = _268;
+          _577 = _269;
+          _578 = _270;
+        }
       }
     }
   } else {

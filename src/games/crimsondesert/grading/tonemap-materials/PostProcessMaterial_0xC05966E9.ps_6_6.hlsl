@@ -484,94 +484,10 @@ float4 main(
   _122 = _120 * _117;
   _123 = _120 * _118;
   _127 = (_42 > 0.001f);
+  bool __defer_111_134 = false;
   if (_88 == _renderPassLearning) {
     if (_127) {
-      _139 = -0.0f - _viewDir.x;
-      _140 = -0.0f - _viewDir.y;
-      _141 = -0.0f - _viewDir.z;
-      _143 = saturate(dot(float3(_121, _122, _123), float3(_139, _140, _141)));  // [sem: expr_sat]
-      _144 = 1.0f - _143;
-      _152 = (uint)((_bufferSizeAndInvSize.x * TEXCOORD.x) + -0.5f);
-      _153 = (uint)((_bufferSizeAndInvSize.y * TEXCOORD.y) + -0.5f);
-      _155 = __3__36__0__0__g_gbufferBaseColor.Load(int3(_152, _153, 0));  // [sem: _3__36__0__0__g_gbufferBaseColor_load]
-      _158 = __3__36__0__0__g_gbufferNormal.Load(int3(_152, _153, 0));  // [sem: _3__36__0__0__g_gbufferNormal_load]
-      _176 = (saturate(_158.x * 1.0009785f) * 2.0f) + -1.0f;
-      _177 = (saturate(_158.y * 1.0009785f) * 2.0f) + -1.0f;
-      _178 = (saturate(_158.z * 1.0009785f) * 2.0f) + -1.0f;
-      _180 = rsqrt(dot(float3(_176, _177, _178), float3(_176, _177, _178)));  // [sem: invLength]
-      _181 = _180 * _176;
-      _182 = _180 * _177;
-      _183 = _178 * _180;
-      _186 = (((float)((uint)((uint)(((uint)((uint)(_155.w)) >> 8) & 255)))) * 0.007843138f) + -1.0f;
-      _187 = (((float)((uint)((uint)(_155.w & 255)))) * 0.007843138f) + -1.0f;
-      _190 = (_186 + _187) * 0.5f;
-      _191 = (_186 - _187) * 0.5f;
-      _195 = (1.0f - abs(_190)) - abs(_191);
-      _197 = rsqrt(dot(float3(_190, _191, _195), float3(_190, _191, _195)));  // [sem: invLength]
-      _198 = _197 * _190;
-      _199 = _197 * _191;
-      _200 = _197 * _195;
-      _202 = select((_183 >= 0.0f), 1.0f, -1.0f);
-      _205 = -0.0f - (1.0f / (_202 + _183));
-      _206 = _182 * _205;
-      _207 = _206 * _181;
-      _208 = _202 * _181;
-      _217 = mad(_200, _181, mad(_199, _207, ((((_208 * _181) * _205) + 1.0f) * _198)));
-      _221 = mad(_200, _182, mad(_199, (_202 + (_206 * _182)), ((_198 * _202) * _207)));
-      _225 = mad(_200, _183, mad(_199, (-0.0f - _182), (-0.0f - (_208 * _198))));
-      _227 = rsqrt(dot(float3(_217, _221, _225), float3(_217, _221, _225)));  // [sem: invLength]
-      _231 = dot(float3((_227 * _217), (_227 * _221), (_227 * _225)), float3(_139, _140, _141));
-      _232 = 1.0f - _231;
-      _233 = WaveReadLaneFirst(_materialIndex);
-      _241 = WaveReadLaneFirst(BindlessParameters_PostProcessLearningHolo_CD[((int)((uint)((uint)(select(((uint)_233 < (uint)170000), _233, 0))) + (uint)(0)))].BindlessParameters_PostProcessLearningHolo_CD._learningEffectColor);
-      _244 = (float)((uint)((uint)(((uint)((uint)(_241)) >> 16) & 255)));
-      _247 = (float)((uint)((uint)(((uint)((uint)(_241)) >> 8) & 255)));
-      _249 = (float)((uint)((uint)(_241 & 255)));
-      _279 = max(0.001f, _exposure0.x);
-      _294 = saturate((abs(sin(((_123 * 2.0f) + (TEXCOORD.y * 500.0f)) + (_time.x * 10.0f))) * 3.0f) + -2.0f);  // [sem: expr_sat]
-      _318 = _143 * _231;
-      _320 = ((saturate((abs(sin(((_122 * 2.0f) + (TEXCOORD.y * 10.0f)) - (_time.x * 2.0f))) * 3.0f) + -2.0f) * (saturate((abs(sin(((_121 * 0.25f) + (TEXCOORD.y * 25.0f)) + (_time.x * 1.2f))) * 3.0f) + -1.0f) - _294)) + _294) * (_318 * _318);
-      _321 = dot(float3(_30.x, _30.y, _30.z), float3(0.2126f, 0.7152f, 0.0722f));
-      _325 = _320 * (_321 + (select(((_244 * 0.003921569f) < 0.04045f), (_244 * 0.000303527f), exp2(log2((_244 * 0.003717127f) + 0.052132703f) * 2.4f)) / _279));
-      _326 = _320 * (_321 + (select(((_247 * 0.003921569f) < 0.04045f), (_247 * 0.000303527f), exp2(log2((_247 * 0.003717127f) + 0.052132703f) * 2.4f)) / _279));
-      _327 = _320 * (_321 + (select(((_249 * 0.003921569f) < 0.04045f), (_249 * 0.000303527f), exp2(log2((_249 * 0.003717127f) + 0.052132703f) * 2.4f)) / _279));
-      _332 = exp2(log2(_232 * _144) * 3.0f) * 10.0f;
-      _336 = (_332 * _325) + _325;
-      _337 = (_332 * _326) + _326;
-      _338 = (_332 * _327) + _327;
-      // [sem: expr_sat]
-      _360 = saturate((_nearFarProj.x / max(1e-07f, (((float4)(__3__36__0__0__g_CustomRenderPassDepth.Load(int3(((int)(_customRenderPassSizeInvSize.x * TEXCOORD.x)), ((int)(_customRenderPassSizeInvSize.y * TEXCOORD.y)), 0)))).x))) - (_nearFarProj.x / max(1e-07f, ((__3__36__0__0__g_depth.Sample(__0__4__0__0__g_staticBilinearClamp, float2(TEXCOORD.x, TEXCOORD.y))).x))));
-      _367 = (saturate(1.0f - abs((_42 * 2.0f) + -1.0f)) * 199.0f) + 1.0f;
-      if (_360 < 1.0f) {
-        _371 = log2(1.0f - _360);
-        _377 = (pow(_360, 3.0f)) * exp2(_371 * 8.0f);
-        _380 = (_377 * 600.0f) / _279;
-        _413 = ((_380 + _336) * _367);
-        _414 = ((_380 + _337) * _367);
-        _415 = ((((_377 * 1800.0f) / _279) + _338) * _367);
-        _416 = saturate(exp2(_371 * 3.0f) * _42);  // [sem: expr_sat]
-      } else {
-        if (_88 == _renderPassAimHighlight) {
-          _399 = ((_232 - _144) * 0.4f) + _144;
-          _413 = ((((_399 * 0.8f) / _279) + _336) * _367);
-          _414 = ((((_399 * 1.2f) / _279) + _337) * _367);
-          _415 = ((((_399 * 2.0f) / _279) + _338) * _367);
-          _416 = _42;  // [sem: expr_sat]
-        } else {
-          _413 = _30.x;
-          _414 = _30.y;
-          _415 = _30.z;
-          _416 = 0.0f;  // [sem: expr_sat]
-        }
-      }
-      _419 = ((_42 * 3.0f) * _416) + 1.0f;
-      _424 = (_419 * _30.x);
-      _425 = (_419 * _30.y);
-      _426 = (_419 * _30.z);
-      _427 = _413;
-      _428 = _414;
-      _429 = _415;
-      _430 = _416;
+      __defer_111_134 = true;
     } else {
       _424 = _30.x;
       _425 = _30.y;
@@ -583,92 +499,7 @@ float4 main(
     }
   } else {
     if (_127 && (_88 == _renderPassAimHighlight)) {
-      _139 = -0.0f - _viewDir.x;
-      _140 = -0.0f - _viewDir.y;
-      _141 = -0.0f - _viewDir.z;
-      _143 = saturate(dot(float3(_121, _122, _123), float3(_139, _140, _141)));  // [sem: expr_sat]
-      _144 = 1.0f - _143;
-      _152 = (uint)((_bufferSizeAndInvSize.x * TEXCOORD.x) + -0.5f);
-      _153 = (uint)((_bufferSizeAndInvSize.y * TEXCOORD.y) + -0.5f);
-      _155 = __3__36__0__0__g_gbufferBaseColor.Load(int3(_152, _153, 0));  // [sem: _3__36__0__0__g_gbufferBaseColor_load]
-      _158 = __3__36__0__0__g_gbufferNormal.Load(int3(_152, _153, 0));  // [sem: _3__36__0__0__g_gbufferNormal_load]
-      _176 = (saturate(_158.x * 1.0009785f) * 2.0f) + -1.0f;
-      _177 = (saturate(_158.y * 1.0009785f) * 2.0f) + -1.0f;
-      _178 = (saturate(_158.z * 1.0009785f) * 2.0f) + -1.0f;
-      _180 = rsqrt(dot(float3(_176, _177, _178), float3(_176, _177, _178)));  // [sem: invLength]
-      _181 = _180 * _176;
-      _182 = _180 * _177;
-      _183 = _178 * _180;
-      _186 = (((float)((uint)((uint)(((uint)((uint)(_155.w)) >> 8) & 255)))) * 0.007843138f) + -1.0f;
-      _187 = (((float)((uint)((uint)(_155.w & 255)))) * 0.007843138f) + -1.0f;
-      _190 = (_186 + _187) * 0.5f;
-      _191 = (_186 - _187) * 0.5f;
-      _195 = (1.0f - abs(_190)) - abs(_191);
-      _197 = rsqrt(dot(float3(_190, _191, _195), float3(_190, _191, _195)));  // [sem: invLength]
-      _198 = _197 * _190;
-      _199 = _197 * _191;
-      _200 = _197 * _195;
-      _202 = select((_183 >= 0.0f), 1.0f, -1.0f);
-      _205 = -0.0f - (1.0f / (_202 + _183));
-      _206 = _182 * _205;
-      _207 = _206 * _181;
-      _208 = _202 * _181;
-      _217 = mad(_200, _181, mad(_199, _207, ((((_208 * _181) * _205) + 1.0f) * _198)));
-      _221 = mad(_200, _182, mad(_199, (_202 + (_206 * _182)), ((_198 * _202) * _207)));
-      _225 = mad(_200, _183, mad(_199, (-0.0f - _182), (-0.0f - (_208 * _198))));
-      _227 = rsqrt(dot(float3(_217, _221, _225), float3(_217, _221, _225)));  // [sem: invLength]
-      _231 = dot(float3((_227 * _217), (_227 * _221), (_227 * _225)), float3(_139, _140, _141));
-      _232 = 1.0f - _231;
-      _233 = WaveReadLaneFirst(_materialIndex);
-      _241 = WaveReadLaneFirst(BindlessParameters_PostProcessLearningHolo_CD[((int)((uint)((uint)(select(((uint)_233 < (uint)170000), _233, 0))) + (uint)(0)))].BindlessParameters_PostProcessLearningHolo_CD._learningEffectColor);
-      _244 = (float)((uint)((uint)(((uint)((uint)(_241)) >> 16) & 255)));
-      _247 = (float)((uint)((uint)(((uint)((uint)(_241)) >> 8) & 255)));
-      _249 = (float)((uint)((uint)(_241 & 255)));
-      _279 = max(0.001f, _exposure0.x);
-      _294 = saturate((abs(sin(((_123 * 2.0f) + (TEXCOORD.y * 500.0f)) + (_time.x * 10.0f))) * 3.0f) + -2.0f);  // [sem: expr_sat]
-      _318 = _143 * _231;
-      _320 = ((saturate((abs(sin(((_122 * 2.0f) + (TEXCOORD.y * 10.0f)) - (_time.x * 2.0f))) * 3.0f) + -2.0f) * (saturate((abs(sin(((_121 * 0.25f) + (TEXCOORD.y * 25.0f)) + (_time.x * 1.2f))) * 3.0f) + -1.0f) - _294)) + _294) * (_318 * _318);
-      _321 = dot(float3(_30.x, _30.y, _30.z), float3(0.2126f, 0.7152f, 0.0722f));
-      _325 = _320 * (_321 + (select(((_244 * 0.003921569f) < 0.04045f), (_244 * 0.000303527f), exp2(log2((_244 * 0.003717127f) + 0.052132703f) * 2.4f)) / _279));
-      _326 = _320 * (_321 + (select(((_247 * 0.003921569f) < 0.04045f), (_247 * 0.000303527f), exp2(log2((_247 * 0.003717127f) + 0.052132703f) * 2.4f)) / _279));
-      _327 = _320 * (_321 + (select(((_249 * 0.003921569f) < 0.04045f), (_249 * 0.000303527f), exp2(log2((_249 * 0.003717127f) + 0.052132703f) * 2.4f)) / _279));
-      _332 = exp2(log2(_232 * _144) * 3.0f) * 10.0f;
-      _336 = (_332 * _325) + _325;
-      _337 = (_332 * _326) + _326;
-      _338 = (_332 * _327) + _327;
-      // [sem: expr_sat]
-      _360 = saturate((_nearFarProj.x / max(1e-07f, (((float4)(__3__36__0__0__g_CustomRenderPassDepth.Load(int3(((int)(_customRenderPassSizeInvSize.x * TEXCOORD.x)), ((int)(_customRenderPassSizeInvSize.y * TEXCOORD.y)), 0)))).x))) - (_nearFarProj.x / max(1e-07f, ((__3__36__0__0__g_depth.Sample(__0__4__0__0__g_staticBilinearClamp, float2(TEXCOORD.x, TEXCOORD.y))).x))));
-      _367 = (saturate(1.0f - abs((_42 * 2.0f) + -1.0f)) * 199.0f) + 1.0f;
-      if (_360 < 1.0f) {
-        _371 = log2(1.0f - _360);
-        _377 = (pow(_360, 3.0f)) * exp2(_371 * 8.0f);
-        _380 = (_377 * 600.0f) / _279;
-        _413 = ((_380 + _336) * _367);
-        _414 = ((_380 + _337) * _367);
-        _415 = ((((_377 * 1800.0f) / _279) + _338) * _367);
-        _416 = saturate(exp2(_371 * 3.0f) * _42);  // [sem: expr_sat]
-      } else {
-        if (_88 == _renderPassAimHighlight) {
-          _399 = ((_232 - _144) * 0.4f) + _144;
-          _413 = ((((_399 * 0.8f) / _279) + _336) * _367);
-          _414 = ((((_399 * 1.2f) / _279) + _337) * _367);
-          _415 = ((((_399 * 2.0f) / _279) + _338) * _367);
-          _416 = _42;  // [sem: expr_sat]
-        } else {
-          _413 = _30.x;
-          _414 = _30.y;
-          _415 = _30.z;
-          _416 = 0.0f;  // [sem: expr_sat]
-        }
-      }
-      _419 = ((_42 * 3.0f) * _416) + 1.0f;
-      _424 = (_419 * _30.x);
-      _425 = (_419 * _30.y);
-      _426 = (_419 * _30.z);
-      _427 = _413;
-      _428 = _414;
-      _429 = _415;
-      _430 = _416;
+      __defer_111_134 = true;
     } else {
       _424 = _30.x;
       _425 = _30.y;
@@ -678,6 +509,94 @@ float4 main(
       _429 = _30.z;
       _430 = 0.0f;
     }
+  }
+  if (__defer_111_134) {
+    _139 = -0.0f - _viewDir.x;
+    _140 = -0.0f - _viewDir.y;
+    _141 = -0.0f - _viewDir.z;
+    _143 = saturate(dot(float3(_121, _122, _123), float3(_139, _140, _141)));  // [sem: expr_sat]
+    _144 = 1.0f - _143;
+    _152 = (uint)((_bufferSizeAndInvSize.x * TEXCOORD.x) + -0.5f);
+    _153 = (uint)((_bufferSizeAndInvSize.y * TEXCOORD.y) + -0.5f);
+    _155 = __3__36__0__0__g_gbufferBaseColor.Load(int3(_152, _153, 0));  // [sem: _3__36__0__0__g_gbufferBaseColor_load]
+    _158 = __3__36__0__0__g_gbufferNormal.Load(int3(_152, _153, 0));  // [sem: _3__36__0__0__g_gbufferNormal_load]
+    _176 = (saturate(_158.x * 1.0009785f) * 2.0f) + -1.0f;  // [sem: _3__36__0__0__g_gbufferNormal_load_derived]
+    _177 = (saturate(_158.y * 1.0009785f) * 2.0f) + -1.0f;  // [sem: _3__36__0__0__g_gbufferNormal_load_derived]
+    _178 = (saturate(_158.z * 1.0009785f) * 2.0f) + -1.0f;  // [sem: _3__36__0__0__g_gbufferNormal_load_derived]
+    _180 = rsqrt(dot(float3(_176, _177, _178), float3(_176, _177, _178)));  // [sem: invLength]
+    _181 = _180 * _176;
+    _182 = _180 * _177;
+    _183 = _178 * _180;
+    _186 = (((float)((uint)((uint)(((uint)((uint)(_155.w)) >> 8) & 255)))) * 0.007843138f) + -1.0f;  // [sem: _3__36__0__0__g_gbufferBaseColor_load_derived]
+    _187 = (((float)((uint)((uint)(_155.w & 255)))) * 0.007843138f) + -1.0f;  // [sem: _3__36__0__0__g_gbufferBaseColor_load_derived]
+    _190 = (_186 + _187) * 0.5f;
+    _191 = (_186 - _187) * 0.5f;
+    _195 = (1.0f - abs(_190)) - abs(_191);
+    _197 = rsqrt(dot(float3(_190, _191, _195), float3(_190, _191, _195)));  // [sem: invLength]
+    _198 = _197 * _190;
+    _199 = _197 * _191;
+    _200 = _197 * _195;
+    _202 = select((_183 >= 0.0f), 1.0f, -1.0f);
+    _205 = -0.0f - (1.0f / (_202 + _183));
+    _206 = _182 * _205;
+    _207 = _206 * _181;
+    _208 = _202 * _181;
+    _217 = mad(_200, _181, mad(_199, _207, ((((_208 * _181) * _205) + 1.0f) * _198)));
+    _221 = mad(_200, _182, mad(_199, (_202 + (_206 * _182)), ((_198 * _202) * _207)));
+    _225 = mad(_200, _183, mad(_199, (-0.0f - _182), (-0.0f - (_208 * _198))));
+    _227 = rsqrt(dot(float3(_217, _221, _225), float3(_217, _221, _225)));  // [sem: invLength]
+    _231 = dot(float3((_227 * _217), (_227 * _221), (_227 * _225)), float3(_139, _140, _141));
+    _232 = 1.0f - _231;
+    _233 = WaveReadLaneFirst(_materialIndex);
+    _241 = WaveReadLaneFirst(BindlessParameters_PostProcessLearningHolo_CD[((int)((uint)((uint)(select(((uint)_233 < (uint)170000), _233, 0))) + (uint)(0)))].BindlessParameters_PostProcessLearningHolo_CD._learningEffectColor);
+    _244 = (float)((uint)((uint)(((uint)((uint)(_241)) >> 16) & 255)));
+    _247 = (float)((uint)((uint)(((uint)((uint)(_241)) >> 8) & 255)));
+    _249 = (float)((uint)((uint)(_241 & 255)));
+    _279 = max(0.001f, _exposure0.x);
+    _294 = saturate((abs(sin(((_123 * 2.0f) + (TEXCOORD.y * 500.0f)) + (_time.x * 10.0f))) * 3.0f) + -2.0f);  // [sem: expr_sat]
+    _318 = _143 * _231;
+    _320 = ((saturate((abs(sin(((_122 * 2.0f) + (TEXCOORD.y * 10.0f)) - (_time.x * 2.0f))) * 3.0f) + -2.0f) * (saturate((abs(sin(((_121 * 0.25f) + (TEXCOORD.y * 25.0f)) + (_time.x * 1.2f))) * 3.0f) + -1.0f) - _294)) + _294) * (_318 * _318);
+    _321 = dot(float3(_30.x, _30.y, _30.z), float3(0.2126f, 0.7152f, 0.0722f));
+    _325 = _320 * (_321 + (select(((_244 * 0.003921569f) < 0.04045f), (_244 * 0.000303527f), exp2(log2((_244 * 0.003717127f) + 0.052132703f) * 2.4f)) / _279));
+    _326 = _320 * (_321 + (select(((_247 * 0.003921569f) < 0.04045f), (_247 * 0.000303527f), exp2(log2((_247 * 0.003717127f) + 0.052132703f) * 2.4f)) / _279));
+    _327 = _320 * (_321 + (select(((_249 * 0.003921569f) < 0.04045f), (_249 * 0.000303527f), exp2(log2((_249 * 0.003717127f) + 0.052132703f) * 2.4f)) / _279));
+    _332 = exp2(log2(_232 * _144) * 3.0f) * 10.0f;
+    _336 = (_332 * _325) + _325;
+    _337 = (_332 * _326) + _326;
+    _338 = (_332 * _327) + _327;
+    // [sem: expr_sat]
+    _360 = saturate((_nearFarProj.x / max(1e-07f, (((float4)(__3__36__0__0__g_CustomRenderPassDepth.Load(int3(((int)(_customRenderPassSizeInvSize.x * TEXCOORD.x)), ((int)(_customRenderPassSizeInvSize.y * TEXCOORD.y)), 0)))).x))) - (_nearFarProj.x / max(1e-07f, ((__3__36__0__0__g_depth.Sample(__0__4__0__0__g_staticBilinearClamp, float2(TEXCOORD.x, TEXCOORD.y))).x))));
+    _367 = (saturate(1.0f - abs((_42 * 2.0f) + -1.0f)) * 199.0f) + 1.0f;
+    if (_360 < 1.0f) {
+      _371 = log2(1.0f - _360);
+      _377 = (pow(_360, 3.0f)) * exp2(_371 * 8.0f);
+      _380 = (_377 * 600.0f) / _279;
+      _413 = ((_380 + _336) * _367);
+      _414 = ((_380 + _337) * _367);
+      _415 = ((((_377 * 1800.0f) / _279) + _338) * _367);
+      _416 = saturate(exp2(_371 * 3.0f) * _42);  // [sem: expr_sat]
+    } else {
+      if (_88 == _renderPassAimHighlight) {
+        _399 = ((_232 - _144) * 0.4f) + _144;
+        _413 = ((((_399 * 0.8f) / _279) + _336) * _367);
+        _414 = ((((_399 * 1.2f) / _279) + _337) * _367);
+        _415 = ((((_399 * 2.0f) / _279) + _338) * _367);
+        _416 = _42;  // [sem: expr_sat]
+      } else {
+        _413 = _30.x;
+        _414 = _30.y;
+        _415 = _30.z;
+        _416 = 0.0f;  // [sem: expr_sat]
+      }
+    }
+    _419 = ((_42 * 3.0f) * _416) + 1.0f;
+    _424 = (_419 * _30.x);
+    _425 = (_419 * _30.y);
+    _426 = (_419 * _30.z);
+    _427 = _413;
+    _428 = _414;
+    _429 = _415;
+    _430 = _416;
   }
   _437 = (_430 * (_427 - _424)) + _424;
   _438 = (_430 * (_428 - _425)) + _425;

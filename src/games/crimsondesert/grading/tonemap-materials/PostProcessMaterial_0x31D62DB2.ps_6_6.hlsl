@@ -487,23 +487,24 @@ float4 main(
         _329 = _379;
         continue;
       }
-      while(true) {
-        _278 = _375 * 0.1f;
-        _279 = _376 * 0.1f;
-        _280 = _377 * 0.1f;
-        _281 = WaveReadLaneFirst(_materialIndex);
-        _289 = WaveReadLaneFirst(BindlessParameters_PostProcessAction[((int)((uint)((uint)(select(((uint)_281 < (uint)170000), _281, 0))) + (uint)(0)))].BindlessParameters_PostProcessAction._radialBlurClampInnerRadius);
-        _290 = WaveReadLaneFirst(_materialIndex);
-        _298 = WaveReadLaneFirst(BindlessParameters_PostProcessAction[((int)((uint)((uint)(select(((uint)_290 < (uint)170000), _290, 0))) + (uint)(0)))].BindlessParameters_PostProcessAction._radialBlurClampHardness);
-        _300 = (TEXCOORD.x - _221) * _68;
-        _301 = TEXCOORD.y - _222;
-        // [sem: expr_sat]
-        _312 = saturate((1.0f - ((1.0f / max(1e-05f, _289)) * sqrt(dot(float2(_300, _301), float2(_300, _301))))) * (1.0f / max((1.0f - _298), 1e-05f)));
-        _382 = ((_312 * (_193 - _278)) + _278);
-        _383 = ((_312 * (_194 - _279)) + _279);
-        _384 = ((_312 * (_195 - _280)) + _280);
-        break;
-      }
+      break;
+      break;
+    }
+    while(true) {
+      _278 = _375 * 0.1f;
+      _279 = _376 * 0.1f;
+      _280 = _377 * 0.1f;
+      _281 = WaveReadLaneFirst(_materialIndex);
+      _289 = WaveReadLaneFirst(BindlessParameters_PostProcessAction[((int)((uint)((uint)(select(((uint)_281 < (uint)170000), _281, 0))) + (uint)(0)))].BindlessParameters_PostProcessAction._radialBlurClampInnerRadius);
+      _290 = WaveReadLaneFirst(_materialIndex);
+      _298 = WaveReadLaneFirst(BindlessParameters_PostProcessAction[((int)((uint)((uint)(select(((uint)_290 < (uint)170000), _290, 0))) + (uint)(0)))].BindlessParameters_PostProcessAction._radialBlurClampHardness);
+      _300 = (TEXCOORD.x - _221) * _68;
+      _301 = TEXCOORD.y - _222;
+      // [sem: expr_sat]
+      _312 = saturate((1.0f - ((1.0f / max(1e-05f, _289)) * sqrt(dot(float2(_300, _301), float2(_300, _301))))) * (1.0f / max((1.0f - _298), 1e-05f)));
+      _382 = ((_312 * (_193 - _278)) + _278);
+      _383 = ((_312 * (_194 - _279)) + _279);
+      _384 = ((_312 * (_195 - _280)) + _280);
       break;
     }
   } else {

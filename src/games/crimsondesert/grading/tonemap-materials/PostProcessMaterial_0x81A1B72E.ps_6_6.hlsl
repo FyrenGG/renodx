@@ -322,133 +322,127 @@ float4 main(
         _77 = _105;
         continue;
       }
-      _108 = (int)(_72) + (int)(1);
-      if (!(_108 == 7)) {
-        _69 = _102;
-        _70 = _103;
-        _71 = _104;
-        _72 = _108;
-        __loop_jump_target = 68;
-        break;
-      }
-      _118 = (pow(_19.x, 0.012683313f));  // [sem: _3__36__0__0__g_sceneColor_sample_derived]
-      _127 = exp2(log2(max(0.0f, (_118 + -0.8359375f)) / (18.851562f - (_118 * 18.6875f))) * 6.277395f) * 10000.0f;
-      _128 = exp2(log2(max(0.0f, (_27 + -0.8359375f)) / (18.851562f - (_27 * 18.6875f))) * 6.277395f) * 10000.0f;
-      __3__36__0__0__g_CustomRenderPassValue.GetDimensions(_133.x, _133.y);
-      _151 = (((((uint)(__3__36__0__0__g_CustomRenderPassValue.Load(int3(((int)((((float)((int)((int)((float)((int)((int)(_133.x))))))) + 0.5f) * _52)), ((int)((((float)((int)((int)((float)((int)((int)(_133.y))))))) + 0.5f) * _53)), 0)))).x) & 255) != 30);
-      _155 = select(_151, ((_102 * 56493.91f) + _127), _127);
-      _156 = select(_151, ((_103 * 56493.91f) + _44), _44);
-      _157 = select(_151, ((_104 * 56493.91f) + _128), _128);
-      _158 = (uint)(SV_Position.y);
-      if (_etcParams.y == 1.0f) {
-        _171 = (((float)((uint)((uint)((((uint2)(__3__36__0__0__g_stencil.Load(int3(((int)((uint)(SV_Position.x))), _158, 0)))).x) & 127)))) + 0.5f);
+      break;
+      break;
+    }
+    _108 = (int)(_72) + (int)(1);
+    if (!(_108 == 7)) {
+      _69 = _102;
+      _70 = _103;
+      _71 = _104;
+      _72 = _108;
+      continue;
+    }
+    break;
+    break;
+  }
+  _118 = (pow(_19.x, 0.012683313f));  // [sem: _3__36__0__0__g_sceneColor_sample_derived]
+  _127 = exp2(log2(max(0.0f, (_118 + -0.8359375f)) / (18.851562f - (_118 * 18.6875f))) * 6.277395f) * 10000.0f;
+  _128 = exp2(log2(max(0.0f, (_27 + -0.8359375f)) / (18.851562f - (_27 * 18.6875f))) * 6.277395f) * 10000.0f;
+  __3__36__0__0__g_CustomRenderPassValue.GetDimensions(_133.x, _133.y);
+  _151 = (((((uint)(__3__36__0__0__g_CustomRenderPassValue.Load(int3(((int)((((float)((int)((int)((float)((int)((int)(_133.x))))))) + 0.5f) * _52)), ((int)((((float)((int)((int)((float)((int)((int)(_133.y))))))) + 0.5f) * _53)), 0)))).x) & 255) != 30);
+  _155 = select(_151, ((_102 * 56493.91f) + _127), _127);
+  _156 = select(_151, ((_103 * 56493.91f) + _44), _44);
+  _157 = select(_151, ((_104 * 56493.91f) + _128), _128);
+  _158 = (uint)(SV_Position.y);
+  if (_etcParams.y == 1.0f) {
+    _171 = (((float)((uint)((uint)((((uint2)(__3__36__0__0__g_stencil.Load(int3(((int)((uint)(SV_Position.x))), _158, 0)))).x) & 127)))) + 0.5f);
+  } else {
+    _171 = 1.0f;
+  }
+  _174 = (_localToneMappingParams.w > 0.0f);
+  if (_174) {
+    // RenoDX: >>> [Patch: PostProcessMaterialTonemapReplace] [Version: 1.13.00]
+    // Description: Every PostProcessMaterial permutation statically inlines the full vanilla tonemap pipeline and can own the visible final output while its effect draws: the game skips this shader's manual sRGB encode and writes the display target directly when _etcParams.z == 0. An unreplaced curve renders the whole screen with the vanilla look for the duration of that effect. This block replaces the vanilla slope/offset/power grade, log-space tone curve, night tone adjustment, and output matrix with the shared TonemapReplacer while preserving the vanilla _etcParams.z == 0 final-output suite below (screen fade, fade-to-inverse wash, user brightness/contrast, user gamma, color-blind matrix), which must keep running when this draw is the visible final.
+    float3 _rndx_tonemapped_color = TonemapReplacer(float3(_155, _156, _157));
+    _434 = _rndx_tonemapped_color.x;
+    _435 = _rndx_tonemapped_color.y;
+    _436 = _rndx_tonemapped_color.z;
+    // RenoDX: <<< [Patch: PostProcessMaterialTonemapReplace]
+    if (_etcParams.z == 0.0f) {
+      _442 = 1.0f - abs(_etcParams.w);
+      _446 = saturate(_etcParams.w);  // [sem: expr_sat]
+      _447 = (_442 * _434) + _446;
+      _448 = (_442 * _435) + _446;
+      _449 = (_442 * _436) + _446;
+      if (_colorGradingParams.w > 0.0f) {
+        _454 = saturate(_colorGradingParams.w);  // [sem: expr_sat]
+        _471 = (((max(0.0f, (1.0f - _447)) - _447) * _454) + _447);
+        _472 = (((max(0.0f, (1.0f - _448)) - _448) * _454) + _448);
+        _473 = (((max(0.0f, (1.0f - _449)) - _449) * _454) + _449);
       } else {
-        _171 = 1.0f;
+        _471 = _447;
+        _472 = _448;
+        _473 = _449;
       }
-      _174 = (_localToneMappingParams.w > 0.0f);
-      if (_174) {
-        // RenoDX: >>> [Patch: PostProcessMaterialTonemapReplace] [Version: 1.13.00]
-        // Description: Every PostProcessMaterial permutation statically inlines the full vanilla tonemap pipeline and can own the visible final output while its effect draws: the game skips this shader's manual sRGB encode and writes the display target directly when _etcParams.z == 0. An unreplaced curve renders the whole screen with the vanilla look for the duration of that effect. This block replaces the vanilla slope/offset/power grade, log-space tone curve, night tone adjustment, and output matrix with the shared TonemapReplacer while preserving the vanilla _etcParams.z == 0 final-output suite below (screen fade, fade-to-inverse wash, user brightness/contrast, user gamma, color-blind matrix), which must keep running when this draw is the visible final.
-        float3 _rndx_tonemapped_color = TonemapReplacer(float3(_155, _156, _157));
-        _434 = _rndx_tonemapped_color.x;
-        _435 = _rndx_tonemapped_color.y;
-        _436 = _rndx_tonemapped_color.z;
-        // RenoDX: <<< [Patch: PostProcessMaterialTonemapReplace]
-        if (_etcParams.z == 0.0f) {
-          _442 = 1.0f - abs(_etcParams.w);
-          _446 = saturate(_etcParams.w);  // [sem: expr_sat]
-          _447 = (_442 * _434) + _446;
-          _448 = (_442 * _435) + _446;
-          _449 = (_442 * _436) + _446;
-          if (_colorGradingParams.w > 0.0f) {
-            _454 = saturate(_colorGradingParams.w);  // [sem: expr_sat]
-            _471 = (((max(0.0f, (1.0f - _447)) - _447) * _454) + _447);
-            _472 = (((max(0.0f, (1.0f - _448)) - _448) * _454) + _448);
-            _473 = (((max(0.0f, (1.0f - _449)) - _449) * _454) + _449);
-          } else {
-            _471 = _447;
-            _472 = _448;
-            _473 = _449;
-          }
-          _479 = _userImageAdjust.y + 1.0f;
-          _483 = _userImageAdjust.x + 0.5f;
-          _484 = ((_471 + -0.5f) * _479) + _483;
-          _485 = ((_472 + -0.5f) * _479) + _483;
-          _486 = ((_473 + -0.5f) * _479) + _483;
-          _516 = 2.2f / ((min(max(_userImageAdjust.w, -1.0f), 1.0f) * 0.8f) + 2.2f);
-          _527 = exp2(log2(saturate(mad(_colorBlind0.z, _486, mad(_colorBlind0.y, _485, (_colorBlind0.x * _484))))) * _516);
-          _528 = exp2(log2(saturate(mad(_colorBlind1.z, _486, mad(_colorBlind1.y, _485, (_colorBlind1.x * _484))))) * _516);
-          _529 = exp2(log2(saturate(mad(_colorBlind2.z, _486, mad(_colorBlind2.y, _485, (_colorBlind2.x * _484))))) * _516);
-        } else {
-          _527 = _434;
-          _528 = _435;
-          _529 = _436;
-        }
-      } else {
-        _527 = _155;
-        _528 = _156;
-        _529 = _157;
-      }
-      if (_etcParams.y > 1.0f) {
-        _538 = abs((TEXCOORD.x * 2.0f) + -1.0f);
-        _539 = abs((TEXCOORD.y * 2.0f) + -1.0f);
-        _543 = saturate(1.0f - (dot(float2(_538, _539), float2(_538, _539)) * saturate(_etcParams.y + -1.0f)));  // [sem: expr_sat]
-        _548 = (_543 * _527);
-        _549 = (_543 * _528);
-        _550 = (_543 * _529);
-      } else {
-        _548 = _527;
-        _549 = _528;
-        _550 = _529;
-      }
-      if (_174 && (_etcParams.z > 0.0f)) {
-        _580 = select((_548 <= 0.0031308f), (_548 * 12.92f), (((pow(_548, 0.41666666f)) * 1.055f) + -0.055f));
-        _581 = select((_549 <= 0.0031308f), (_549 * 12.92f), (((pow(_549, 0.41666666f)) * 1.055f) + -0.055f));
-        _582 = select((_550 <= 0.0031308f), (_550 * 12.92f), (((pow(_550, 0.41666666f)) * 1.055f) + -0.055f));
-      } else {
-        _580 = _548;
-        _581 = _549;
-        _582 = _550;
-      }
-      if (!(!(_etcParams.y >= 1.0f))) {
-        _587 = (float)((uint)((uint)(_158)));
-        if (!(_587 < _viewDir.w)) {
-          if (!(_587 >= (_screenSizeAndInvSize.y - _viewDir.w))) {
-            _596 = _580;
-            _597 = _581;
-            _598 = _582;
-          } else {
-            _596 = 0.0f;
-            _597 = 0.0f;
-            _598 = 0.0f;
-          }
-        } else {
-          _596 = 0.0f;
-          _597 = 0.0f;
-          _598 = 0.0f;
-        }
-      } else {
+      _479 = _userImageAdjust.y + 1.0f;
+      _483 = _userImageAdjust.x + 0.5f;
+      _484 = ((_471 + -0.5f) * _479) + _483;
+      _485 = ((_472 + -0.5f) * _479) + _483;
+      _486 = ((_473 + -0.5f) * _479) + _483;
+      _516 = 2.2f / ((min(max(_userImageAdjust.w, -1.0f), 1.0f) * 0.8f) + 2.2f);
+      _527 = exp2(log2(saturate(mad(_colorBlind0.z, _486, mad(_colorBlind0.y, _485, (_colorBlind0.x * _484))))) * _516);
+      _528 = exp2(log2(saturate(mad(_colorBlind1.z, _486, mad(_colorBlind1.y, _485, (_colorBlind1.x * _484))))) * _516);
+      _529 = exp2(log2(saturate(mad(_colorBlind2.z, _486, mad(_colorBlind2.y, _485, (_colorBlind2.x * _484))))) * _516);
+    } else {
+      _527 = _434;
+      _528 = _435;
+      _529 = _436;
+    }
+  } else {
+    _527 = _155;
+    _528 = _156;
+    _529 = _157;
+  }
+  if (_etcParams.y > 1.0f) {
+    _538 = abs((TEXCOORD.x * 2.0f) + -1.0f);
+    _539 = abs((TEXCOORD.y * 2.0f) + -1.0f);
+    _543 = saturate(1.0f - (dot(float2(_538, _539), float2(_538, _539)) * saturate(_etcParams.y + -1.0f)));  // [sem: expr_sat]
+    _548 = (_543 * _527);
+    _549 = (_543 * _528);
+    _550 = (_543 * _529);
+  } else {
+    _548 = _527;
+    _549 = _528;
+    _550 = _529;
+  }
+  if (_174 && (_etcParams.z > 0.0f)) {
+    _580 = select((_548 <= 0.0031308f), (_548 * 12.92f), (((pow(_548, 0.41666666f)) * 1.055f) + -0.055f));
+    _581 = select((_549 <= 0.0031308f), (_549 * 12.92f), (((pow(_549, 0.41666666f)) * 1.055f) + -0.055f));
+    _582 = select((_550 <= 0.0031308f), (_550 * 12.92f), (((pow(_550, 0.41666666f)) * 1.055f) + -0.055f));
+  } else {
+    _580 = _548;
+    _581 = _549;
+    _582 = _550;
+  }
+  if (!(!(_etcParams.y >= 1.0f))) {
+    _587 = (float)((uint)((uint)(_158)));
+    if (!(_587 < _viewDir.w)) {
+      if (!(_587 >= (_screenSizeAndInvSize.y - _viewDir.w))) {
         _596 = _580;
         _597 = _581;
         _598 = _582;
+      } else {
+        _596 = 0.0f;
+        _597 = 0.0f;
+        _598 = 0.0f;
       }
-      _608 = exp2(log2(_596 * 0.0001f) * 0.15930176f);
-      _609 = exp2(log2(_597 * 0.0001f) * 0.15930176f);
-      _610 = exp2(log2(_598 * 0.0001f) * 0.15930176f);
-      SV_Target.x = exp2(log2((1.0f / ((_608 * 18.6875f) + 1.0f)) * ((_608 * 18.851562f) + 0.8359375f)) * 78.84375f);
-      SV_Target.y = exp2(log2((1.0f / ((_609 * 18.6875f) + 1.0f)) * ((_609 * 18.851562f) + 0.8359375f)) * 78.84375f);
-      SV_Target.z = exp2(log2((1.0f / ((_610 * 18.6875f) + 1.0f)) * ((_610 * 18.851562f) + 0.8359375f)) * 78.84375f);
-      SV_Target.w = _171;
-      break;
+    } else {
+      _596 = 0.0f;
+      _597 = 0.0f;
+      _598 = 0.0f;
     }
-    if (__loop_jump_target == 68) {
-      __loop_jump_target = -1;
-      continue;
-    }
-    if (__loop_jump_target != -1) {
-      break;
-    }
-    break;
+  } else {
+    _596 = _580;
+    _597 = _581;
+    _598 = _582;
   }
+  _608 = exp2(log2(_596 * 0.0001f) * 0.15930176f);
+  _609 = exp2(log2(_597 * 0.0001f) * 0.15930176f);
+  _610 = exp2(log2(_598 * 0.0001f) * 0.15930176f);
+  SV_Target.x = exp2(log2((1.0f / ((_608 * 18.6875f) + 1.0f)) * ((_608 * 18.851562f) + 0.8359375f)) * 78.84375f);
+  SV_Target.y = exp2(log2((1.0f / ((_609 * 18.6875f) + 1.0f)) * ((_609 * 18.851562f) + 0.8359375f)) * 78.84375f);
+  SV_Target.z = exp2(log2((1.0f / ((_610 * 18.6875f) + 1.0f)) * ((_610 * 18.851562f) + 0.8359375f)) * 78.84375f);
+  SV_Target.w = _171;
   return SV_Target;
 }

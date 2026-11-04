@@ -24,6 +24,13 @@
 # reported at the end; treat any MISSING/FAILED list as a stop-and-investigate signal.
 # Decompiler note: current output hoists declarations, so no regex here may require a
 # 'float'/'bool' prefix before SSA temporaries.
+# Stage 0 also needs a decompiler that emits code reached only after a loop exits after
+# that loop (RenoDX-Decompiler "Emit loop exit code after the loop" and "Emit shared
+# regions once instead of per arm"). Older builds nested the rest of the shader inside
+# its first loop, with wave reads on divergent loop exits; newer NVIDIA drivers on RTX 50
+# cards hang the GPU on that layout (AbyssEnterGlid 0xF2A7861B during the Abyss glide).
+# Before committing regenerated files, compare the compiled shaders with the vanilla
+# bytecode: no wave operation may sit inside a loop that vanilla runs outside of one.
 [CmdletBinding()]
 param(
     [string]$Folder = '',

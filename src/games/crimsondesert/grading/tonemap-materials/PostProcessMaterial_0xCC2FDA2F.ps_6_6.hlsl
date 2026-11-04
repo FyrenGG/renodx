@@ -554,43 +554,22 @@ float4 main(
             _146 = _196;
             continue;
           }
-          while(true) {
-            _139 = (int)(_137) + (int)(1);
-            if (!(_139 == 2)) {
-              _133 = _192;
-              _134 = _193;
-              _135 = _194;
-              _136 = _195;
-              _137 = _139;
-              __loop_jump_target = 132;
-              break;
-            }
-            while(true) {
-              _130 = (int)(_128) + (int)(1);
-              if (!(_130 == 2)) {
-                _124 = _192;
-                _125 = _193;
-                _126 = _194;
-                _127 = _195;
-                _128 = _130;
-                __loop_jump_target = 123;
-                break;
-              }
-              _209 = ((_193 + _120) / _116) - _mainPosition.x;
-              _210 = ((_194 + _121) / _116) - _mainPosition.y;
-              _211 = ((_195 + _122) / _116) - _mainPosition.z;
-              // [sem: expr_sat]
-              _223 = saturate((_192 + 1.0f) - ((1.0f - ((1.0f / max(1e-05f, _78)) * sqrt(dot(float3(_209, _210, _211), float3(_209, _210, _211))))) * 1.4705882f));
-              break;
-            }
-            if (__loop_jump_target != -1) {
-              break;
-            }
+          break;
+          break;
+        }
+        while(true) {
+          _139 = (int)(_137) + (int)(1);
+          if (!(_139 == 2)) {
+            _133 = _192;
+            _134 = _193;
+            _135 = _194;
+            _136 = _195;
+            _137 = _139;
+            __loop_jump_target = 132;
             break;
           }
-          if (__loop_jump_target != -1) {
-            break;
-          }
+          __loop_jump_target = 129;
+          break;
           break;
         }
         if (__loop_jump_target == 132) {
@@ -602,6 +581,24 @@ float4 main(
         }
         break;
       }
+      if (__loop_jump_target == 129) {
+        __loop_jump_target = -1;
+      }
+      while(true) {
+        _130 = (int)(_128) + (int)(1);
+        if (!(_130 == 2)) {
+          _124 = _192;
+          _125 = _193;
+          _126 = _194;
+          _127 = _195;
+          _128 = _130;
+          __loop_jump_target = 123;
+          break;
+        }
+        __loop_jump_target = 198;
+        break;
+        break;
+      }
       if (__loop_jump_target == 123) {
         __loop_jump_target = -1;
         continue;
@@ -611,6 +608,14 @@ float4 main(
       }
       break;
     }
+    if (__loop_jump_target == 198) {
+      __loop_jump_target = -1;
+    }
+    _209 = ((_193 + _120) / _116) - _mainPosition.x;
+    _210 = ((_194 + _121) / _116) - _mainPosition.y;
+    _211 = ((_195 + _122) / _116) - _mainPosition.z;
+    // [sem: expr_sat]
+    _223 = saturate((_192 + 1.0f) - ((1.0f - ((1.0f / max(1e-05f, _78)) * sqrt(dot(float3(_209, _210, _211), float3(_209, _210, _211))))) * 1.4705882f));
   } else {
     _223 = 1.0f;  // [sem: expr_sat]
   }

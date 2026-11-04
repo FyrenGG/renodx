@@ -376,30 +376,24 @@ float4 main(
           _65 = _96;
           continue;
         }
-        _99 = (int)(_60) + (int)(1);
-        if (!(_99 == 6)) {
-          _57 = _93;
-          _58 = _94;
-          _59 = _95;
-          _60 = _99;
-          __loop_jump_target = 56;
-          break;
-        }
-        while(true) {
-          _111 = (_93 * 1.8792827f);
-          _112 = (_94 * 1.8792827f);
-          _113 = (_95 * 1.8792827f);
-          break;
-        }
+        break;
         break;
       }
-      if (__loop_jump_target == 56) {
-        __loop_jump_target = -1;
+      _99 = (int)(_60) + (int)(1);
+      if (!(_99 == 6)) {
+        _57 = _93;
+        _58 = _94;
+        _59 = _95;
+        _60 = _99;
         continue;
       }
-      if (__loop_jump_target != -1) {
-        break;
-      }
+      break;
+      break;
+    }
+    while(true) {
+      _111 = (_93 * 1.8792827f);
+      _112 = (_94 * 1.8792827f);
+      _113 = (_95 * 1.8792827f);
       break;
     }
   } else {

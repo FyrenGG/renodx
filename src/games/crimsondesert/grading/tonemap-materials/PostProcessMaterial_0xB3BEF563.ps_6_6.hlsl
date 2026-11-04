@@ -328,120 +328,121 @@ float4 main(
       _80 = _109;
       continue;
     }
-    _120 = (uint)(SV_Position.y);
-    if (_etcParams.y == 1.0f) {
-      _133 = (((float)((uint)((uint)((((uint2)(__3__36__0__0__g_stencil.Load(int3(((int)((uint)(SV_Position.x))), _120, 0)))).x) & 127)))) + 0.5f);
-    } else {
-      _133 = _postProcessParams.x;
-    }
-    _136 = (_localToneMappingParams.w > 0.0f);
-    if (_136) {
-      // RenoDX: >>> [Patch: PostProcessMaterialTonemapReplace] [Version: 1.13.00]
-      // Description: Every PostProcessMaterial permutation statically inlines the full vanilla tonemap pipeline and can own the visible final output while its effect draws: the game skips this shader's manual sRGB encode and writes the display target directly when _etcParams.z == 0. An unreplaced curve renders the whole screen with the vanilla look for the duration of that effect. This block replaces the vanilla slope/offset/power grade, log-space tone curve, night tone adjustment, and output matrix with the shared TonemapReplacer while preserving the vanilla _etcParams.z == 0 final-output suite below (screen fade, fade-to-inverse wash, user brightness/contrast, user gamma, color-blind matrix), which must keep running when this draw is the visible final.
-      float3 _rndx_tonemapped_color = TonemapReplacer(float3(_106, _107, _108));
-      _396 = _rndx_tonemapped_color.x;
-      _397 = _rndx_tonemapped_color.y;
-      _398 = _rndx_tonemapped_color.z;
-      // RenoDX: <<< [Patch: PostProcessMaterialTonemapReplace]
-      if (_etcParams.z == 0.0f) {
-        _404 = 1.0f - abs(_etcParams.w);
-        _408 = saturate(_etcParams.w);  // [sem: expr_sat]
-        _409 = (_404 * _396) + _408;
-        _410 = (_404 * _397) + _408;
-        _411 = (_404 * _398) + _408;
-        if (_colorGradingParams.w > 0.0f) {
-          _416 = saturate(_colorGradingParams.w);  // [sem: expr_sat]
-          _433 = (((max(0.0f, (1.0f - _409)) - _409) * _416) + _409);
-          _434 = (((max(0.0f, (1.0f - _410)) - _410) * _416) + _410);
-          _435 = (((max(0.0f, (1.0f - _411)) - _411) * _416) + _411);
-        } else {
-          _433 = _409;
-          _434 = _410;
-          _435 = _411;
-        }
-        _441 = _userImageAdjust.y + 1.0f;
-        _445 = _userImageAdjust.x + 0.5f;
-        _446 = ((_433 + -0.5f) * _441) + _445;
-        _447 = ((_434 + -0.5f) * _441) + _445;
-        _448 = ((_435 + -0.5f) * _441) + _445;
-        _478 = 2.2f / ((min(max(_userImageAdjust.w, -1.0f), 1.0f) * 0.8f) + 2.2f);
-        _489 = exp2(log2(saturate(mad(_colorBlind0.z, _448, mad(_colorBlind0.y, _447, (_colorBlind0.x * _446))))) * _478);
-        _490 = exp2(log2(saturate(mad(_colorBlind1.z, _448, mad(_colorBlind1.y, _447, (_colorBlind1.x * _446))))) * _478);
-        _491 = exp2(log2(saturate(mad(_colorBlind2.z, _448, mad(_colorBlind2.y, _447, (_colorBlind2.x * _446))))) * _478);
+    break;
+    break;
+  }
+  _120 = (uint)(SV_Position.y);
+  if (_etcParams.y == 1.0f) {
+    _133 = (((float)((uint)((uint)((((uint2)(__3__36__0__0__g_stencil.Load(int3(((int)((uint)(SV_Position.x))), _120, 0)))).x) & 127)))) + 0.5f);
+  } else {
+    _133 = _postProcessParams.x;
+  }
+  _136 = (_localToneMappingParams.w > 0.0f);
+  if (_136) {
+    // RenoDX: >>> [Patch: PostProcessMaterialTonemapReplace] [Version: 1.13.00]
+    // Description: Every PostProcessMaterial permutation statically inlines the full vanilla tonemap pipeline and can own the visible final output while its effect draws: the game skips this shader's manual sRGB encode and writes the display target directly when _etcParams.z == 0. An unreplaced curve renders the whole screen with the vanilla look for the duration of that effect. This block replaces the vanilla slope/offset/power grade, log-space tone curve, night tone adjustment, and output matrix with the shared TonemapReplacer while preserving the vanilla _etcParams.z == 0 final-output suite below (screen fade, fade-to-inverse wash, user brightness/contrast, user gamma, color-blind matrix), which must keep running when this draw is the visible final.
+    float3 _rndx_tonemapped_color = TonemapReplacer(float3(_106, _107, _108));
+    _396 = _rndx_tonemapped_color.x;
+    _397 = _rndx_tonemapped_color.y;
+    _398 = _rndx_tonemapped_color.z;
+    // RenoDX: <<< [Patch: PostProcessMaterialTonemapReplace]
+    if (_etcParams.z == 0.0f) {
+      _404 = 1.0f - abs(_etcParams.w);
+      _408 = saturate(_etcParams.w);  // [sem: expr_sat]
+      _409 = (_404 * _396) + _408;
+      _410 = (_404 * _397) + _408;
+      _411 = (_404 * _398) + _408;
+      if (_colorGradingParams.w > 0.0f) {
+        _416 = saturate(_colorGradingParams.w);  // [sem: expr_sat]
+        _433 = (((max(0.0f, (1.0f - _409)) - _409) * _416) + _409);
+        _434 = (((max(0.0f, (1.0f - _410)) - _410) * _416) + _410);
+        _435 = (((max(0.0f, (1.0f - _411)) - _411) * _416) + _411);
       } else {
-        _489 = _396;
-        _490 = _397;
-        _491 = _398;
+        _433 = _409;
+        _434 = _410;
+        _435 = _411;
       }
+      _441 = _userImageAdjust.y + 1.0f;
+      _445 = _userImageAdjust.x + 0.5f;
+      _446 = ((_433 + -0.5f) * _441) + _445;
+      _447 = ((_434 + -0.5f) * _441) + _445;
+      _448 = ((_435 + -0.5f) * _441) + _445;
+      _478 = 2.2f / ((min(max(_userImageAdjust.w, -1.0f), 1.0f) * 0.8f) + 2.2f);
+      _489 = exp2(log2(saturate(mad(_colorBlind0.z, _448, mad(_colorBlind0.y, _447, (_colorBlind0.x * _446))))) * _478);
+      _490 = exp2(log2(saturate(mad(_colorBlind1.z, _448, mad(_colorBlind1.y, _447, (_colorBlind1.x * _446))))) * _478);
+      _491 = exp2(log2(saturate(mad(_colorBlind2.z, _448, mad(_colorBlind2.y, _447, (_colorBlind2.x * _446))))) * _478);
     } else {
-      _489 = (_106 * 0.015625f);
-      _490 = (_107 * 0.015625f);
-      _491 = (_108 * 0.015625f);
+      _489 = _396;
+      _490 = _397;
+      _491 = _398;
     }
-    if (_etcParams.y > 1.0f) {
-      _500 = abs((TEXCOORD.x * 2.0f) + -1.0f);
-      _501 = abs((TEXCOORD.y * 2.0f) + -1.0f);
-      // RenoDX: >>> [Patch: PostProcessMaterialVignette] [Version: 1.13.00]
-      // Description: When this SDR PostProcessMaterial permutation is the visible final output (_etcParams.z == 0, the display target's sRGB view encodes in hardware), scale the shader's native vignette strength by the RenoDX Vignette setting so vignette intensity matches the standalone-final arrangement instead of snapping to full native strength while the effect draws. Intermediate draws (_etcParams.z > 0) keep the native strength.
-      float _rndx_vignette_strength = saturate(_etcParams.y + -1.0f);
-      if (CUSTOM_BASIC_POSTPROCESS_FINAL == 1.f && !(_etcParams.z > 0.0f)) {
-        _rndx_vignette_strength *= CUSTOM_VIGNETTE;
-      }
-      _505 = saturate(1.0f - (dot(float2(_500, _501), float2(_500, _501)) * _rndx_vignette_strength));  // [sem: expr_sat]
-      // RenoDX: <<< [Patch: PostProcessMaterialVignette]
-      _510 = (_505 * _489);
-      _511 = (_505 * _490);
-      _512 = (_505 * _491);
-    } else {
-      _510 = _489;
-      _511 = _490;
-      _512 = _491;
+  } else {
+    _489 = (_106 * 0.015625f);
+    _490 = (_107 * 0.015625f);
+    _491 = (_108 * 0.015625f);
+  }
+  if (_etcParams.y > 1.0f) {
+    _500 = abs((TEXCOORD.x * 2.0f) + -1.0f);
+    _501 = abs((TEXCOORD.y * 2.0f) + -1.0f);
+    // RenoDX: >>> [Patch: PostProcessMaterialVignette] [Version: 1.13.00]
+    // Description: When this SDR PostProcessMaterial permutation is the visible final output (_etcParams.z == 0, the display target's sRGB view encodes in hardware), scale the shader's native vignette strength by the RenoDX Vignette setting so vignette intensity matches the standalone-final arrangement instead of snapping to full native strength while the effect draws. Intermediate draws (_etcParams.z > 0) keep the native strength.
+    float _rndx_vignette_strength = saturate(_etcParams.y + -1.0f);
+    if (CUSTOM_BASIC_POSTPROCESS_FINAL == 1.f && !(_etcParams.z > 0.0f)) {
+      _rndx_vignette_strength *= CUSTOM_VIGNETTE;
     }
-    if (_136 && (_etcParams.z > 0.0f)) {
-      _542 = select((_510 <= 0.0031308f), (_510 * 12.92f), (((pow(_510, 0.41666666f)) * 1.055f) + -0.055f));
-      _543 = select((_511 <= 0.0031308f), (_511 * 12.92f), (((pow(_511, 0.41666666f)) * 1.055f) + -0.055f));
-      _544 = select((_512 <= 0.0031308f), (_512 * 12.92f), (((pow(_512, 0.41666666f)) * 1.055f) + -0.055f));
-    } else {
-      _542 = _510;
-      _543 = _511;
-      _544 = _512;
-    }
-    if (!(!(_etcParams.y >= 1.0f))) {
-      _549 = (float)((uint)((uint)(_120)));
-      if (!(_549 < _viewDir.w)) {
-        if (!(_549 >= (_screenSizeAndInvSize.y - _viewDir.w))) {
-          _558 = _542;
-          _559 = _543;
-          _560 = _544;
-        } else {
-          _558 = 0.0f;
-          _559 = 0.0f;
-          _560 = 0.0f;
-        }
+    _505 = saturate(1.0f - (dot(float2(_500, _501), float2(_500, _501)) * _rndx_vignette_strength));  // [sem: expr_sat]
+    // RenoDX: <<< [Patch: PostProcessMaterialVignette]
+    _510 = (_505 * _489);
+    _511 = (_505 * _490);
+    _512 = (_505 * _491);
+  } else {
+    _510 = _489;
+    _511 = _490;
+    _512 = _491;
+  }
+  if (_136 && (_etcParams.z > 0.0f)) {
+    _542 = select((_510 <= 0.0031308f), (_510 * 12.92f), (((pow(_510, 0.41666666f)) * 1.055f) + -0.055f));
+    _543 = select((_511 <= 0.0031308f), (_511 * 12.92f), (((pow(_511, 0.41666666f)) * 1.055f) + -0.055f));
+    _544 = select((_512 <= 0.0031308f), (_512 * 12.92f), (((pow(_512, 0.41666666f)) * 1.055f) + -0.055f));
+  } else {
+    _542 = _510;
+    _543 = _511;
+    _544 = _512;
+  }
+  if (!(!(_etcParams.y >= 1.0f))) {
+    _549 = (float)((uint)((uint)(_120)));
+    if (!(_549 < _viewDir.w)) {
+      if (!(_549 >= (_screenSizeAndInvSize.y - _viewDir.w))) {
+        _558 = _542;
+        _559 = _543;
+        _560 = _544;
       } else {
         _558 = 0.0f;
         _559 = 0.0f;
         _560 = 0.0f;
       }
     } else {
-      _558 = _542;
-      _559 = _543;
-      _560 = _544;
+      _558 = 0.0f;
+      _559 = 0.0f;
+      _560 = 0.0f;
     }
-    // RenoDX: >>> [Patch: PostProcessMaterialFinalizeSDR] [Version: 1.13.00]
-    // Description: For SDR output, this PostProcessMaterial permutation can be the visible final output while its effect draws: it writes the display target directly when _etcParams.z == 0 and no standalone SDR final pass draws after it. Without this block, the RenoDX white point/color-temperature adjustment, Purkinje night handling, and SDR gamma finalization are skipped for the duration of the effect and return when it stops drawing. Applies FinalizeSDR to the post-letterbox color in the same pipeline position where the standalone SDR final pass finalizes.
-    if (CUSTOM_BASIC_POSTPROCESS_FINAL == 1.f && !(_etcParams.z > 0.0f)) {
-      float3 _rndx_final_color = FinalizeSDR(float3(_558, _559, _560), _sunDirection.y, _moonDirection.y);
-      _558 = _rndx_final_color.x;
-      _559 = _rndx_final_color.y;
-      _560 = _rndx_final_color.z;
-    }
-    // RenoDX: <<< [Patch: PostProcessMaterialFinalizeSDR]
-    SV_Target.x = _558;
-    SV_Target.y = _559;
-    SV_Target.z = _560;
-    SV_Target.w = _133;
-    break;
+  } else {
+    _558 = _542;
+    _559 = _543;
+    _560 = _544;
   }
+  // RenoDX: >>> [Patch: PostProcessMaterialFinalizeSDR] [Version: 1.13.00]
+  // Description: For SDR output, this PostProcessMaterial permutation can be the visible final output while its effect draws: it writes the display target directly when _etcParams.z == 0 and no standalone SDR final pass draws after it. Without this block, the RenoDX white point/color-temperature adjustment, Purkinje night handling, and SDR gamma finalization are skipped for the duration of the effect and return when it stops drawing. Applies FinalizeSDR to the post-letterbox color in the same pipeline position where the standalone SDR final pass finalizes.
+  if (CUSTOM_BASIC_POSTPROCESS_FINAL == 1.f && !(_etcParams.z > 0.0f)) {
+    float3 _rndx_final_color = FinalizeSDR(float3(_558, _559, _560), _sunDirection.y, _moonDirection.y);
+    _558 = _rndx_final_color.x;
+    _559 = _rndx_final_color.y;
+    _560 = _rndx_final_color.z;
+  }
+  // RenoDX: <<< [Patch: PostProcessMaterialFinalizeSDR]
+  SV_Target.x = _558;
+  SV_Target.y = _559;
+  SV_Target.z = _560;
+  SV_Target.w = _133;
   return SV_Target;
 }

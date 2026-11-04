@@ -892,49 +892,11 @@ float4 main(
           _944 = (_203 == _renderPassSelfPlayer);
           if ((_944) || (((_203 == _renderPassTest) || (_203 == _renderPassEnemy)) || (_203 == _renderPassDetectPickedRemoteCatch))) {
             if ((_characterHighlight > 0.001f) || (_highLightForVisionRemoteCatch > 0.001f)) {
+              bool __defer_963_971 = false;
               if ((uint)_164 > (uint)10) {
                 if ((uint)_164 < (uint)20) {
                   if (_164 == 11) {
-                    _983 = _351 * 0.025f;
-                    // [sem: _3__36__0__0__g_sceneColor_sample]
-                    _988 = __3__36__0__0__g_sceneColor.Sample(__0__4__0__0__g_staticBilinearWrap, float2((_983 + _150), (_983 + _151)));
-                    if (!_944) {
-                      if (!(_203 == _renderPassTest)) {
-                        _999 = _988.y * 0.6f;
-                        if (_203 == _renderPassEnemy) {
-                          _1005 = _988.x;
-                          _1006 = _999;
-                          _1007 = (_988.z * 0.6f);
-                          _1008 = 10.0f;
-                          _1009 = 1.0f;
-                        } else {
-                          _1005 = (_988.x * 0.5f);
-                          _1006 = _999;
-                          _1007 = _988.z;
-                          _1008 = 50.0f;
-                          _1009 = 30.0f;
-                        }
-                      } else {
-                        _1005 = _988.x;
-                        _1006 = _988.y;
-                        _1007 = _988.z;
-                        _1008 = 10.0f;
-                        _1009 = 1.0f;
-                      }
-                    } else {
-                      _1005 = _988.x;
-                      _1006 = _988.y;
-                      _1007 = _988.z;
-                      _1008 = 10.0f;
-                      _1009 = 1.0f;
-                    }
-                    _1017 = _346 - _mainPosition.x;
-                    _1018 = _347 - _mainPosition.y;
-                    _1019 = _348 - _mainPosition.z;
-                    _1036 = (((1.0f - saturate((sqrt(((_1017 * _1017) + (_1018 * _1018)) + (_1019 * _1019)) - _1009) / _1008)) * (1.0f - saturate(ceil(((_nearFarProj.x / max(1e-07f, _350)) + 0.5f) - (_nearFarProj.x / max(1e-07f, _349)))))) * max(_highLightForVisionRemoteCatch, _characterHighlight));
-                    _1037 = (_1005 * 1.5f);
-                    _1038 = (_1006 * 1.5f);
-                    _1039 = (_1007 * 1.5f);
+                    __defer_963_971 = true;
                   } else {
                     _1036 = 0.0f;
                     _1037 = _241.x;
@@ -943,46 +905,7 @@ float4 main(
                   }
                 } else {
                   if (!(_164 == 107)) {
-                    _983 = _351 * 0.025f;
-                    // [sem: _3__36__0__0__g_sceneColor_sample]
-                    _988 = __3__36__0__0__g_sceneColor.Sample(__0__4__0__0__g_staticBilinearWrap, float2((_983 + _150), (_983 + _151)));
-                    if (!_944) {
-                      if (!(_203 == _renderPassTest)) {
-                        _999 = _988.y * 0.6f;
-                        if (_203 == _renderPassEnemy) {
-                          _1005 = _988.x;
-                          _1006 = _999;
-                          _1007 = (_988.z * 0.6f);
-                          _1008 = 10.0f;
-                          _1009 = 1.0f;
-                        } else {
-                          _1005 = (_988.x * 0.5f);
-                          _1006 = _999;
-                          _1007 = _988.z;
-                          _1008 = 50.0f;
-                          _1009 = 30.0f;
-                        }
-                      } else {
-                        _1005 = _988.x;
-                        _1006 = _988.y;
-                        _1007 = _988.z;
-                        _1008 = 10.0f;
-                        _1009 = 1.0f;
-                      }
-                    } else {
-                      _1005 = _988.x;
-                      _1006 = _988.y;
-                      _1007 = _988.z;
-                      _1008 = 10.0f;
-                      _1009 = 1.0f;
-                    }
-                    _1017 = _346 - _mainPosition.x;
-                    _1018 = _347 - _mainPosition.y;
-                    _1019 = _348 - _mainPosition.z;
-                    _1036 = (((1.0f - saturate((sqrt(((_1017 * _1017) + (_1018 * _1018)) + (_1019 * _1019)) - _1009) / _1008)) * (1.0f - saturate(ceil(((_nearFarProj.x / max(1e-07f, _350)) + 0.5f) - (_nearFarProj.x / max(1e-07f, _349)))))) * max(_highLightForVisionRemoteCatch, _characterHighlight));
-                    _1037 = (_1005 * 1.5f);
-                    _1038 = (_1006 * 1.5f);
-                    _1039 = (_1007 * 1.5f);
+                    __defer_963_971 = true;
                   } else {
                     _1036 = 0.0f;
                     _1037 = _241.x;
@@ -991,12 +914,15 @@ float4 main(
                   }
                 }
               } else {
+                __defer_963_971 = true;
+              }
+              if (__defer_963_971) {
                 _983 = _351 * 0.025f;
                 // [sem: _3__36__0__0__g_sceneColor_sample]
                 _988 = __3__36__0__0__g_sceneColor.Sample(__0__4__0__0__g_staticBilinearWrap, float2((_983 + _150), (_983 + _151)));
                 if (!_944) {
                   if (!(_203 == _renderPassTest)) {
-                    _999 = _988.y * 0.6f;
+                    _999 = _988.y * 0.6f;  // [sem: _3__36__0__0__g_sceneColor_sample_derived]
                     if (_203 == _renderPassEnemy) {
                       _1005 = _988.x;
                       _1006 = _999;

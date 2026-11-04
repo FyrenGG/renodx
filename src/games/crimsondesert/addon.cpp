@@ -25,6 +25,8 @@
 #include "../../utils/settings.hpp"
 #include "../../utils/swapchain.hpp"
 #include "./aurora_session.hpp"
+#include "./debug_log.hpp"
+#include "./shader_activity.hpp"
 #include "./sky_sun_observer.hpp"
 #include "./shared.h"
 
@@ -698,8 +700,97 @@ void DisableWineWorldLoadingReplacements() {
   reshade::log::message(reshade::log::level::info, message.str().c_str());
 }
 
+// --- Debug Logging (Troubleshooting section) ---
+// Off by default. While it is off the session log, the shader activity hook and the present-time
+// checks each stop at one atomic load. Turning it on applies at once, with no restart.
+namespace debug_log = renodx::games::crimsondesert::debug_log;
+namespace shader_activity = renodx::games::crimsondesert::shader_activity;
+
+constexpr const char* kBuildFlavor = "Standard";
+
+uint64_t debug_present_count = 0;
+uint64_t debug_settings_logged_ms = 0;
+
+// [R] when RenoDX replaces the shader, [D] when it only watches for it. Present thread only.
+char TagShader(uint32_t hash) {
+  auto it = custom_shaders.find(hash);
+  if (it == custom_shaders.end()) return 0;
+  return (it->second.code.empty() && it->second.code_by_device.empty()) ? 'D' : 'R';
+}
+
+// The Troubleshooting rows live in the Experimental settings tab. Defined after the tab globals.
+bool ExperimentalTabShown();
+bool DebugLoggingRowsShown();
+
+renodx::utils::settings::Setting* debug_copy_setup_setting = new renodx::utils::settings::Setting{
+    .key = "DebugLoggingCopySetup",
+    .value_type = renodx::utils::settings::SettingValueType::BOOLEAN,
+    .default_value = 0.f,
+    // Not reset by the presets, like Debug Logging.
+    .can_reset = false,
+    .label = "Copy Add-ons and Settings",
+    .section = "Troubleshooting",
+    .tooltip = "Also copies your other add-ons and settings files to the log folder, for a report.",
+    // on_change runs before the menu writes the value back, so it reads the slider's own value.
+    .on_change = []() {
+      if (debug_copy_setup_setting->GetValue() != 0.f) debug_log::CopySetup();
+    },
+    .is_visible = []() { return DebugLoggingRowsShown(); },
+};
+
+void ApplyDebugLogging(bool on) {
+  if (on) {
+    debug_log::Start(kBuildFlavor);
+    if (debug_copy_setup_setting->GetValue() != 0.f) debug_log::CopySetup();
+  } else {
+    debug_log::Stop();
+  }
+}
+
+renodx::utils::settings::Setting* debug_logging_setting = new renodx::utils::settings::Setting{
+    .key = "DebugLogging",
+    .value_type = renodx::utils::settings::SettingValueType::BOOLEAN,
+    .default_value = 0.f,
+    // Not reset by the presets, which reset every resettable key.
+    .can_reset = false,
+    .label = "Debug Logging",
+    .section = "Troubleshooting",
+    .tooltip =
+        "Saves a log for bug reports to the renodx-debug folder next to the game.\n"
+        "Costs a little performance. Turn it on when asked for a report.",
+    // on_change runs before the menu writes the value back, so it reads the slider's own value.
+    .on_change = []() { ApplyDebugLogging(debug_logging_setting->GetValue() != 0.f); },
+    .is_global = true,
+    .is_visible = []() { return ExperimentalTabShown(); },
+};
+
+bool DebugLoggingRowsShown() {
+  return ExperimentalTabShown() && debug_logging_setting->GetValue() != 0.f;
+}
+
 const std::string build_date = __DATE__;
 const std::string build_time = __TIME__;
+
+// Build, system and every setting that differs from its default, for pasting into a report.
+std::string BuildSupportReport(const renodx::utils::settings::Settings& all_settings) {
+  std::string report = "Crimson Desert RenoDX build " + build_date + " " + build_time + " (" + kBuildFlavor + ")\n";
+  report += debug_log::HeaderText();
+  if (report.back() != '\n') report += '\n';
+  report += "Changed settings:";
+  for (const auto* setting : all_settings) {
+    if (setting->key.empty()) continue;
+    if (setting->value_type != renodx::utils::settings::SettingValueType::FLOAT
+        && setting->value_type != renodx::utils::settings::SettingValueType::INTEGER
+        && setting->value_type != renodx::utils::settings::SettingValueType::BOOLEAN) continue;
+    const float value = setting->GetValue();
+    if (value == setting->default_value) continue;
+    char entry[160] = {};
+    snprintf(entry, sizeof(entry), " %s=%g", setting->key.c_str(), value);
+    report += entry;
+  }
+  report += "\n";
+  return report;
+}
 
 float current_settings_mode = 0;
 
@@ -729,6 +820,10 @@ float auto_exposure_group = GRAPHICS;
 float effects_group = GRAPHICS;
 float rendering_group = GRAPHICS;
 float experimental_group = EXPERIMENTAL;
+
+bool ExperimentalTabShown() {
+  return current_settings_mode == experimental_group;
+}
 
 renodx::utils::settings::Setting* tone_map_peak_nits_setting = nullptr;
 renodx::utils::settings::Setting* tone_map_diffuse_white_setting = nullptr;
@@ -2191,6 +2286,56 @@ renodx::utils::settings::Settings settings = {
         .is_global = true,
         .is_visible = []() { return current_settings_mode == tone_mapping_group || current_settings_mode == basic_group; },
     },
+    // Troubleshooting is shown in the Experimental tab; the copy, marker, folder and notice rows only
+    // while Debug Logging is on.
+    debug_logging_setting,
+    debug_copy_setup_setting,
+    new renodx::utils::settings::Setting{
+        .value_type = renodx::utils::settings::SettingValueType::BUTTON,
+        .label = "Copy Support Report",
+        .section = "Troubleshooting",
+        .tooltip = "Copies the build, the system and the changed settings\nto the clipboard, to paste into a report.",
+        .on_click = []() {
+          const std::string report = BuildSupportReport(settings);
+          ImGui::SetClipboardText(report.c_str());
+          return false; },
+        .is_visible = []() { return ExperimentalTabShown(); },
+    },
+    new renodx::utils::settings::Setting{
+        .value_type = renodx::utils::settings::SettingValueType::BUTTON,
+        .label = "Add Log Marker",
+        .section = "Troubleshooting",
+        .group = "button-line-1",
+        .tooltip = "Writes a numbered marker and the shaders running right now to the log.",
+        .on_click = []() {
+          shader_activity::Marker();
+          return false; },
+        .is_visible = []() { return DebugLoggingRowsShown(); },
+    },
+    new renodx::utils::settings::Setting{
+        .value_type = renodx::utils::settings::SettingValueType::BUTTON,
+        .label = "Open Log Folder",
+        .section = "Troubleshooting",
+        .group = "button-line-1",
+        .tooltip = "Opens the folder with the log files.",
+        .on_click = []() {
+          debug_log::OpenFolder();
+          return false; },
+        .is_visible = []() { return DebugLoggingRowsShown(); },
+    },
+    new renodx::utils::settings::Setting{
+        .value_type = renodx::utils::settings::SettingValueType::TEXT,
+        .label = "The last session ended unexpectedly. Send the newest files from the log folder.",
+        .section = "Troubleshooting",
+        .is_visible = []() { return DebugLoggingRowsShown() && debug_log::PreviousSessionUnclean(); },
+    },
+    // The game can delete its crash file when it starts (past 8 MB or 2 days), so save it before relaunch.
+    new renodx::utils::settings::Setting{
+        .value_type = renodx::utils::settings::SettingValueType::TEXT,
+        .label = "After a crash, copy the newest file in %LOCALAPPDATA%\\Pearl Abyss\\DumpCache\\reports before starting the game again.",
+        .section = "Troubleshooting",
+        .is_visible = []() { return DebugLoggingRowsShown() && debug_log::PreviousSessionUnclean(); },
+    },
     // new renodx::utils::settings::Setting{
     //     .value_type = renodx::utils::settings::SettingValueType::BUTTON,
     //     .label = "Reset All",
@@ -2345,8 +2490,26 @@ void OnPresetOff() {
 
 bool fired_on_init_swapchain = false;
 
+// Debug Logging work for one present. The log's parts run every present so a switch flip is picked up
+// there; everything else returns at once while the log is off.
+void OnPresentDebugLogging(reshade::api::swapchain* swapchain) {
+  ++debug_present_count;
+  debug_log::SetFrame(debug_present_count);
+  debug_log::RunPresentParts();
+  if (!debug_log::Enabled()) return;
+  const uint64_t now_ms = GetTickCount64();
+  if (now_ms - debug_settings_logged_ms >= 1000) {
+    debug_settings_logged_ms = now_ms;
+    debug_log::LogSettings(settings);
+  }
+  debug_log::LogFlags(CUSTOM_FLAGS_AS_UINT);
+  debug_log::LogFlags2(CUSTOM_FLAGS2_AS_UINT);
+  debug_log::OnPresentTick();
+  debug_log::PollDeviceRemoved(swapchain != nullptr ? swapchain->get_device() : nullptr);
+}
+
 void OnPresent(reshade::api::command_queue* /*queue*/,
-               reshade::api::swapchain* /*swapchain*/,
+               reshade::api::swapchain* swapchain,
                const reshade::api::rect* /*source_rect*/,
                const reshade::api::rect* /*dest_rect*/,
                uint32_t /*dirty_rect_count*/,
@@ -2459,9 +2622,15 @@ void OnPresent(reshade::api::command_queue* /*queue*/,
     float blend = (dawn_dusk_blend_duration > 0.f) ? (seconds / dawn_dusk_blend_duration) : 1.f;
     shader_injection.dawn_dusk_weather_blend = (blend >= 1.f) ? 1.f : blend;
   }
+
+  // Last, so the flags it logs are the ones this present published.
+  OnPresentDebugLogging(swapchain);
 }
 
 void OnInitSwapchain(reshade::api::swapchain* swapchain, bool resize) {
+  // Stored even while Debug Logging is off, so a later Start can write it.
+  debug_log::LogSwapchain(swapchain, resize);
+
   last_is_hdr = renodx::utils::swapchain::IsHDRColorSpace(swapchain);
 
   hdr_settings_toggle = last_is_hdr ? 1.f : 0.f;
@@ -2483,12 +2652,27 @@ void OnInitDevice(reshade::api::device* device) {
   int vendor_id;
   auto retrieved = device->get_property(reshade::api::device_properties::vendor_id, &vendor_id);
   is_nvidia = (retrieved && vendor_id == 0x10de);
+
+  // Stored even while Debug Logging is off, so a later Start can write it.
+  debug_log::LogDevice(device);
+}
+
+void OnDestroyDevice(reshade::api::device* device) {
+  debug_log::OnDestroyDevice(device);
 }
 
 }  // namespace
 
 extern "C" __declspec(dllexport) constexpr const char* NAME = "RenoDX - Crimson Desert";
 extern "C" __declspec(dllexport) constexpr const char* DESCRIPTION = "RenoDX for Crimson Desert";
+
+// Runs after DllMain, outside the loader lock. Debug Logging saved as on starts here, because opening
+// the log reads files and takes a module snapshot, which DllMain must not do. Returning false would
+// make ReShade unload the add-on.
+extern "C" __declspec(dllexport) bool AddonInit(HMODULE /*addon_module*/, HMODULE /*reshade_module*/) {
+  if (debug_logging_setting->GetValue() != 0.f) ApplyDebugLogging(true);
+  return true;
+}
 
 BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
   switch (fdw_reason) {
@@ -2498,9 +2682,22 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
       // while (IsDebuggerPresent() == 0) Sleep(100);
 
       reshade::register_event<reshade::addon_event::init_device>(OnInitDevice);  // Vendor detection
+      reshade::register_event<reshade::addon_event::destroy_device>(OnDestroyDevice);
 
       reshade::register_event<reshade::addon_event::init_swapchain>(OnInitSwapchain);
       reshade::register_event<reshade::addon_event::present>(OnPresent);
+
+      // Shader activity for Debug Logging. Registered once and left in place; while the switch is off
+      // the hook is one atomic load. It reads the hash from the pipeline handle, so its order
+      // relative to the mods::shader bind hook does not matter.
+      shader_activity::SetTagger(&TagShader);
+      reshade::register_event<reshade::addon_event::bind_pipeline>(shader_activity::OnBindPipeline);
+      debug_log::AddPart({
+          .on_start = []() { shader_activity::SetEnabled(true); },
+          .on_stop = []() { shader_activity::SetEnabled(false); },
+          .on_present = &shader_activity::OnPresent,
+          .on_gpu_loss = &shader_activity::OnGpuLost,
+      });
 
       // Register VRS override hooks BEFORE mods::shader registers its draw hooks,
       // so our pre draw injection fires first
@@ -2525,9 +2722,13 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
 
       break;
     case DLL_PROCESS_DETACH:
+      // The clean-exit line the next session's previous session check looks for.
+      debug_log::Shutdown();
       reshade::unregister_event<reshade::addon_event::init_device>(OnInitDevice);
+      reshade::unregister_event<reshade::addon_event::destroy_device>(OnDestroyDevice);
       reshade::unregister_event<reshade::addon_event::init_swapchain>(OnInitSwapchain);
       reshade::unregister_event<reshade::addon_event::present>(OnPresent);
+      reshade::unregister_event<reshade::addon_event::bind_pipeline>(shader_activity::OnBindPipeline);
       reshade::unregister_event<reshade::addon_event::draw>(OnVRSDraw);
       reshade::unregister_event<reshade::addon_event::draw_indexed>(OnVRSDrawIndexed);
       reshade::unregister_event<reshade::addon_event::draw_or_dispatch_indirect>(OnVRSDrawOrDispatchIndirect);

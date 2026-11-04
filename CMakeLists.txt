@@ -807,6 +807,19 @@ foreach(FILE ${ADDON_FILES})
   )
 endforeach()
 
+# Crimson Desert keeps a PDB next to the Release addon, so crash dumps from players can be read.
+# Optimisation is unchanged: /OPT:REF and /OPT:ICF restore what /DEBUG would otherwise turn off.
+if(MSVC AND TARGET crimsondesert)
+  set_property(TARGET crimsondesert PROPERTY MSVC_DEBUG_INFORMATION_FORMAT
+    "$<$<CONFIG:Debug,RelWithDebInfo,Release>:ProgramDatabase>")
+  target_link_options(crimsondesert PRIVATE
+    $<$<CONFIG:Release>:/DEBUG>
+    $<$<CONFIG:Release>:/OPT:REF>
+    $<$<CONFIG:Release>:/OPT:ICF>
+    $<$<CONFIG:Release>:/INCREMENTAL:NO>
+  )
+endif()
+
 set(CPACK_PROJECT_NAME ${PROJECT_NAME})
 set(CPACK_PROJECT_VERSION ${PROJECT_VERSION})
 

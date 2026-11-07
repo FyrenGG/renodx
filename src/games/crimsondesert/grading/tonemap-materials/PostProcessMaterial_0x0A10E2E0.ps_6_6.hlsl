@@ -457,23 +457,20 @@ float4 main(
       break;
       break;
     }
-    while(true) {
-      _170 = _234 * 0.1f;
-      _171 = _235 * 0.1f;
-      _172 = _236 * 0.1f;
-      _173 = WaveReadLaneFirst(_materialIndex);
-      _181 = WaveReadLaneFirst(BindlessParameters_PostProcessAction[((int)((uint)((uint)(select(((uint)_173 < (uint)170000), _173, 0))) + (uint)(0)))].BindlessParameters_PostProcessAction._radialBlurClampInnerRadius);
-      _182 = WaveReadLaneFirst(_materialIndex);
-      _190 = WaveReadLaneFirst(BindlessParameters_PostProcessAction[((int)((uint)((uint)(select(((uint)_182 < (uint)170000), _182, 0))) + (uint)(0)))].BindlessParameters_PostProcessAction._radialBlurClampHardness);
-      _192 = (TEXCOORD.x - _149) * _32;
-      _193 = TEXCOORD.y - _150;
-      // [sem: expr_sat]
-      _204 = saturate((1.0f - ((1.0f / max(1e-05f, _181)) * sqrt(dot(float2(_192, _193), float2(_192, _193))))) * (1.0f / max((1.0f - _190), 1e-05f)));
-      _241 = ((_204 * (_121 - _170)) + _170);
-      _242 = ((_204 * (_122 - _171)) + _171);
-      _243 = ((_204 * (_123 - _172)) + _172);
-      break;
-    }
+    _170 = _234 * 0.1f;
+    _171 = _235 * 0.1f;
+    _172 = _236 * 0.1f;
+    _173 = WaveReadLaneFirst(_materialIndex);
+    _181 = WaveReadLaneFirst(BindlessParameters_PostProcessAction[((int)((uint)((uint)(select(((uint)_173 < (uint)170000), _173, 0))) + (uint)(0)))].BindlessParameters_PostProcessAction._radialBlurClampInnerRadius);
+    _182 = WaveReadLaneFirst(_materialIndex);
+    _190 = WaveReadLaneFirst(BindlessParameters_PostProcessAction[((int)((uint)((uint)(select(((uint)_182 < (uint)170000), _182, 0))) + (uint)(0)))].BindlessParameters_PostProcessAction._radialBlurClampHardness);
+    _192 = (TEXCOORD.x - _149) * _32;
+    _193 = TEXCOORD.y - _150;
+    // [sem: expr_sat]
+    _204 = saturate((1.0f - ((1.0f / max(1e-05f, _181)) * sqrt(dot(float2(_192, _193), float2(_192, _193))))) * (1.0f / max((1.0f - _190), 1e-05f)));
+    _241 = ((_204 * (_121 - _170)) + _170);
+    _242 = ((_204 * (_122 - _171)) + _171);
+    _243 = ((_204 * (_123 - _172)) + _172);
   } else {
     _241 = _121;
     _242 = _122;

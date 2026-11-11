@@ -58,6 +58,9 @@
 #define CUSTOM_FLAGS2__SHADOW_DISTANCE_SEAM_FIX         0b1000000u
 #define CUSTOM_FLAGS2__ATMOSPHERIC_FOLIAGE_FLICKER_FIX   0x100u
 #define CUSTOM_FLAGS2__FOLIAGE_SNOW_PATCH_FIX           0x200u
+#define CUSTOM_FLAGS2__SMOKE_FIX_BIT0                   0x400u
+#define CUSTOM_FLAGS2__SMOKE_FIX_BIT1                   0x800u
+#define CUSTOM_FLAGS2__SMOKE_FIX_FIELD                  (CUSTOM_FLAGS2__SMOKE_FIX_BIT0 | CUSTOM_FLAGS2__SMOKE_FIX_BIT1)
 #define CUSTOM_FLAGS2                              shader_injection.custom_flags_2
 
 #ifdef __cplusplus
@@ -105,6 +108,13 @@
 // Gate for the foliage snow fixes in GlobalAfterSSDMFoliagesSnow. Off keeps the native pass; On keeps every
 // grid vertex so snow is decided per pixel (vertex shader) and softens the cover mask edge (pixel shader).
 #define FOLIAGE_SNOW_PATCH_FIX                  ((CUSTOM_FLAGS2_AS_UINT & CUSTOM_FLAGS2__FOLIAGE_SNOW_PATCH_FIX) != 0u ? 1.f : 0.f)
+// Smoke Fix level, a two-bit field. Smoke is drawn at quarter size and enlarged twice: quarter to half in
+// ResolveEffectOffScreenParticles, half to full in CompositeFireVFX. Each level includes the one before it.
+// 0 = Off: the game's own passes.
+// 1 = Depth-Aware: the quarter-to-half pass blends its 3x3 texels by depth match where the game copies one.
+// 2 = Depth-Aware 2-Pass: the half-to-full pass does the same with its 2x2 texels.
+// 3 = 2-Pass + Sharp: both passes take their smooth sample with a sharper, overshoot-clamped bicubic filter.
+#define SMOKE_FIX_LEVEL                         ((CUSTOM_FLAGS2_AS_UINT & CUSTOM_FLAGS2__SMOKE_FIX_FIELD) >> 10u)
 
 #define RENODX_TONE_MAP_TYPE                   ((CUSTOM_FLAGS_AS_UINT & CUSTOM_FLAGS__TONE_MAP_TYPE) != 0u ? 1.f : 0.f)
 #define RENODX_PEAK_WHITE_NITS                 shader_injection.peak_white_nits

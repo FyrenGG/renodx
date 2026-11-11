@@ -194,6 +194,7 @@ const std::unordered_map<std::string, float> VANILLA_VALUES = {
     {"FoliageSpeedTreeWindCoherence", 0.f},
     {"AtmosphericFoliageFlickerFix", 0.f},
     {"FoliageSnowPatchFix", 0.f},
+    {"SmokeFix", 0.f},
     {"ShadowEdgeNoiseFix", 0.f},
     {"DawnDuskImprovements", 0.f},
     {"CustomWeatherEditing", 0.f},
@@ -1954,6 +1955,24 @@ renodx::utils::settings::Settings settings = {
         .is_visible = []() { return current_settings_mode == rendering_group; },
     },
     new renodx::utils::settings::Setting{
+        .key = "SmokeFix",
+        .binding = &shader_injection.custom_flags_2,
+        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
+        .default_value = 1.f,
+        .packed_values = {0u, CUSTOM_FLAGS2__SMOKE_FIX_BIT0, CUSTOM_FLAGS2__SMOKE_FIX_BIT1, CUSTOM_FLAGS2__SMOKE_FIX_FIELD},
+        .can_reset = true,
+        .label = "Smoke Fix",
+        .section = "World / Materials",
+        .tooltip = "Smoke is drawn at quarter resolution and upscaled in two passes. At edges the game copies single\n"
+                   "low-res pixels, which shows as flickering blocks around trees, roofs and characters.\n"
+                   "Depth-Aware: the first pass blends neighbouring pixels by depth instead.\n"
+                   "2-Pass: the second pass does the same.\n"
+                   "Sharp: both passes also use a Catmull-Rom filter, which is sharper than the game's bilinear one.",
+        .labels = {"Off", "Depth-Aware", "Depth-Aware 2-Pass", "2-Pass + Sharp"},
+        .tint = rendering,
+        .is_visible = []() { return current_settings_mode == rendering_group; },
+    },
+    new renodx::utils::settings::Setting{
         .value_type = renodx::utils::settings::SettingValueType::TEXT,
         .label = "Detected: Ray Reconstruction / Ray Regeneration is active.\n",
         .section = "World / Materials",
@@ -2495,6 +2514,7 @@ void OnPresetOff() {
       {"FoliageSpeedTreeWindCoherence", 0.f},
       {"AtmosphericFoliageFlickerFix", 0.f},
       {"FoliageSnowPatchFix", 0.f},
+      {"SmokeFix", 0.f},
       {"ShadowEdgeNoiseFix", 0.f},
       {"DawnDuskImprovements", 0.f},
       {"CustomWeatherEditing", 0.f},

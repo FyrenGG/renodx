@@ -306,6 +306,7 @@ inline constexpr FlagName kCustomFlags2Names[] = {
     {CUSTOM_FLAGS2__FOLIAGE_SNOW_PATCH_FIX, "FOLIAGE_SNOW_PATCH_FIX"},
     {CUSTOM_FLAGS2__SMOKE_FIX_BIT0, "SMOKE_FIX_BIT0"},
     {CUSTOM_FLAGS2__SMOKE_FIX_BIT1, "SMOKE_FIX_BIT1"},
+    {CUSTOM_FLAGS2__FINE_PARTICLE_FIX, "FINE_PARTICLE_FIX"},
 };
 
 // ---------------------------------------------------------------------------------------------

@@ -195,6 +195,7 @@ const std::unordered_map<std::string, float> VANILLA_VALUES = {
     {"AtmosphericFoliageFlickerFix", 0.f},
     {"FoliageSnowPatchFix", 0.f},
     {"SmokeFix", 0.f},
+    {"FineParticleFix", 0.f},
     {"ShadowEdgeNoiseFix", 0.f},
     {"DawnDuskImprovements", 0.f},
     {"CustomWeatherEditing", 0.f},
@@ -680,6 +681,38 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
            0x47D2AF49u,
        }) {
     AttachUIShaderDrawGate(shaders, hash);
+  }
+
+  // The Fine Particle Fix's RenderGPUParticles shaders are swapped in only while the fix is acting. Off, or
+  // without Ray Reconstruction, the replacements are declined and the game's own shaders run untouched, so
+  // nothing then depends on how closely the replacement bodies reproduce the game's.
+  //
+  // They also go in only as a pair. The vertex shader enlarges a fine sprite and counts on the pixel shader to
+  // draw the glint inside it, so with a pixel shader that lacks the fix the sprite would come out as a plain
+  // square. A draw is swapped only when it uses this vertex shader together with one of these pixel shaders;
+  // any other pairing keeps the game's own shaders on both sides. That includes the low-resolution particle
+  // passes (pixel shaders 0xEB33B845 and 0xCF0938D9), which the fix leaves alone.
+  static constexpr uint32_t FINE_PARTICLE_VERTEX_SHADER = 0x91231D5Au;
+  static constexpr std::array<uint32_t, 2> FINE_PARTICLE_PIXEL_SHADERS = {0x180A9B38u, 0x5D00BED5u};
+  const auto is_fine_particle_pair = [](reshade::api::command_list* cmd_list) {
+    auto* state = renodx::utils::shader::GetCurrentState(cmd_list);
+    if (state == nullptr) return false;
+    if (renodx::utils::shader::GetCurrentVertexShaderHash(state) != FINE_PARTICLE_VERTEX_SHADER) return false;
+    const uint32_t pixel_shader = renodx::utils::shader::GetCurrentPixelShaderHash(state);
+    for (const uint32_t known : FINE_PARTICLE_PIXEL_SHADERS) {
+      if (pixel_shader == known) return true;
+    }
+    return false;
+  };
+  for (uint32_t hash : {FINE_PARTICLE_VERTEX_SHADER, FINE_PARTICLE_PIXEL_SHADERS[0], FINE_PARTICLE_PIXEL_SHADERS[1]}) {
+    if (auto it = shaders.find(hash); it != shaders.end()) {
+      auto previous_on_replace = std::move(it->second.on_replace);
+      it->second.on_replace = [is_fine_particle_pair, previous_on_replace = std::move(previous_on_replace)](reshade::api::command_list* cmd_list) {
+        return FINE_PARTICLE_FIX == 1.f
+               && is_fine_particle_pair(cmd_list)
+               && (previous_on_replace == nullptr || previous_on_replace(cmd_list));
+      };
+    }
   }
 
   AttachReplacementMasterGate(shaders);
@@ -2006,6 +2039,23 @@ renodx::utils::settings::Settings settings = {
         .is_visible = []() { return current_settings_mode == rendering_group; },
     },
     new renodx::utils::settings::Setting{
+        .key = "FineParticleFix",
+        .binding = &shader_injection.custom_flags_2,
+        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
+        .default_value = 0.f,
+        .packed_values = {0u, CUSTOM_FLAGS2__FINE_PARTICLE_FIX},
+        .can_reset = true,
+        .label = "RR Fine Particles Fix",
+        .section = "World / Materials",
+        .tooltip = "Ray Reconstruction often blurs and smears fine particles smaller than a pixel, such as sparks.\n"
+                   "On = draws them as small steady points so they stay sharp.\n"
+                   "Disabled until Ray Reconstruction / Ray Regeneration is detected.",
+        .labels = {"Off", "On"},
+        .tint = rendering,
+        .is_enabled = []() { return RR_ENABLED; },
+        .is_visible = []() { return current_settings_mode == rendering_group; },
+    },
+    new renodx::utils::settings::Setting{
         .key = "ShadowBandFix",
         .binding = &shader_injection.custom_flags_2,
         .value_type = renodx::utils::settings::SettingValueType::INTEGER,
@@ -2515,6 +2565,7 @@ void OnPresetOff() {
       {"AtmosphericFoliageFlickerFix", 0.f},
       {"FoliageSnowPatchFix", 0.f},
       {"SmokeFix", 0.f},
+      {"FineParticleFix", 0.f},
       {"ShadowEdgeNoiseFix", 0.f},
       {"DawnDuskImprovements", 0.f},
       {"CustomWeatherEditing", 0.f},

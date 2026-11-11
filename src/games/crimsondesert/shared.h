@@ -61,6 +61,7 @@
 #define CUSTOM_FLAGS2__SMOKE_FIX_BIT0                   0x400u
 #define CUSTOM_FLAGS2__SMOKE_FIX_BIT1                   0x800u
 #define CUSTOM_FLAGS2__SMOKE_FIX_FIELD                  (CUSTOM_FLAGS2__SMOKE_FIX_BIT0 | CUSTOM_FLAGS2__SMOKE_FIX_BIT1)
+#define CUSTOM_FLAGS2__FINE_PARTICLE_FIX                0x1000u
 #define CUSTOM_FLAGS2                              shader_injection.custom_flags_2
 
 #ifdef __cplusplus
@@ -115,6 +116,11 @@
 // 2 = Depth-Aware 2-Pass: the half-to-full pass does the same with its 2x2 texels.
 // 3 = 2-Pass + Sharp: both passes take their smooth sample with a sharper, overshoot-clamped bicubic filter.
 #define SMOKE_FIX_LEVEL                         ((CUSTOM_FLAGS2_AS_UINT & CUSTOM_FLAGS2__SMOKE_FIX_FIELD) >> 10u)
+// Gate for the Fine Particle Fix in RenderGPUParticles (vfx/fine_particle_fix.hlsl). It only acts with Ray
+// Reconstruction on: the plain upscaler shows a sprite smaller than a pixel as a fine point, and Ray
+// Reconstruction smears it into a glow. Read by the add-on, not by the shaders: while it is 0 the add-on
+// declines their replacement and the game's own shaders run.
+#define FINE_PARTICLE_FIX                       ((RR_ENABLED == 1.f && (CUSTOM_FLAGS2_AS_UINT & CUSTOM_FLAGS2__FINE_PARTICLE_FIX) != 0u) ? 1.f : 0.f)
 
 #define RENODX_TONE_MAP_TYPE                   ((CUSTOM_FLAGS_AS_UINT & CUSTOM_FLAGS__TONE_MAP_TYPE) != 0u ? 1.f : 0.f)
 #define RENODX_PEAK_WHITE_NITS                 shader_injection.peak_white_nits

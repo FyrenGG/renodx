@@ -182,13 +182,18 @@ const std::unordered_map<std::string, float> VANILLA_VALUES = {
     {"FxLensFlareStrength", 100.f},
     {"BloomStrength", 100.f},
     {"FxVignette", 100.f},
+    {"DisableDistortion", 0.f},
 
-    {"SkyScattering", 0.f},
+    {"SpectralSky", 0.f},
+    {"DirectLightColorFix", 0.f},
     {"SunImprovements", 0.f},
     {"MoonAdjustments", 0.f},
     {"MoonDiskSize", 1.f},
     {"StylizedLunarPhase", 0.f},
     {"ContactShadowQuality", 0.f},
+    {"ShadowBandFix", 0.f},
+    {"MicroShadowFlickerFix", 0.f},
+    {"ShadowDistanceSeamFix", 0.f},
     {"FoliageImprovements", 0.f},
     {"MaterialImprovements", 0.f},
     {"FoliageSpeedTreeWindCoherence", 0.f},
@@ -904,6 +909,7 @@ bool IsExperimentalPresetSection(const std::string& section) {
   return section.starts_with("Experimental Raytracing")
          || section.starts_with("Aurora")
          || section.starts_with("Sky / Celestial")
+         || section.starts_with("Effects")
          || section.starts_with("Capture Tools");
 }
 
@@ -2552,12 +2558,16 @@ void OnPresetOff() {
       {"LocalLightHueCorrection", 0.f},
       {"LocalLightSaturation", 50.f},
 
-      {"SkyScattering", 0.f},
+      {"SpectralSky", 0.f},
+      {"DirectLightColorFix", 0.f},
       {"SunImprovements", 0.f},
       {"MoonAdjustments", 0.f},
       {"MoonDiskSize", 1.f},
       {"StylizedLunarPhase", 0.f},
       {"ContactShadowQuality", 0.f},
+      {"ShadowBandFix", 0.f},
+      {"MicroShadowFlickerFix", 0.f},
+      {"ShadowDistanceSeamFix", 0.f},
       {"FoliageImprovements", 0.f},
       {"SPMISQuality", 0.f},
       {"MaterialImprovements", 0.f},
@@ -2576,6 +2586,7 @@ void OnPresetOff() {
       {"AuroraChance", 40.f},
       {"NightSkyAttenuation", 0.f},
       {"MilkyWayLightIntensity", 1.f},
+      {"MilkyWayAlphaOcclusion", 0.f},
       {"PurkinjeEffect", 0.f},
       {"DisableUIShaders", 0.f},
       {"DisableDistortion", 0.f},

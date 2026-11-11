@@ -1199,7 +1199,7 @@ renodx::utils::settings::Settings settings = {
         .section = "Graphics Presets",
         .group = "button-line-1",
         //.is_enabled = []() { return shader_injection.last_is_hdr; },
-        .tooltip = "Settings built and tested at max settings with Ray Reconstruction. There may be graphical issues with other congfigurations.",
+        .tooltip = "Settings built and tested at max settings with Ray Reconstruction. There may be graphical issues with other configurations.",
         .on_change = []() {
           for (auto* setting : settings) {
             if (setting->key.empty()) continue;
@@ -1415,7 +1415,7 @@ renodx::utils::settings::Settings settings = {
         .can_reset = true,
         .label = "Environment Bias",
         .section = "Auto Exposure",
-        .tooltip = "Controls how strongly Perceptual keeps the game's raw-meter clamp pair.\nAE2 now solves exposure from its own perceptual field; the old sky-visibility placement curve no longer drives the live AE2 exposure solve.\n0 = ignore the game's clamp pair.\n100 = use the full game clamp pair on the raw meter.",
+        .tooltip = "Controls how strongly Perceptual follows the game's own exposure limits.\n0 = ignore them.\n100 = follow them fully.",
         .tint = auto_exposure,
         .max = 100.f,
         .is_enabled = []() { return IMPROVED_AUTO_EXPOSURE == 2.f; },
@@ -1977,7 +1977,6 @@ renodx::utils::settings::Settings settings = {
                    "- Smooth terminator for direct lighting\n"
                    "- Geometric specular anti aliasing\n"
                    "- Water/ice refraction surface shadowing\n"
-                   "Currently disabled: EON diffuse BRDF, spectral diffraction.\n"
                    "Disabled until Ray Reconstruction / Ray Regeneration is detected.",
         .labels = {"Off", "On"},
         .tint = wiprendering,
@@ -2167,10 +2166,13 @@ renodx::utils::settings::Settings settings = {
         .can_reset = true,
         .label = "Ray Reconstruction Improvements",
         .section = "Experimental Raytracing",
-        .tooltip = "Improves RT diffuse lighting with stochastic pairwise MIS resampling (Hedstrom et al., Eurographics 2026). Each option includes the previous ones.\n"
+        // Stochastic pairwise MIS resampling (Hedstrom et al., Eurographics 2026): Balanced adds pairwise MIS
+        // resampling, compatibility-guided neighbour selection and a variance-gated de-clamp; Boosted adds a
+        // confidence-gated lift.
+        .tooltip = "Brighter, fuller indirect light from ray tracing. Each option includes the previous one.\n"
                    "Off - vanilla RT lighting\n"
-                   "SPMIS Balanced - restores bright indirect light the engine normally clips; fuller sun/sky bounce outdoors - (pairwise MIS resampling + compatibility-guided neighbor selection + variance-gated de-clamp)\n"
-                   "SPMIS Boosted - pushes stable indirect light past neutral for a bolder look; slightly noisier than Off in places - (+ confidence-gated lift)",
+                   "SPMIS Balanced - restores bright bounce light the game clips; fuller sun and sky bounce outdoors\n"
+                   "SPMIS Boosted - bolder indirect light; slightly noisier than Off in places",
         .labels = {"Off", "SPMIS Balanced", "SPMIS Boosted"},
         .tint = wiprendering,
         .is_enabled = []() { return RR_ENABLED; },
@@ -2178,7 +2180,7 @@ renodx::utils::settings::Settings settings = {
     },
     new renodx::utils::settings::Setting{
         .value_type = renodx::utils::settings::SettingValueType::TEXT,
-        .label = "Aurora uses in-game time, nightly variation, and expanded color presets. Region gating is not implemented yet.\n",
+        .label = "Aurora uses in-game time, nightly variation, and expanded color presets.\n",
         .section = "Aurora",
         .is_visible = []() { return current_settings_mode == experimental_group; },
     },
@@ -2266,8 +2268,8 @@ renodx::utils::settings::Settings settings = {
         .can_reset = true,
         .label = "Milky Way Alpha Occlusion",
         .section = "Sky / Celestial",
-        .tooltip = "Experimental support for CrimsonWeather Milky Way replacement textures with authored alpha coverage.\n"
-                   "Off = current addon behavior; Milky Way texture alpha is ignored.\n"
+        .tooltip = "Experimental: for replacement Milky Way textures that carry their own alpha.\n"
+                   "Off = the texture's alpha is ignored.\n"
                    "On = alpha controls procedural star and sparkle visibility in the visible sky. Alpha 0 leaves stars visible; alpha 1 fully occludes them behind custom texture content.\n"
                    "Do not use with the game's vanilla Milky Way texture or replacement textures without authored alpha coverage; no-alpha/full-alpha textures can make stars and sparkle highlights disappear.",
         .labels = {"Off", "On"},

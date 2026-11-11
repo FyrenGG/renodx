@@ -1376,7 +1376,8 @@ inline void CopySetupFile(SetupCopy& copy, const wchar_t* source) {
   WriteKindF(LineKind::kNormal, "copied %s (%llu bytes)", full_utf8, static_cast<unsigned long long>(size));
 }
 
-// Copy the add-on and adjacent settings files that share its base name.
+// An add-on, then the files next to it that share its name and have a settings extension
+// (Example.ini next to Example.addon64).
 inline void CopySetupAddon(SetupCopy& copy, const wchar_t* addon_path) {
   wchar_t stem[kPathSize];
   const DWORD n = GetFullPathNameW(addon_path, static_cast<DWORD>(kPathSize), stem, nullptr);

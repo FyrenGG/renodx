@@ -26,6 +26,7 @@
 #include "../../utils/swapchain.hpp"
 #include "./aurora_session.hpp"
 #include "./debug_log.hpp"
+#include "./player_location.hpp"
 #include "./rr_detector_hashes.h"
 #include "./shader_activity.hpp"
 #include "./sky_sun_observer.hpp"
@@ -774,6 +775,9 @@ std::string BuildSupportReport(const renodx::utils::settings::Settings& all_sett
   std::string report = "Crimson Desert RenoDX build " + build_date + " " + build_time + " (" + kBuildFlavor + ")\n";
   report += debug_log::HeaderText();
   if (report.back() != '\n') report += '\n';
+  // Where the player stands, so the spot a report is about can be gone back to. Left out when
+  // the game keeps nothing that fits (the main menu, another version of the game).
+  if (const std::string location = player_location::Line(); !location.empty()) report += "Location: " + location + "\n";
   report += "Changed settings:";
   for (const auto* setting : all_settings) {
     if (setting->key.empty()) continue;

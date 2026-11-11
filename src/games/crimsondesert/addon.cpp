@@ -65,34 +65,59 @@ static std::atomic<int> vrs_resolve_state{0};
 static std::atomic<PFN_RSSetShadingRate> native_rs_set_shading_rate{nullptr};
 static std::mutex vrs_resolve_mutex;
 
+// Every draw needs the command list's ID3D12GraphicsCommandList5 and whether it is a direct or bundle
+// list. Both are fixed for the list's life, so each recording thread keeps the answer for the last list
+// it saw and drops it whenever any command list is destroyed, since a new list can take an old address.
+static std::atomic<uint32_t> vrs_list_generation{0u};
+struct VRSListCache {
+  reshade::api::command_list* cmd_list = nullptr;
+  uint32_t generation = 0u;
+  // Borrowed: the game's own reference keeps it alive while cmd_list exists. Null = no override here.
+  ID3D12GraphicsCommandList5* list5 = nullptr;
+};
+static thread_local VRSListCache vrs_list_cache;
+
+static void OnVRSDestroyCommandList(reshade::api::command_list*) {
+  vrs_list_generation.fetch_add(1u, std::memory_order_release);
+}
+
+static ID3D12GraphicsCommandList5* LookUpVRSList(reshade::api::command_list* cmd_list) {
+  if (cmd_list->get_device()->get_api() != reshade::api::device_api::d3d12) return nullptr;
+  auto* native_cmd_list = reinterpret_cast<IUnknown*>(cmd_list->get_native());
+  if (native_cmd_list == nullptr) return nullptr;
+
+  ID3D12GraphicsCommandList5* cmd_list5 = nullptr;
+  const HRESULT hr = native_cmd_list->QueryInterface(__uuidof(ID3D12GraphicsCommandList5), reinterpret_cast<void**>(&cmd_list5));
+  if (FAILED(hr) || cmd_list5 == nullptr) return nullptr;
+
+  // The shading rate is graphics state: direct command lists and their bundles may set it. The
+  // indirect hook also fires for ExecuteIndirect on the game's compute queues (about a thousand times
+  // a second), where the call is invalid and only works while the driver ignores it.
+  const D3D12_COMMAND_LIST_TYPE list_type = cmd_list5->GetType();
+  cmd_list5->Release();
+  if (list_type != D3D12_COMMAND_LIST_TYPE_DIRECT && list_type != D3D12_COMMAND_LIST_TYPE_BUNDLE) return nullptr;
+  return cmd_list5;
+}
+
 // Pre draw hook: inject RSSetShadingRate(1X1, {OVERRIDE, OVERRIDE}) to disable per primitive VRS
 static void OnVRSPreDraw(reshade::api::command_list* cmd_list) {
   // Not a shader replacement, so the master gate has to be checked here. Ceasing to issue the
   // override is enough to restore native VRS: a reset command list defaults to 1X1 with
   // {PASSTHROUGH, PASSTHROUGH}, which forwards the game's per-primitive and per-tile rates.
   if (renodx_active == 0.f) return;
-  if (cmd_list->get_device()->get_api() != reshade::api::device_api::d3d12) return;
   if (disable_vrs == 0.f) return;
 
   // Fast path: already determined VRS is unsupported on this GPU
   int state = vrs_resolve_state.load(std::memory_order_relaxed);
   if (state == -1) return;
 
-  auto* native_cmd_list = reinterpret_cast<IUnknown*>(cmd_list->get_native());
-  if (native_cmd_list == nullptr) return;
-
-  ID3D12GraphicsCommandList5* cmd_list5 = nullptr;
-  HRESULT hr = native_cmd_list->QueryInterface(__uuidof(ID3D12GraphicsCommandList5), reinterpret_cast<void**>(&cmd_list5));
-  if (FAILED(hr) || cmd_list5 == nullptr) return;
-
-  // The shading rate is graphics state: direct command lists and their bundles may set it. The
-  // indirect hook also fires for ExecuteIndirect on the game's compute queues (about a thousand times
-  // a second), where the call is invalid and only works while the driver ignores it.
-  const D3D12_COMMAND_LIST_TYPE list_type = cmd_list5->GetType();
-  if (list_type != D3D12_COMMAND_LIST_TYPE_DIRECT && list_type != D3D12_COMMAND_LIST_TYPE_BUNDLE) {
-    cmd_list5->Release();
-    return;
+  const uint32_t generation = vrs_list_generation.load(std::memory_order_acquire);
+  VRSListCache& cache = vrs_list_cache;
+  if (cache.cmd_list != cmd_list || cache.generation != generation) {
+    cache = {cmd_list, generation, LookUpVRSList(cmd_list)};
   }
+  ID3D12GraphicsCommandList5* cmd_list5 = cache.list5;
+  if (cmd_list5 == nullptr) return;
 
   // Resolve the vtable function pointer once (double-checked lock)
   auto resolved = native_rs_set_shading_rate.load(std::memory_order_relaxed);
@@ -103,7 +128,7 @@ static void OnVRSPreDraw(reshade::api::command_list* cmd_list) {
       // Check VRS Tier 2 support before resolving — AMD exposes the interface
       // but calling RSSetShadingRate without Tier 2 causes DXGI_ERROR_DEVICE_HUNG
       ID3D12Device* device = nullptr;
-      hr = cmd_list5->GetDevice(__uuidof(ID3D12Device), reinterpret_cast<void**>(&device));
+      HRESULT hr = cmd_list5->GetDevice(__uuidof(ID3D12Device), reinterpret_cast<void**>(&device));
       if (SUCCEEDED(hr) && device != nullptr) {
         D3D12_FEATURE_DATA_D3D12_OPTIONS6 options6 = {};
         hr = device->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS6, &options6, sizeof(options6));
@@ -128,17 +153,13 @@ static void OnVRSPreDraw(reshade::api::command_list* cmd_list) {
     }
   }
 
-  if (resolved == nullptr) {
-    cmd_list5->Release();
-    return;
-  }
+  if (resolved == nullptr) return;
 
   D3D12_SHADING_RATE_COMBINER combiners[2] = {
       D3D12_SHADING_RATE_COMBINER_OVERRIDE,  // overrides per-primitive (VS SV_ShadingRate)
       D3D12_SHADING_RATE_COMBINER_OVERRIDE   // overrides per-tile (shading rate image)
   };
   resolved(cmd_list5, D3D12_SHADING_RATE_1X1, combiners);
-  cmd_list5->Release();
 }
 
 static bool OnVRSDraw(reshade::api::command_list* cmd_list, uint32_t, uint32_t, uint32_t, uint32_t) {
@@ -255,7 +276,6 @@ const std::unordered_map<std::string, float> HDR_LOOK_VALUES = {
 bool rr_draw = false;
 // Presents since the last Ray Reconstruction detector dispatch (see OnPresent).
 int presents_since_rr_draw = 1000;
-bool is_nvidia = true;
 
 // Shadow-dispatch proxy for dawn/dusk weather transitions. Aurora keeps its
 // own session because missing dispatches do not establish that daytime occurred.
@@ -268,12 +288,10 @@ uint32_t dawn_dusk_day_counter = 0;
 std::chrono::steady_clock::time_point dawn_dusk_blend_start{};
 float dawn_dusk_blend_duration = 60.f;  // seconds to crossfade between presets
 bool postprocess_material_draw = false;
-bool final_sdr_draw = false;
 bool scene_output_draw = false;
 // Presents-since-last-sighting counters for basic postprocess final detection (see
 // OnPresent). Initialized high so the flag starts disengaged until each path is seen.
 int presents_since_material_draw = 1000;
-int presents_since_final_sdr_draw = 1000;
 // Presents since a scene-render detector (exposure/histogram/bloom) was seen (see
 // custom_shaders). Arms the Disable UI/HUD skip: boot logos, the title screen, and
 // front-end menus are UI-only frames, so a saved-on setting stays inert there instead
@@ -327,7 +345,11 @@ constexpr int kUIDisableSceneLookback = 30;
 
 void AttachUIShaderDrawGate(renodx::mods::shader::CustomShaders& shaders, uint32_t hash) {
   auto [it, inserted] = shaders.try_emplace(hash);
-  if (inserted) it->second.crc32 = hash;
+  if (inserted) {
+    it->second.crc32 = hash;
+    // A gate with no replacement code: nothing on this stage reads the injection buffer.
+    it->second.on_inject = [](reshade::api::command_list*) { return false; };
+  }
 
   auto previous_on_draw = std::move(it->second.on_draw);
   it->second.on_draw = [previous_on_draw = std::move(previous_on_draw)](reshade::api::command_list* cmd_list) {
@@ -578,88 +600,6 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
        }) {
     if (auto it = shaders.find(hash); it != shaders.end()) {
       MarkShaderDraw(it->second, &postprocess_material_draw);
-    }
-  }
-  // SDR standalone final-pass draw gates. These replacements already run the
-  // standalone SDR finalization path, so their presence suppresses the material
-  // fallback gate above. HDR finals (ST.2084 tail constant 78.84375) call
-  // FinalizeHDR directly and are not listed here.
-  // The list is the full SDR half of the standalone final family enumerated from
-  // the 1.13.00 shader package (68 permutations): the plain and fsr finals in
-  // every build the package ships, plus the fused permutations that inline the vanilla
-  // tonemap in the final pass (replaced as postprocessing_final_fused_*).
-  for (uint32_t hash : {
-           0xB7EE3F7Cu,
-           0x99B33092u,
-           0xDB997BC5u,
-           0x2A189C6Eu,
-           0x8062FDB0u,
-           0x8C9DC21Bu,
-           0xEA1BA142u,
-           0x61DE1D22u,
-           0xEB721706u,
-           0x50AFD363u,
-           0x32D676D0u,
-           0xD1782960u,
-           0x8A8E6B9Cu,
-           0xFE618992u,
-           0xB9418689u,
-           0xD6927631u,
-           0xCED7213Bu,
-           0xD2E1024Bu,
-           0xCCF8D530u,
-           0xF4696F6Fu,
-           0x8E108692u,
-           0x0D1C9658u,
-           0x6BD477ADu,
-           0xD1D92DEAu,
-           0x5B2EA51Bu,
-           0x9AB7AB75u,
-           0x8DD535B2u,
-           0xFE9B6DA0u,
-           0xD3F013C3u,
-           0xAD00C77Au,
-           0x315FD77Eu,
-           0x49E4EE87u,
-           0x565CE2A7u,
-           0x0A018277u,
-           0xB690521Du,
-           0x8AB705A8u,
-           0xB79AD2D7u,
-           0x1F3C5534u,
-           0x692AC540u,
-           0xDC55822Eu,
-           0x11C5EB25u,
-           0xD62C884Eu,
-           0xCDDA54C0u,
-           0x1CB966D8u,
-           0xC50FB3FAu,
-           0x9A828AA4u,
-           0xF8AC3B2Au,
-           0x5127DC60u,
-           0x48DAB6FBu,
-           0x14494E59u,
-           0xDC0AFA86u,
-           0xCA446EBCu,
-           0x9A57BC9Au,
-           0xCE7E61B9u,
-           0xA65CE043u,
-           0xEBC8FA03u,
-           0xA28D9085u,
-           0xFFD556AEu,
-           0xF82949D8u,
-           0xA410689Au,
-           0x17F6AF63u,
-           0xBBD37380u,
-           0x6812A8C3u,
-           0xF65193EEu,
-           0x368EDB1Fu,
-           0x5AFEAD89u,
-           0xC943A634u,
-           0x41948F1Au,
-       }) {
-    if (auto it = shaders.find(hash); it != shaders.end()) {
-      MarkShaderDraw(it->second, &final_sdr_draw);
     }
   }
   // Scene-render detectors for the Disable UI/HUD gate. AdaptExposure, the exposure
@@ -2267,6 +2207,7 @@ renodx::utils::settings::Settings settings = {
         .tooltip = "Adds an aurora borealis effect to the night sky.\n"
                    "Off = no aurora. On = aurora enabled.\n"
                    "Turning it off and on rolls a new color, shape, and appearance chance.\n"
+                   "If no profile had it on when the game started, a new look each night starts after a restart.\n"
                    "Disabled until Ray Reconstruction / Ray Regeneration is detected.",
         .labels = {"Off", "On"},
         .tint = wiprendering,
@@ -2639,13 +2580,9 @@ void OnPresent(reshade::api::command_queue* /*queue*/,
   // detector cannot keep up with transitions while gliding or loading, when the game
   // swaps between composite-final and standalone-final arrangements. Those delayed
   // detections leave a few wrong-state frames, visible as gamma/vignette flashes.
-  // The standalone-final draw counter exists for diagnostics only.
   constexpr int kBasicPostprocessLookback = 4;
   if (presents_since_material_draw < 1000) {
     presents_since_material_draw++;
-  }
-  if (presents_since_final_sdr_draw < 1000) {
-    presents_since_final_sdr_draw++;
   }
   if (presents_since_scene_output_draw < 1000) {
     presents_since_scene_output_draw++;
@@ -2653,14 +2590,10 @@ void OnPresent(reshade::api::command_queue* /*queue*/,
   if (postprocess_material_draw) {
     presents_since_material_draw = 0;
   }
-  if (final_sdr_draw) {
-    presents_since_final_sdr_draw = 0;
-  }
   if (scene_output_draw) {
     presents_since_scene_output_draw = 0;
   }
   postprocess_material_draw = false;
-  final_sdr_draw = false;
   scene_output_draw = false;
 
   uint32_t custom_flags = CUSTOM_FLAGS_AS_UINT;
@@ -2765,10 +2698,6 @@ void OnInitSwapchain(reshade::api::swapchain* swapchain, bool resize) {
 }
 
 void OnInitDevice(reshade::api::device* device) {
-  int vendor_id;
-  auto retrieved = device->get_property(reshade::api::device_properties::vendor_id, &vendor_id);
-  is_nvidia = (retrieved && vendor_id == 0x10de);
-
   // Stored even while Debug Logging is off, so a later Start can write it.
   debug_log::LogDevice(device);
 }
@@ -2817,6 +2746,7 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
 
       // Register VRS override hooks BEFORE mods::shader registers its draw hooks,
       // so our pre draw injection fires first
+      reshade::register_event<reshade::addon_event::destroy_command_list>(OnVRSDestroyCommandList);
       reshade::register_event<reshade::addon_event::draw>(OnVRSDraw);
       reshade::register_event<reshade::addon_event::draw_indexed>(OnVRSDrawIndexed);
       reshade::register_event<reshade::addon_event::draw_or_dispatch_indirect>(OnVRSDrawOrDispatchIndirect);
@@ -2845,6 +2775,7 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
       reshade::unregister_event<reshade::addon_event::init_swapchain>(OnInitSwapchain);
       reshade::unregister_event<reshade::addon_event::present>(OnPresent);
       reshade::unregister_event<reshade::addon_event::bind_pipeline>(shader_activity::OnBindPipeline);
+      reshade::unregister_event<reshade::addon_event::destroy_command_list>(OnVRSDestroyCommandList);
       reshade::unregister_event<reshade::addon_event::draw>(OnVRSDraw);
       reshade::unregister_event<reshade::addon_event::draw_indexed>(OnVRSDrawIndexed);
       reshade::unregister_event<reshade::addon_event::draw_or_dispatch_indirect>(OnVRSDrawOrDispatchIndirect);
@@ -2853,7 +2784,26 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
 
   renodx::utils::settings::Use(fdw_reason, &settings, &OnPresetOff);
   renodx::mods::shader::Use(fdw_reason, custom_shaders, &shader_injection);
-  renodx::games::crimsondesert::sky_sun::Use(fdw_reason);
+  // The sun observer listens to every descriptor write, descriptor copy and root descriptor bind the
+  // game makes, and only the aurora reads it. It is attached only when the aurora is on in the loaded
+  // settings or saved on in any profile, so switching profiles keeps the sunset re-roll; ReShade's
+  // event lists cannot change once the game renders. Turned on for the first time later in a
+  // session, the aurora still runs, without the sunset re-roll until the next start.
+  const auto aurora_wanted = []() {
+    if ((CUSTOM_FLAGS_AS_UINT & CUSTOM_FLAGS__AURORA_BOREALIS) != 0u) return true;
+    const int profiles = static_cast<int>(renodx::utils::settings::preset_strings.size());
+    for (int index = 1; index < profiles; ++index) {
+      int saved = 0;
+      if (reshade::get_config_value(nullptr, renodx::utils::settings::GetPresetName(index).c_str(), "AuroraBorealis", saved)
+          && saved != 0) {
+        return true;
+      }
+    }
+    return false;
+  };
+  if (fdw_reason != DLL_PROCESS_ATTACH || aurora_wanted()) {
+    renodx::games::crimsondesert::sky_sun::Use(fdw_reason);
+  }
   renodx::utils::random::Use(fdw_reason);
 
   if (fdw_reason == DLL_PROCESS_DETACH) {

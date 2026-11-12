@@ -24,6 +24,7 @@ static const float FC_CHROMA_KNEE        = 0.08f;   // OkLab chroma below which 
 static const float FC_CHROMA_FULL        = 0.16f;   // OkLab chroma at which extra desat is maximum
 static const float FC_L_KNEE             = 0.45f;   // OkLab L below which no lightness reduction
 static const float FC_L_FULL             = 0.75f;   // OkLab L at which lightness reduction is maximum
+static const float FC_PULL_SLOPE_FLOOR   = 0.5f;    // least slope of the chroma and lightness pull-downs
 
 // ============================================================================
 // Transmission constants
@@ -94,6 +95,21 @@ float FoliageAtmosphericFactor(float3 atmosTransmittance) {
 }
 
 // ============================================================================
+// Pull-down shoulder
+// ----------------------------------------------------------------------------
+// Returns how much to take off a value that is x above its knee. Near the knee
+// it grows like x^2 / (2h) times (1 - floorSlope), the same start as the
+// smoothstep pull-downs it replaces; further up its own slope stays below
+// 1 - floorSlope, so the result keeps rising with its input and never reaches
+// zero. h is where the easing happens.
+// ============================================================================
+
+float FoliagePullDown(float x, float h, float floorSlope) {
+  float shoulder = floorSlope * x + (1.f - floorSlope) * h * (1.f - exp(-x / h));
+  return x - shoulder;
+}
+
+// ============================================================================
 // Dynamic foliage colour correction (OkLab)
 // ----------------------------------------------------------------------------
 // Self gates based on pixel color, sun elevation, shadow state, and
@@ -124,14 +140,24 @@ float3 FoliageColorCorrect(float3 baseColor, float3 sunDir,
   float desat       = lerp(shadowDesat, sunDesat, shadowVis);
 
   // --- Chroma proportional extra desaturation ---
-  // Neon grass in direct sunlight gets an additional chroma reduction
-  float chroma = sqrt(oklab.y * oklab.y + oklab.z * oklab.z);
-  float chromaExcess = smoothstep(FC_CHROMA_KNEE, FC_CHROMA_FULL, chroma);
-  float extraDesat   = chromaExcess * FOLIAGE_CHROMA_EXTRA_DESAT * strength * shadowVis;
-  desat = saturate(desat + extraDesat);
+  // Neon grass in direct sunlight gets an additional chroma reduction above
+  // FC_CHROMA_KNEE. Taking chroma * gain * smoothstep off grew faster than the
+  // chroma itself, so stronger greens (cabbage hearts, young leaves) came out
+  // fully grey. The pull-down keeps the same start and stays monotonic, and
+  // never takes more than that old form's maximum.
+  float chroma    = sqrt(oklab.y * oklab.y + oklab.z * oklab.z);
+  float extraGain = FOLIAGE_CHROMA_EXTRA_DESAT * strength * shadowVis;
+  float chromaOut = chroma * (1.f - desat);
+  float chromaX   = chroma - FC_CHROMA_KNEE;
+  if (chromaX > 0.f && extraGain > 0.f) {
+    float width = FC_CHROMA_FULL - FC_CHROMA_KNEE;
+    float h = (1.f - desat) * (1.f - FC_PULL_SLOPE_FLOOR) * width * width / (6.f * FC_CHROMA_KNEE * extraGain);
+    chromaOut -= min((1.f - desat) * FoliagePullDown(chromaX, h, FC_PULL_SLOPE_FLOOR), chroma * extraGain);
+  }
+  float chromaScale = chromaOut / max(chroma, 1e-6f);
 
-  oklab.y *= (1.f - desat);
-  oklab.z *= (1.f - desat);
+  oklab.y *= chromaScale;
+  oklab.z *= chromaScale;
 
   float hueRot = lerp(0.f, FOLIAGE_HUE_SHIFT * sunFactor, shadowVis) * strength;
   float cr = cos(hueRot);
@@ -144,12 +170,17 @@ float3 FoliageColorCorrect(float3 baseColor, float3 sunDir,
   oklab.z += lerp(FC_SHADOW_COOL_SHIFT * strength, 0.f, shadowVis);
 
   // --- Lightness reduction (luminance proportional, shadow-aware) ---
-  // Bright sunlit foliage gets pulled down more than dark foliage
-  float lExcess = smoothstep(FC_L_KNEE, FC_L_FULL, oklab.x);
-  float lRedSun    = lExcess * FOLIAGE_L_REDUCTION * strength;
-  float lRedShadow = lExcess * FOLIAGE_L_REDUCTION * strength * FC_SHADOW_DESAT_SCALE;
-  float lReduction = lerp(lRedShadow, lRedSun, shadowVis);
-  oklab.x -= lReduction;
+  // Bright sunlit foliage gets pulled down more than dark foliage, by at most
+  // lAmount. The smoothstep form took up to lAmount off within 0.3 of the knee,
+  // so past about L 0.5 a brighter input came out darker, down to black on
+  // bright greens. Same pull-down as the chroma above.
+  float lAmount = lerp(FC_SHADOW_DESAT_SCALE, 1.f, shadowVis) * FOLIAGE_L_REDUCTION * strength;
+  float lightX  = oklab.x - FC_L_KNEE;
+  if (lightX > 0.f && lAmount > 0.f) {
+    float width = FC_L_FULL - FC_L_KNEE;
+    float h = (1.f - FC_PULL_SLOPE_FLOOR) * width * width / (6.f * lAmount);
+    oklab.x -= min(FoliagePullDown(lightX, h, FC_PULL_SLOPE_FLOOR), lAmount);
+  }
 
   float3 corrected = renodx::color::bt709::from::OkLab(oklab);
   return max(0.f, corrected);

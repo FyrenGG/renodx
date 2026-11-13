@@ -1,3 +1,8 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 2.04.08]
+// Description: Imports the Fine Particle Fix helpers; this declaration changes no native output by itself.
+#include "fine_particle_fix.hlsl"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 struct EffectUberStandardStruct {
   uint _materialFlags;
   uint _materialFlags2;
@@ -398,6 +403,10 @@ OutputSignature main(
   uint SV_InstanceID : SV_InstanceID,
   uint SV_VertexID : SV_VertexID
 ) {
+  // RenoDX: >>> [Patch: FineParticleFix] [Version: 2.04.08]
+  // Description: Hand-over for a sprite the fix draws as a glint; left unset, the sprite is drawn as the game draws it.
+  FineParticleGlint _renodxGlint = (FineParticleGlint)0;
+  // RenoDX: <<< [Patch: FineParticleFix]
   float4 SV_Position;
   float4 TEXCOORD_1;
   float4 TEXCOORD_2;
@@ -2761,8 +2770,16 @@ OutputSignature main(
               _2090 = __3__37__0__0__gpuEmitterConstantsBuffer[_30]._pivotOffset.z;
               _2095 = __3__37__0__0__gpuEmitterRenderConstantsBuffer[_30]._fixedParticleScaleRatio;
               _2099 = (float(_2095) * (_707 + -1.0f)) + 1.0f;
-              _2101 = ((_2088 + _490) * _399) * _2099;
-              _2103 = ((_2089 + _491) * _403) * _2099;
+              // RenoDX: >>> [Patch: FineParticleFix] [Version: 2.04.08]
+              // Description: Works out the sprite's on-screen width and height in render pixels from its size, its distance and the render height, and scales its two corner terms by what the fix returns (1 when the sprite is left alone). The pivot is not scaled, so a glint stays centred where the game centres the sprite. The boost is the value the game hands the pixel shader in TEXCOORD14.x. An emitter that feeds the volumetric fog (rendering flag 65536) is passed as not self-lit, which leaves it alone: its pixel shader adds to the fog for every pixel drawn.
+              float _renodxDepth = dot(float3(_viewProjRelativeNoJitter[3].x, _viewProjRelativeNoJitter[3].y, _viewProjRelativeNoJitter[3].z), float3(_378, _379, _380)) + _viewProjRelativeNoJitter[3].w;
+              float _renodxPixelsPerUnit = length(float3(_viewProjRelativeNoJitter[1].x, _viewProjRelativeNoJitter[1].y, _viewProjRelativeNoJitter[1].z)) * _bufferSizeAndInvSize.y * 0.5f / max(_renodxDepth, 1e-4f);
+              float2 _renodxSize = float2(abs(_399) * length(float3(_687, _688, _689)), abs(_403) * length(float3(_690, _691, _692))) * abs(_2099) * _renodxPixelsPerUnit;
+              float _renodxBoost = ((_185 & 65536) != 0) ? 0.0f : max(select((__3__37__0__0__gpuEmitterConstantsBuffer[_30]._emissiveLightPreset < 0.0f), 1.0f, 0.0f), __3__37__0__0__gpuEmitterConstantsBuffer[_30]._emissiveAdaptationRatio);
+              float2 _renodxScale = FineParticleEnlarge(_renodxSize, _renodxBoost, float2(_490, _491), __3__37__0__0__particleBuffer[_256]._particleID, __3__37__0__0__particleBuffer[_256]._elapsedTime, _renodxGlint);
+              _2101 = ((_2088 + (_490 * _renodxScale.x)) * _399) * _2099;
+              _2103 = ((_2089 + (_491 * _renodxScale.y)) * _403) * _2099;
+              // RenoDX: <<< [Patch: FineParticleFix]
               _2105 = (((((((float)((uint16_t)(_46))) * 1.5259022e-05f) * (_63 - _59)) + _59) + _2090) * float(_385)) * _2099;
               _2115 = mad(_693, _2105, mad(_690, _2103, (_2101 * _687))) + _378;
               _2116 = mad(_694, _2105, mad(_691, _2103, (_2101 * _688))) + _379;
@@ -3753,6 +3770,15 @@ OutputSignature main(
   TEXCOORD_25.z = _3301;
   TEXCOORD_25.w = _3302;
   SV_ShadingRate = (uint)(_3303);
+  // RenoDX: >>> [Patch: FineParticleFix] [Version: 2.04.08]
+  // Description: Hands a glint to the pixel shader in outputs it does not otherwise read (see fine_particle_fix.hlsl).
+  if (_renodxGlint.width > 0.0f) {
+    TEXCOORD_25.x = _renodxGlint.position.x;
+    TEXCOORD_25.y = _renodxGlint.position.y;
+    TEXCOORD_25.z = -_renodxGlint.width;
+    TEXCOORD_14.y = _renodxGlint.glow;
+  }
+  // RenoDX: <<< [Patch: FineParticleFix]
   OutputSignature output_signature = { SV_Position, TEXCOORD_1, TEXCOORD_2, TEXCOORD_3, TEXCOORD_4, TEXCOORD_5, TEXCOORD_6, TEXCOORD_9, TEXCOORD_10, TEXCOORD_11, TEXCOORD_12, TEXCOORD_13, TEXCOORD_14, TEXCOORD_15, TEXCOORD_23, TEXCOORD_25, SV_ShadingRate };
   return output_signature;
 }

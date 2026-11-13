@@ -1,3 +1,8 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 2.03.00]
+// Description: Uses the existing injected feature flags to toggle atmospheric foliage validation.
+#include "../shared.h"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 Texture2D<float4> __3__36__0__0__g_texSkyInscatter : register(t32, space36);
 
 Texture2D<float4> __3__36__0__0__g_texSkyExtinction : register(t41, space36);
@@ -508,6 +513,60 @@ OutputSignature main(
     _278 = (_274 * _161) + TEXCOORD.y;
     _280 = __3__36__0__0__g_texSkyInscatter.SampleLevel(__0__4__0__0__g_staticPointClamp, float2(_277, _278), 0.0f);  // [sem: _3__36__0__0__g_texSkyInscatter_sampleLod]
     _285 = __3__36__0__0__g_texSkyExtinction.SampleLevel(__0__4__0__0__g_staticPointClamp, float2(_277, _278), 0.0f);  // [sem: _3__36__0__0__g_texSkyExtinction_sampleLod]
+    // RenoDX: >>> [Patch: AtmospherePairedDepthValidation] [Version: 2.03.00]
+    // Description: Keeps the native atmospheric selection when its stored depth supports
+    // the foreground pixel. Unsupported selections search the existing parity-directed
+    // footprint for a paired-depth match. If none exists, retain the native selection
+    // rather than treating missing support as an atmosphere-free foreground pixel.
+    // Native sky selection, froxel composition and refraction tint remain unchanged.
+    if (ATMOSPHERIC_FOLIAGE_FLICKER_FIX != 0.0f && _75 >= 1e-07f && _75 != 1.0f) {
+      bool renodx_selected_valid = false;
+      if (isfinite(_280.a) && _280.a >= 1e-07f) {
+        const float renodx_selected_depth = _nearFarProj.x / max(1e-07f, _280.a);
+        const float renodx_minimum_depth = min(_154, renodx_selected_depth);
+        const float renodx_maximum_depth = max(_154, renodx_selected_depth);
+        const float renodx_tolerance = 0.1f + max(0.0f, renodx_minimum_depth - 20000.0f) * 0.0001f;
+        renodx_selected_valid =
+            (renodx_maximum_depth - renodx_minimum_depth) / renodx_maximum_depth <= renodx_tolerance;
+      }
+      if (!renodx_selected_valid) {
+        const int2 renodx_direction = (int2(SV_Position.xy) % 2) * 2 - 1;
+        const float2 renodx_texel_step = 2.0f / _bufferSizeAndInvSize.xy;
+        float3 renodx_radiance = 0.0f;
+        float3 renodx_transmittance = 1.0f;
+        float renodx_best_depth_error = 3.4028235e+38f;
+        bool renodx_valid = false;
+        [unroll] for (int renodx_y = 0; renodx_y < 2; ++renodx_y) {
+          [unroll] for (int renodx_x = 0; renodx_x < 2; ++renodx_x) {
+            const float2 renodx_uv = TEXCOORD.xy
+                + float2(renodx_x * renodx_direction.x, renodx_y * renodx_direction.y) * renodx_texel_step;
+            const float4 renodx_pair = __3__36__0__0__g_texSkyInscatter.SampleLevel(
+                __0__4__0__0__g_staticPointClamp, renodx_uv, 0.0f);
+            if (isfinite(renodx_pair.a) && renodx_pair.a >= 1e-07f) {
+              const float renodx_sample_depth = _nearFarProj.x / max(1e-07f, renodx_pair.a);
+              const float renodx_minimum_depth = min(_154, renodx_sample_depth);
+              const float renodx_maximum_depth = max(_154, renodx_sample_depth);
+              const float renodx_relative_error = (renodx_maximum_depth - renodx_minimum_depth) / renodx_maximum_depth;
+              const float renodx_tolerance = 0.1f + max(0.0f, renodx_minimum_depth - 20000.0f) * 0.0001f;
+              const float renodx_depth_error = abs(renodx_sample_depth - _154);
+              if (renodx_relative_error <= renodx_tolerance
+                  && (!renodx_valid || renodx_depth_error < renodx_best_depth_error)) {
+                renodx_valid = true;
+                renodx_best_depth_error = renodx_depth_error;
+                renodx_radiance = renodx_pair.rgb;
+                renodx_transmittance = __3__36__0__0__g_texSkyExtinction.SampleLevel(
+                    __0__4__0__0__g_staticPointClamp, renodx_uv, 0.0f).rgb;
+              }
+            }
+          }
+        }
+        if (renodx_valid) {
+          _280 = float4(renodx_radiance, 0.0f);
+          _285 = float4(renodx_transmittance, 0.0f);
+        }
+      }
+    }
+    // RenoDX: <<< [Patch: AtmospherePairedDepthValidation]
     _311 = (-0.0f - min(0.0f, (-0.0f - _280.x)));  // [sem: _3__36__0__0__g_texSkyInscatter_sampleLod_derived]
     _312 = (-0.0f - min(0.0f, (-0.0f - _280.y)));  // [sem: _3__36__0__0__g_texSkyInscatter_sampleLod_derived]
     _313 = (-0.0f - min(0.0f, (-0.0f - _280.z)));  // [sem: _3__36__0__0__g_texSkyInscatter_sampleLod_derived]

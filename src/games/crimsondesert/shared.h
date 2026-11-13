@@ -106,8 +106,10 @@
 #define SHADOW_DISTANCE_SEAM_FIX               ((CUSTOM_FLAGS2_AS_UINT & CUSTOM_FLAGS2__SHADOW_DISTANCE_SEAM_FIX) != 0u ? 1.f : 0.f)
 
 #define ATMOSPHERIC_FOLIAGE_FLICKER_FIX         ((CUSTOM_FLAGS2_AS_UINT & CUSTOM_FLAGS2__ATMOSPHERIC_FOLIAGE_FLICKER_FIX) != 0u ? 1.f : 0.f)
-// Gate for the foliage snow fixes in GlobalAfterSSDMFoliagesSnow. Off keeps the native pass; On keeps every
-// grid vertex so snow is decided per pixel (vertex shader) and softens the cover mask edge (pixel shader).
+// Gate for the foliage snow fix in GlobalAfterSSDMFoliagesSnow. Off keeps the native pass; On softens the
+// cover mask edge (pixel shader). Up to game 2.04 On also kept every grid vertex so snow was decided per
+// pixel; since 2.05.00 the game's vertex shader passes every vertex through and its pixel shader decides,
+// so the vertex shader is no longer replaced.
 #define FOLIAGE_SNOW_PATCH_FIX                  ((CUSTOM_FLAGS2_AS_UINT & CUSTOM_FLAGS2__FOLIAGE_SNOW_PATCH_FIX) != 0u ? 1.f : 0.f)
 // Smoke Fix level, a two-bit field. Smoke is drawn at quarter size and enlarged twice: quarter to half in
 // ResolveEffectOffScreenParticles, half to full in CompositeFireVFX. Each level includes the one before it.

@@ -429,7 +429,7 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
   // rendering by themselves, but mark night_shader_active for transition timing.
   // Game version 1.16.00 merged the two SceneShadowTiledNight build variants into a single
   // shader, so the former A/B hash pair is now one hash.
-  constexpr uint32_t kSceneShadowTiledNightHash = 0xA380DEE3u;  // SceneShadowTiledNightCS
+  constexpr uint32_t kSceneShadowTiledNightHash = 0xA9A30FD1u;  // SceneShadowTiledNightCS
   for (uint32_t hash : {kSceneShadowTiledNightHash}) {
     if (auto it = shaders.find(hash); it != shaders.end()) {
       MarkShaderDraw(it->second, &night_shader_active);
@@ -525,7 +525,7 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
            0x356F52F3u,
            0xD270C02Cu,
            0x8E9C1A8Fu,
-           0x6D284375u,
+           0x0140938Au,
            0x7FA4FF15u,
            0x25C1BDE0u,
            0x8B71E89Eu,
@@ -541,7 +541,7 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
            0xDCE53C85u,
            0x50E434D7u,
            0x32FC21DAu,
-           0xAAA7A3D9u,
+           0xCAB6EE0Eu,
            0x6FFE0CFFu,
            0x26E0141Bu,
            0x8D783759u,
@@ -563,7 +563,7 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
            0x6158C406u,
            0x95685CAEu,
            0xB3BEF563u,
-           0xA09A05C3u,
+           0xBDA2751Bu,
            0x7F5BF2E8u,
            0x0032D237u,
            0x9713E383u,
@@ -585,7 +585,7 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
            0xB938A09Fu,
            0xD14909D2u,
            0x3A99BE32u,
-           0xF8F3BBE9u,
+           0xE0EE164Au,
            0x13DFE098u,
            0x713BFEB2u,
            0xE7CB4983u,
@@ -637,9 +637,9 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
   // draw the glint inside it, so with a pixel shader that lacks the fix the sprite would come out as a plain
   // square. A draw is swapped only when it uses this vertex shader together with one of these pixel shaders;
   // any other pairing keeps the game's own shaders on both sides. That includes the low-resolution particle
-  // passes (pixel shaders 0xEB33B845 and 0xCF0938D9), which the fix leaves alone.
-  static constexpr uint32_t FINE_PARTICLE_VERTEX_SHADER = 0x91231D5Au;
-  static constexpr std::array<uint32_t, 2> FINE_PARTICLE_PIXEL_SHADERS = {0x180A9B38u, 0x5D00BED5u};
+  // passes (pixel shaders 0x6B2B79D1 and 0x77393C62), which the fix leaves alone.
+  static constexpr uint32_t FINE_PARTICLE_VERTEX_SHADER = 0xA4DFD5F8u;
+  static constexpr std::array<uint32_t, 2> FINE_PARTICLE_PIXEL_SHADERS = {0xBEB374B7u, 0x6B8C5E3Au};
   const auto is_fine_particle_pair = [](reshade::api::command_list* cmd_list) {
     auto* state = renodx::utils::shader::GetCurrentState(cmd_list);
     if (state == nullptr) return false;

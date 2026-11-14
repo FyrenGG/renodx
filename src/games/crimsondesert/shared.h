@@ -1,6 +1,14 @@
 #ifndef SRC_CRIMSONDESERT_SHARED_H_
 #define SRC_CRIMSONDESERT_SHARED_H_
 
+// Character Shadow Flash Fix: the build also compiles the shadow shader named below with
+// RENODX_SHADOW_FLASH_GUARD=1. That variant reads and writes a per-pixel record buffer the add-on binds, so it is
+// used only when the fix was on at launch (addon.cpp, namespace character_shadow_flash;
+// shadows/character_shadow_flash.hlsli). The plain build of the shader does not declare the buffer.
+// RENODX_PERMUTATIONS shader=SceneShadowTiled_0xD517F0F0 macro=RENODX_SHADOW_FLASH_GUARD
+#define SHADOW_FLASH_GUARD_VARIANT_PLAIN   0  // label="Plain"
+#define SHADOW_FLASH_GUARD_VARIANT_GUARDED 1  // label="Guarded"
+
 #ifdef __cplusplus
 #include <bit>
 #include <cstdint>

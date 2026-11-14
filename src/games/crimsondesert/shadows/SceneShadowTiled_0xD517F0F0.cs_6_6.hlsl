@@ -194,6 +194,18 @@ uint firstbithigh_msb(uint value) { return (value == 0) ? 0xFFFFFFFF : (31u - fi
 //              Shadows is Off, so pulling it in adds no behavior on the vanilla path.
 #include "micro_detail_shadows.hlsli"
 // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
+// RenoDX: >>> [Patch: CharacterShadowFlash]
+// Description: Character Shadow Flash Fix. Only the variant built with RENODX_SHADOW_FLASH_GUARD=1 pulls in the
+//              guard that holds a character's lit ray traced sun shadow through the frame its detail level
+//              switches. It needs a buffer the add-on binds, so the plain variant must not declare it.
+#ifndef RENODX_SHADOW_FLASH_GUARD
+#define RENODX_SHADOW_FLASH_GUARD 0
+#endif
+#if RENODX_SHADOW_FLASH_GUARD
+#define RNDX_SHADOW_FLASH_RAY_TRACED(px) (__3__36__0__0__g_raytracedShadow.Load(int3((px), 0)).x)
+#include "character_shadow_flash.hlsli"
+#endif
+// RenoDX: <<< [Patch: CharacterShadowFlash]
 [numthreads(8, 8, 1)]
 void main(
   uint3 SV_DispatchThreadID : SV_DispatchThreadID,
@@ -2913,7 +2925,14 @@ void main(
         _4997 = _4975;
         _4998 = _4976;
       }
+      // RenoDX: >>> [Patch: CharacterShadowFlash]
+      // Description: in the guarded variant the ray traced sun shadow passes through the flash guard.
+#if RENODX_SHADOW_FLASH_GUARD
+      _5124 = min(_554, min((_4960 * _4956), GuardCharacterShadowFlash(((__3__36__0__0__g_raytracedShadow.Load(int3(_58, _59, 0))).x), int2(_58, _59), (uint)_80, _79)));
+#else
       _5124 = min(_554, min((_4960 * _4956), ((__3__36__0__0__g_raytracedShadow.Load(int3(_58, _59, 0))).x)));  // [sem: expr_sat]
+#endif
+      // RenoDX: <<< [Patch: CharacterShadowFlash]
       _5125 = (_4960 * _4957);  // [sem: expr_sat]
       _5126 = _4996;
       _5127 = _4997;

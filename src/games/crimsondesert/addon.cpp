@@ -17,6 +17,8 @@
 #include <chrono>
 #include <include/reshade.hpp>
 #include <mutex>
+#include <span>
+#include <unordered_map>
 
 
 #include "../../mods/shader.hpp"
@@ -380,6 +382,82 @@ void AttachReplacementMasterGate(renodx::mods::shader::CustomShaders& shaders) {
     };
   }
 }
+
+// Character Shadow Flash Fix. On the frame a character's detail level switches, the game's ray traced sun shadow
+// comes back dark over most of the body. The guarded variant of the shadow shader recognises that from what it
+// showed the frame before (shadows/character_shadow_flash.hlsli), which takes memory the game does not provide: one
+// 32-bit record per pixel, kept here in a buffer and bound to that shader by address at u0, space50.
+// The row is read once, when the add-on loads: binding the buffer adds a parameter to the pipeline layouts, and the
+// plain shader variant must be used wherever that parameter is absent. Off leaves layouts and shaders as they were.
+namespace character_shadow_flash {
+
+constexpr uint32_t kShaderHash = 0xD517F0F0u;
+// Records in the buffer (44 MB): enough for a 5120 x 2160 picture. The shader uses the same number.
+constexpr uint32_t kRecords = 5120u * 2160u;
+
+float launch_value = 0.f;
+bool enabled = false;
+
+struct DeviceBuffer {
+  reshade::api::resource buffer = {0u};
+  reshade::api::resource_view view = {0u};
+};
+std::mutex mutex;
+std::unordered_map<reshade::api::device*, DeviceBuffer> buffers;
+
+// Called when the guarded shader is about to run. The buffer is made on first use and starts as zeros, which the
+// shader reads as "no memory".
+reshade::api::resource_view GetView(reshade::api::command_list* cmd_list) {
+  auto* device = cmd_list->get_device();
+  const std::scoped_lock lock(mutex);
+  auto [it, inserted] = buffers.try_emplace(device);
+  if (inserted) {
+    const uint64_t elements = kRecords;
+    const reshade::api::resource_desc desc(
+        elements * sizeof(uint32_t), reshade::api::memory_heap::gpu_only, reshade::api::resource_usage::unordered_access);
+    bool ok = device->create_resource(desc, nullptr, reshade::api::resource_usage::unordered_access, &it->second.buffer);
+    if (ok) {
+      ok = device->create_resource_view(
+          it->second.buffer, reshade::api::resource_usage::unordered_access,
+          reshade::api::resource_view_desc(reshade::api::format::r32_uint, 0u, elements), &it->second.view);
+    }
+    reshade::log::message(
+        ok ? reshade::log::level::info : reshade::log::level::error,
+        ok ? "character_shadow_flash: record buffer created" : "character_shadow_flash: record buffer could not be created");
+  }
+  return it->second.view;
+}
+
+void OnDestroyDevice(reshade::api::device* device) {
+  const std::scoped_lock lock(mutex);
+  const auto it = buffers.find(device);
+  if (it == buffers.end()) return;
+  if (it->second.view.handle != 0u) device->destroy_resource_view(it->second.view);
+  if (it->second.buffer.handle != 0u) device->destroy_resource(it->second.buffer);
+  buffers.erase(it);
+}
+
+// At load, before the shaders are registered.
+void Configure(renodx::mods::shader::CustomShaders& shaders) {
+  int value = 0;
+  enabled = reshade::get_config_value(nullptr, "renodx", "CharacterShadowFlashFix", value) && value != 0;
+  reshade::log::message(
+      reshade::log::level::info,
+      enabled ? "character_shadow_flash: on for this launch" : "character_shadow_flash: off for this launch");
+  if (!enabled) return;
+  const auto it = shaders.find(kShaderHash);
+  if (it == shaders.end()) return;
+  const std::span<const uint8_t> variants[] = {__SHADER_VARIANTS_0xD517F0F0};
+  it->second.code = variants[SHADOW_FLASH_GUARD_VARIANT_GUARDED];
+  it->second.views.push_back({
+      .type = reshade::api::descriptor_type::buffer_unordered_access_view,
+      .slot = 0u,
+      .space = 50u,
+      .get_view = &GetView,
+  });
+}
+
+}  // namespace character_shadow_flash
 
 renodx::mods::shader::CustomShaders custom_shaders = [] {
   auto shaders = renodx::mods::shader::CustomShaders{__ALL_CUSTOM_SHADERS};
@@ -2091,6 +2169,22 @@ renodx::utils::settings::Settings settings = {
         .is_visible = []() { return current_settings_mode == rendering_group; },
     },
     new renodx::utils::settings::Setting{
+        .key = "CharacterShadowFlashFix",
+        .binding = &character_shadow_flash::launch_value,
+        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
+        .default_value = 0.f,
+        .can_reset = true,
+        .label = "Character Shadow Flash Fix",
+        .section = "Shadows",
+        .tooltip = "Stops people and animals from flashing dark for a moment when the game swaps their detail level.\n"
+                   "Takes effect after the game is restarted.\n"
+                   "Needs ray traced sun shadows with Ray Reconstruction.",
+        .labels = {"Off", "On"},
+        .tint = rendering,
+        .is_global = true,
+        .is_visible = []() { return current_settings_mode == rendering_group; },
+    },
+    new renodx::utils::settings::Setting{
         .value_type = renodx::utils::settings::SettingValueType::TEXT,
         .label = "Experimental settings may change, break, or be removed at any time.\n",
         .section = "Experimental Presets",
@@ -2710,6 +2804,7 @@ void OnInitDevice(reshade::api::device* device) {
 
 void OnDestroyDevice(reshade::api::device* device) {
   debug_log::OnDestroyDevice(device);
+  character_shadow_flash::OnDestroyDevice(device);
 }
 
 }  // namespace
@@ -2771,6 +2866,8 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
       // after utils::shader::Use has already published the value to cross-addon shared state, so
       // setting it here — before either runs — is what actually takes effect.
       renodx::utils::shader::use_replace_on_bind = false;
+
+      character_shadow_flash::Configure(custom_shaders);
 
       break;
     case DLL_PROCESS_DETACH:

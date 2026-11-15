@@ -1,6 +1,30 @@
 #ifndef RENODX_CRIMSONDESERT_SMOKE_FIX_HLSL
 #define RENODX_CRIMSONDESERT_SMOKE_FIX_HLSL
 
+// A low-res smoke texel counts as a depth match for a pixel when their depths differ by at most this
+// share of the farther one. At 8% the blend weight exp2(-100 * mismatch) has fallen to 1/256.
+#define SMOKE_FIX_DEPTH_MATCH 0.08f
+
+// How many quarter-size texels out the first upsample pass looks for a depth match when the game's
+// own 3x3 has none. Dense needles leave few texels drawn against the sky in any one frame: at a reach
+// of 4, a gap of sky in the middle of a pine found none in part of the frames and flashed. At 12
+// (48 pixels) it found one in every frame on the scenes measured, by night and by day.
+#define SMOKE_FIX_SEARCH_REACH 12
+
+// How many 16x16 screen tiles around a tile with smoke the tile list shader adds, so that the passes
+// also run on the pixels that take their smoke from that far away. One tile is four quarter-size
+// texels, so this is the search reach in tiles.
+#define SMOKE_FIX_TILE_REACH ((SMOKE_FIX_SEARCH_REACH + 3) / 4)
+
+// The second upsample pass looks further out only for a pixel on another surface than all four texels
+// around it: its depth differs from the closest of them by more than this share of the farther one
+// (0.5 is twice as far, or half as near). Smaller gaps are slopes, such as far ground near the horizon,
+// where the game's own pick is right.
+#define SMOKE_FIX_COMPOSITE_TRIGGER 0.5f
+
+// How many half-size texels out that search goes.
+#define SMOKE_FIX_COMPOSITE_REACH 4
+
 // Smoke Fix level 3 (2-Pass + Sharp): a sharper replacement for the bilinear sample that the two
 // offscreen-particle upsample passes take. Catmull-Rom over the 4x4 texels around the position, then
 // clamped per channel to the range of the 2x2 texels a bilinear sample would use. The clamp removes

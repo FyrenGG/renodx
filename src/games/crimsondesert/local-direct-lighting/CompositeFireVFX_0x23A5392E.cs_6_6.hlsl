@@ -234,6 +234,8 @@ void main(
       const uint rndx_smoke_level = SMOKE_FIX_LEVEL;
       float4 rndx_smoke_sum = 0.0f;
       float rndx_smoke_weight = 0.0f;
+      // The closest depth match among the four texels, as a share of the farther depth. Read after the loop.
+      float rndx_best_mismatch = 1.0f;
       // RenoDX: <<< [Patch: SmokeFix]
       while(true) {
         _77 = (((float)((int)((int)(_68) * (int)((int)((int)((int)(_31) % (int)(2)) << 1) + (int)(-1))))) * (2.0f / _57)) + _47;
@@ -259,6 +261,9 @@ void main(
         //              entirely, so smoke behind a character or wall cannot leak a vanishing amount onto it; and
         //              the sum and the weight add up in the same order, so a blend of empty texels divides to
         //              exactly (0, 0, 0, 1). If no texel is close enough, the weight stays 0 and the game's pick stands.
+        if (rndx_smoke_level >= 1u) {
+          rndx_best_mismatch = min(rndx_best_mismatch, min(_94 / max(max(_85, _55), 1e-6f), _113 / max(max(_104, _55), 1e-6f)));
+        }
         if (rndx_smoke_level >= 2u) {
           float rndx_row_share = (_68 == 0) ? 0.75f : 0.25f;
           float rndx_match_own = exp2(-100.0f * _94 / max(max(_85, _55), 1e-6f));
@@ -307,6 +312,59 @@ void main(
         //              test and everything after it are unchanged.
         if (rndx_smoke_level >= 2u && rndx_smoke_weight > 0.0f) {
           _129 = rndx_smoke_sum / rndx_smoke_weight;
+        }
+        // RenoDX: <<< [Patch: SmokeFix]
+        // RenoDX: >>> [Patch: SmokeFix] [Version: 2.05.00]
+        // Description: A pixel whose depth none of the four texels matches is a feature thinner than a
+        //              half-size texel: a sliver of sky between pine needles, or a needle in front of sky.
+        //              The game's pick then belongs to the other surface, so the sliver of sky gets the tree's
+        //              smoke (none) and shows as a bright dot in front of a plume. For those pixels, from
+        //              Smoke Fix level 1, look further out, one square ring of half-size texels at a time,
+        //              and blend the depth matches of the first ring that has any. The nearest of them also
+        //              supplies the particle depth and material ID used later in this pass.
+        if (rndx_smoke_level >= 1u && rndx_best_mismatch > SMOKE_FIX_COMPOSITE_TRIGGER) {
+          uint rndx_wide_width, rndx_wide_height;
+          __3__36__0__0__g_offScreenParticleAlphaBlend.GetDimensions(rndx_wide_width, rndx_wide_height);
+          const int2 rndx_home = int2(_30, _31) >> 1;
+          const float2 rndx_position = (float2((int)_30, (int)_31) + 0.5f) * 0.5f;
+          float4 rndx_wide_sum = 0.0f;
+          float rndx_wide_weight = 0.0f;
+          float rndx_wide_near = 3.4028235e+38f;
+          int2 rndx_wide_pick = rndx_home;
+          for (int rndx_ring = 1; rndx_ring <= SMOKE_FIX_COMPOSITE_REACH && rndx_wide_weight == 0.0f; ++rndx_ring) {
+            // A ring has four sides of 2 * ring texels each.
+            for (int rndx_i = 0; rndx_i < 8 * rndx_ring; ++rndx_i) {
+              int rndx_side = rndx_i / (2 * rndx_ring);
+              int rndx_along = rndx_i - rndx_side * 2 * rndx_ring - rndx_ring;
+              int2 rndx_offset = (rndx_side == 0)   ? int2(rndx_along, -rndx_ring)
+                                 : (rndx_side == 1) ? int2(rndx_ring, rndx_along)
+                                 : (rndx_side == 2) ? int2(-rndx_along, rndx_ring)
+                                                    : int2(-rndx_ring, -rndx_along);
+              int2 rndx_tap = rndx_home + rndx_offset;
+              if (all(rndx_tap >= 0) && all(rndx_tap < int2(rndx_wide_width, rndx_wide_height))) {
+                float rndx_depth = _nearFarProj.x / max(1e-07f, __3__36__0__0__g_atmosphericScatteringDepth.Load(int3(rndx_tap, 0)).x);
+                float rndx_far = max(_55, rndx_depth);
+                float rndx_mismatch = (rndx_far > 0.0f) ? ((rndx_far - min(_55, rndx_depth)) / rndx_far) : 0.0f;
+                if (rndx_mismatch <= SMOKE_FIX_DEPTH_MATCH) {
+                  float2 rndx_distance = abs(rndx_position - (float2(rndx_tap) + 0.5f));
+                  float2 rndx_tent = max(0.0f, (rndx_ring + 1.0f) - rndx_distance);
+                  float rndx_tap_weight = rndx_tent.x * rndx_tent.y * exp2(-100.0f * rndx_mismatch);
+                  rndx_wide_sum += rndx_tap_weight * __3__36__0__0__g_offScreenParticleAlphaBlend.Load(int3(rndx_tap, 0));
+                  rndx_wide_weight += rndx_tap_weight;
+                  float rndx_range = dot(rndx_distance, rndx_distance);
+                  if (rndx_range < rndx_wide_near) {
+                    rndx_wide_near = rndx_range;
+                    rndx_wide_pick = rndx_tap;
+                  }
+                }
+              }
+            }
+          }
+          if (rndx_wide_weight > 0.0f) {
+            _129 = rndx_wide_sum / rndx_wide_weight;
+            _116 = (float2(rndx_wide_pick).x + 0.5f) / float(rndx_wide_width);
+            _118 = (float2(rndx_wide_pick).y + 0.5f) / float(rndx_wide_height);
+          }
         }
         // RenoDX: <<< [Patch: SmokeFix]
         // [sem: _3__36__0__0__g_offscreenParticleDepth_sampleLod]

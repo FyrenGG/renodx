@@ -1,5 +1,6 @@
 // RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 2.04.08]
-// Description: Imports "../shared.h" for the Smoke Fix level and "smoke_fix.hlsl" for the sharper sample used at level 3.
+// Description: Imports "../shared.h" for the Smoke Fix level and "smoke_fix.hlsl" for the depth match limit,
+//              the search reach and the sharper sample used at level 3.
 #include "../shared.h"
 #include "smoke_fix.hlsl"
 // RenoDX: <<< [Patch: RenoDXDependencyBindings]
@@ -237,7 +238,8 @@ void main(
     //              roofs and characters. From Smoke Fix level 1, the same 3x3 texels the game already
     //              inspects are blended instead, weighted by depth match and by distance. When only
     //              one texel matches, the blend is that texel, so no separate fallback is needed.
-    //              Only texels the game itself may read are read. Level 0 runs the game's dataflow.
+    //              When none of the nine matches, the patch after the loops looks further out.
+    //              Level 0 runs the game's dataflow.
     const uint rndx_smoke_level = SMOKE_FIX_LEVEL;
     const bool rndx_smoke_fix = rndx_smoke_level >= 1u;
     float4 rndx_smoke_sum = 0.0f;
@@ -309,6 +311,62 @@ void main(
       break;
       break;
     }
+    // RenoDX: >>> [Patch: SmokeFix] [Version: 2.05.00]
+    // Description: In thin gaps (sky between pine needles, a twig in front of a plume) there are frames
+    //              where none of the nine texels above borrowed a depth close to this pixel's. The
+    //              game's pick, and the blend, then come from another surface: a pixel of sky takes the
+    //              empty texel of the needle in front of it and the bright background shows through for
+    //              that frame, and a needle takes the smoke behind it. _109 is the best mismatch found
+    //              in the 3x3. When it is no match, look at the texels further out with the same depth
+    //              rule, one square ring at a time, and blend the matches of the first ring that has
+    //              any. Most pixels find one in the nearest ring, so the wider rings are rarely read.
+    //              If no ring has a match, the game's pick stands. The tile list shader (0xE32B71F5)
+    //              lists the tiles within that reach of smoke from level 1, so this pass also runs on
+    //              pixels whose smoke sits across tile borders.
+    if (rndx_smoke_fix && _109 > SMOKE_FIX_DEPTH_MATCH) {
+      float4 rndx_wide_sum = 0.0f;
+      float rndx_wide_weight = 0.0f;
+      float rndx_wide_best = _109;
+      int2 rndx_wide_pick = int2(_110, _111);
+      for (int rndx_ring = 2; rndx_ring <= SMOKE_FIX_SEARCH_REACH && rndx_wide_weight == 0.0f; ++rndx_ring) {
+        // A ring has four sides of 2 * ring texels each.
+        for (int rndx_i = 0; rndx_i < 8 * rndx_ring; ++rndx_i) {
+          int rndx_side = rndx_i / (2 * rndx_ring);
+          int rndx_along = rndx_i - rndx_side * 2 * rndx_ring - rndx_ring;
+          int2 rndx_offset = (rndx_side == 0)   ? int2(rndx_along, -rndx_ring)
+                             : (rndx_side == 1) ? int2(rndx_ring, rndx_along)
+                             : (rndx_side == 2) ? int2(-rndx_along, rndx_ring)
+                                                : int2(-rndx_ring, -rndx_along);
+          int2 rndx_tap = int2(_50, _51) + rndx_offset;
+          if (all(rndx_tap >= 0) && all(rndx_tap < int2(rndx_quarter_width, rndx_quarter_height))) {
+            // The same borrowed depth the game uses for a quarter-size texel this frame.
+            int rndx_probe = _global_0[(((int)_frameNumber.x) + rndx_tap.x) & 3];
+            float rndx_depth = _62 / max(1e-07f, __3__36__0__0__g_atmosphericScatteringDepth.Load(int3((rndx_probe % 2) + (rndx_tap.x << 1), (rndx_probe / 2) + (rndx_tap.y << 1), 0)).x);
+            float rndx_far = max(_64, rndx_depth);
+            float rndx_mismatch = (rndx_far > 0.0f) ? ((rndx_far - min(_64, rndx_depth)) / rndx_far) : 0.0f;
+            if (rndx_mismatch <= SMOKE_FIX_DEPTH_MATCH) {
+              float2 rndx_distance = abs((float2((int)_26, (int)_27) + 0.5f) * 0.5f - (float2(rndx_tap) + 0.5f));
+              float2 rndx_tent = max(0.0f, (rndx_ring + 0.5f) - rndx_distance);
+              float rndx_tap_weight = rndx_tent.x * rndx_tent.y * exp2(-100.0f * rndx_mismatch);
+              rndx_wide_sum += rndx_tap_weight * __3__36__0__0__g_offScreenParticleAlphaBlendQuarter.Load(int3(rndx_tap, 0));
+              rndx_wide_weight += rndx_tap_weight;
+              if (rndx_mismatch < rndx_wide_best) {
+                rndx_wide_best = rndx_mismatch;
+                rndx_wide_pick = rndx_tap;
+              }
+            }
+          }
+        }
+      }
+      if (rndx_wide_weight > 0.0f) {
+        // The selected texel also supplies the depth used to order the two smoke layers.
+        _110 = rndx_wide_pick.x;
+        _111 = rndx_wide_pick.y;
+        rndx_smoke_sum = rndx_wide_sum;
+        rndx_smoke_weight = rndx_wide_weight;
+      }
+    }
+    // RenoDX: <<< [Patch: SmokeFix]
     _115 = __3__38__0__1__g_sceneColorUAV[int2(_26, _27)].y;
     _116 = __3__38__0__1__g_sceneColorUAV[int2(_26, _27)].w;
     _119 = _renderTargetSize.x;

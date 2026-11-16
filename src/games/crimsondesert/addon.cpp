@@ -30,6 +30,7 @@
 #include "./debug_log.hpp"
 #include "./player_location.hpp"
 #include "./rr_detector_hashes.h"
+#include "./rr_menu_reset.hpp"
 #include "./shader_activity.hpp"
 #include "./sky_sun_observer.hpp"
 #include "./shared.h"
@@ -46,6 +47,9 @@ bool debug = false;
 // Master state for the Off preset. While this is 0 the addon declines every shader replacement, so
 // the game's own pipelines run and the few hooks that are not replacements stand down as well.
 float renodx_active = 1.f;
+
+// RR Menu Noise Fix (rr_menu_reset.hpp): read on the present thread, off by default.
+float rr_menu_noise_fix = 0.f;
 
 // VRS is always disabled — forces full resolution 1x1 shading rate
 // Decomp breaks shaders that use VRS so we hardcode to avoid issues
@@ -225,6 +229,7 @@ const std::unordered_map<std::string, float> VANILLA_VALUES = {
     {"FoliageSnowPatchFix", 0.f},
     {"SmokeFix", 0.f},
     {"FineParticleFix", 0.f},
+    {"RRMenuNoiseFix", 0.f},
     {"ShadowEdgeNoiseFix", 0.f},
     {"DawnDuskImprovements", 0.f},
     {"CustomWeatherEditing", 0.f},
@@ -782,6 +787,7 @@ void DisableWineWorldLoadingReplacements() {
 // checks each stop at one atomic load. Turning it on applies at once, with no restart.
 namespace debug_log = renodx::games::crimsondesert::debug_log;
 namespace shader_activity = renodx::games::crimsondesert::shader_activity;
+namespace rr_menu_reset = renodx::games::crimsondesert::rr_menu_reset;
 
 constexpr const char* kBuildFlavor = "Standard";
 
@@ -2083,6 +2089,22 @@ renodx::utils::settings::Settings settings = {
         .is_visible = []() { return current_settings_mode == rendering_group; },
     },
     new renodx::utils::settings::Setting{
+        .key = "RRMenuNoiseFix",
+        .binding = &rr_menu_noise_fix,
+        .value_type = renodx::utils::settings::SettingValueType::BOOLEAN,
+        .default_value = 0.f,
+        .can_reset = true,
+        .label = "RR Menu Noise Fix",
+        .section = "World / Materials",
+        .tooltip = "Behind crafting menus such as the cauldron the game makes Ray Reconstruction start over every frame,\n"
+                   "so the room looks blotchy and shimmers.\n"
+                   "On = lets it keep building the picture while the menu camera holds still.",
+        .labels = {"Off", "On"},
+        .tint = wiprendering,
+        .is_enabled = []() { return RR_ENABLED; },
+        .is_visible = []() { return current_settings_mode == rendering_group; },
+    },
+    new renodx::utils::settings::Setting{
         .key = "ShadowBandFix",
         .binding = &shader_injection.custom_flags_2,
         .value_type = renodx::utils::settings::SettingValueType::INTEGER,
@@ -2617,6 +2639,7 @@ void OnPresetOff() {
       {"FoliageSnowPatchFix", 0.f},
       {"SmokeFix", 0.f},
       {"FineParticleFix", 0.f},
+      {"RRMenuNoiseFix", 0.f},
       {"ShadowEdgeNoiseFix", 0.f},
       {"DawnDuskImprovements", 0.f},
       {"CustomWeatherEditing", 0.f},
@@ -2773,6 +2796,7 @@ void OnPresent(reshade::api::command_queue* /*queue*/,
   }
 
   // Last, so the flags it logs are the ones this present published.
+  rr_menu_reset::Tick(rr_menu_noise_fix != 0.f && renodx_active != 0.f);
   OnPresentDebugLogging(swapchain);
 }
 
@@ -2838,6 +2862,7 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
       // relative to the mods::shader bind hook does not matter.
       shader_activity::SetTagger(&TagShader);
       reshade::register_event<reshade::addon_event::bind_pipeline>(shader_activity::OnBindPipeline);
+      rr_menu_reset::Register();
       debug_log::AddPart({
           .on_start = []() { shader_activity::SetEnabled(true); },
           .on_stop = []() { shader_activity::SetEnabled(false); },
@@ -2873,6 +2898,7 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
     case DLL_PROCESS_DETACH:
       // The clean-exit line the next session's previous session check looks for.
       debug_log::Shutdown();
+      rr_menu_reset::Remove();
       reshade::unregister_event<reshade::addon_event::init_device>(OnInitDevice);
       reshade::unregister_event<reshade::addon_event::destroy_device>(OnDestroyDevice);
       reshade::unregister_event<reshade::addon_event::init_swapchain>(OnInitSwapchain);

@@ -239,13 +239,18 @@ inline bool Place(const Map& map, float place[3]) {
   return false;
 }
 
+// A place as the report line writes it.
+inline std::string Format(const Map& map, const float place[3]) {
+  char text[120];
+  std::snprintf(text, sizeof(text), "PT1:%s:%.2f,%.2f,%.2f", map.game, place[0], place[1], place[2]);
+  return text;
+}
+
 // The line for a report, or nothing.
 inline std::string Line(const Map& map = kCrimsonDesert) {
   float place[3];
   if (!Place(map, place)) return {};
-  char text[120];
-  std::snprintf(text, sizeof(text), "PT1:%s:%.2f,%.2f,%.2f", map.game, place[0], place[1], place[2]);
-  return text;
+  return Format(map, place);
 }
 
 }  // namespace player_location

@@ -31,6 +31,17 @@
 // preset, the other add-ons and their own settings files into renodx-debug\addons + settings
 // (CopySetupLocked).
 //
+// ReShade.log: ReShade starts its log anew at every launch, so the one from a session that crashed is
+// gone once the game is started again. While the switch is on, what ReShade adds to its log is copied
+// every 2 seconds into reshade-<the session log's date and pid>.log in the same folder (CopyReShadeLog).
+// ReShade's file is only read, shared, never locked. The copy keeps the first 1 MB of ReShade's log,
+// then the newest lines: past 1 MB of new lines in one look, or 16 MB in all, what lies between is
+// left out with a line that says so. The newest 10 copies are kept. The game's crash reporter runs
+// ReShade too, so the game's log can be ReShade.log1 or later: the copy takes the log whose loading
+// thread belongs to this process (FindOwnReShadeLog). Presents stop when the GPU is lost,
+// so the GPU loss handler starts a short burst of copies on a thread of its own (right away, then over
+// the next 8 seconds) to catch ReShade's last lines; a clean exit and the switch going off copy once more.
+//
 // Parts: a feature adds to the log through AddPart, while the add-on loads, instead of this file or
 // the add-on's switch knowing about it. A part hears when the log starts and stops or the GPU is lost
 // and runs every present (struct Part), and writes with Write and friends. Shader activity is one.
@@ -76,6 +87,7 @@
 #include <cstdarg>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <cwchar>
 #include <iterator>
@@ -169,6 +181,7 @@ struct StaticFacts {
   char wine[96] = "no";
   char reshade_version[64] = "unknown";
   char reshade_path[kPathSize] = {};
+  wchar_t reshade_module[kPathSize] = {};
 };
 inline StaticFacts facts;
 
@@ -657,22 +670,23 @@ inline bool EndsWithAsciiInsensitive(const wchar_t* text, const wchar_t* suffix)
   return a >= b && EqualsAsciiInsensitive(text + a - b, suffix, b);
 }
 
-// Keeps the newest kKeepLogs session logs, counting the one about to be opened, and removes 0-byte
-// leftovers. Crash and GPU reports have their own names and caps and are not touched here.
-inline void PruneLogs(const wchar_t* dir, const wchar_t* keep_name) {
+// Keeps the newest kKeepLogs session logs (or ReShade.log copies, prefix L"reshade-"), counting the
+// one about to be opened, and removes 0-byte leftovers. Crash and GPU reports have their own names
+// and caps and are not touched here.
+inline void PruneLogs(const wchar_t* dir, const wchar_t* keep_name, const wchar_t* prefix = L"renodx-") {
   struct Entry {
     FILETIME time;
     std::wstring name;
   };
   std::vector<Entry> entries;
   wchar_t pattern[kPathSize];
-  if (swprintf_s(pattern, L"%ls\\renodx-*.log", dir) < 0) return;
+  if (swprintf_s(pattern, L"%ls\\%ls*.log", dir, prefix) < 0) return;
   WIN32_FIND_DATAW data = {};
   HANDLE find = FindFirstFileExW(pattern, FindExInfoBasic, &data, FindExSearchNameMatch, nullptr, 0);
   if (find == INVALID_HANDLE_VALUE) return;
   do {
     if ((data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0) continue;
-    if (!StartsWithInsensitive(data.cFileName, L"renodx-")) continue;
+    if (!StartsWithInsensitive(data.cFileName, prefix)) continue;
     if (!EndsWithInsensitive(data.cFileName, L".log")) continue;
     if (StartsWithInsensitive(data.cFileName, L"renodx-crash-") || StartsWithInsensitive(data.cFileName, L"renodx-gpu-")) continue;
     if (_wcsicmp(data.cFileName, keep_name) == 0) continue;
@@ -1042,6 +1056,7 @@ inline void FindReShade() {
     if (facts.reshade_path[0] != '\0') return;
     if (GetProcAddress(entry.hModule, "ReShadeRegisterAddon") == nullptr) return;
     WideToUtf8(entry.szExePath, facts.reshade_path, sizeof(facts.reshade_path));
+    wcscpy_s(facts.reshade_module, entry.szExePath);
     // ReShade exports the version as a data symbol: const char *ReShadeVersion.
     const auto* version = reinterpret_cast<const char* const*>(reinterpret_cast<void*>(GetProcAddress(entry.hModule, "ReShadeVersion")));
     if (version != nullptr && *version != nullptr) {
@@ -1406,6 +1421,270 @@ inline void CopySetupAddon(SetupCopy& copy, const wchar_t* addon_path) {
   FindClose(find);
 }
 
+// ReShade's folder by ReShade's rule: [INSTALL] BasePath in the ReShade.ini next to the game, else
+// RESHADE_BASE_PATH_OVERRIDE, else the folder ReShade itself is in (reshade_dir), which relative paths
+// start from. ReShade.ini, the preset and ReShade.log are there. base holds kPathSize.
+inline void ReShadeBaseFolder(const wchar_t* reshade_dir, const wchar_t* exe_dir, wchar_t* base) {
+  wchar_t value[kPathSize];
+  wchar_t ini[kPathSize];
+  bool have_base = exe_dir[0] != L'\0' && swprintf_s(ini, L"%ls\\ReShade.ini", exe_dir) > 0
+                   && GetPrivateProfileStringW(L"INSTALL", L"BasePath", L"", value, static_cast<DWORD>(kPathSize), ini) > 0
+                   && ResolveSettingPath(value, reshade_dir, base, kPathSize) && IsFolder(base);
+  if (!have_base) {
+    const DWORD n = GetEnvironmentVariableW(L"RESHADE_BASE_PATH_OVERRIDE", value, static_cast<DWORD>(kPathSize));
+    have_base = n > 0 && n < kPathSize && ResolveSettingPath(value, reshade_dir, base, kPathSize) && IsFolder(base);
+  }
+  if (!have_base) wcscpy_s(base, kPathSize, reshade_dir);
+}
+
+// ReShade.log copy (see the top of this file). Opened by the first Start under state_mutex and
+// published by reshade_copy_ready; after that it is touched only by whoever holds reshade_copy_busy
+// (the present thread, the GPU loss burst, the shutdown and switch-off copies).
+inline constexpr uint64_t kReShadeCopyIntervalMs = 2000;
+inline constexpr uint64_t kReShadeCopyHead = 1ull << 20;
+inline constexpr uint64_t kReShadeCopyStep = 1ull << 20;
+inline constexpr uint64_t kReShadeCopyCap = 16ull << 20;
+
+struct ReShadeLogCopy {
+  HANDLE source = INVALID_HANDLE_VALUE;
+  HANDLE dest = INVALID_HANDLE_VALUE;
+  uint64_t offset = 0;     // next byte of ReShade's log to copy
+  uint64_t written = 0;    // size of the copy
+  uint64_t head_end = 0;   // end of the copy's first part (the start of ReShade's log), 0 until complete
+  uint64_t last_ms = 0;
+  char buffer[64 * 1024];
+};
+inline ReShadeLogCopy reshade_copy;
+inline std::atomic<bool> reshade_copy_ready{false};
+
+inline bool CopyWrite(const char* data, DWORD size) {
+  DWORD done = 0;
+  if (WriteFile(reshade_copy.dest, data, size, &done, nullptr) == FALSE || done != size) return false;
+  reshade_copy.written += done;
+  return true;
+}
+
+inline void CopyNote(const char* fmt, unsigned long long kilobytes) {
+  char note[160];
+  const int n = std::snprintf(note, sizeof(note), fmt, kilobytes);
+  if (n > 0) CopyWrite(note, static_cast<DWORD>(std::min<size_t>(static_cast<size_t>(n), sizeof(note) - 1)));
+}
+
+// Copies ReShade's log from offset up to end. False when a read or write fails.
+inline bool CopyRange(uint64_t end) {
+  while (reshade_copy.offset < end) {
+    const DWORD want = static_cast<DWORD>(std::min<uint64_t>(end - reshade_copy.offset, sizeof(reshade_copy.buffer)));
+    OVERLAPPED at = {};
+    at.Offset = static_cast<DWORD>(reshade_copy.offset);
+    at.OffsetHigh = static_cast<DWORD>(reshade_copy.offset >> 32);
+    DWORD read = 0;
+    if (ReadFile(reshade_copy.source, reshade_copy.buffer, want, &read, &at) == FALSE) return false;
+    if (read == 0) return true;   // shorter than its size said a moment ago
+    if (!CopyWrite(reshade_copy.buffer, read)) return false;
+    reshade_copy.offset += read;
+  }
+  return true;
+}
+
+// ReShade names its log ReShade.log, or ReShade.log1 up to .log10 when that name is already held by
+// another process running the same ReShade, such as the game's crash reporter (crashpad_handler.exe),
+// which loads ReShade from bin64 too and can start first. The first line of each log carries the id of
+// the thread that loaded ReShade; this process's log is the one whose thread belongs to this process.
+// Returns 2 for that, 1 for a log loaded into this exe whose thread is gone, 0 otherwise.
+inline int ReShadeLogOwnership(const wchar_t* path, const char* exe_utf8) {
+  HANDLE f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                         OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+  if (f == INVALID_HANDLE_VALUE) return 0;
+  char line[2048] = {};
+  DWORD got = 0;
+  const BOOL read_ok = ReadFile(f, line, sizeof(line) - 1, &got, nullptr);
+  CloseHandle(f);
+  if (read_ok == FALSE || got == 0) return 0;
+  line[got] = '\0';
+  if (char* end = std::strpbrk(line, "\r\n")) *end = '\0';
+  const char* open = std::strchr(line, '[');
+  if (open != nullptr) {
+    const DWORD thread_id = static_cast<DWORD>(std::strtoul(open + 1, nullptr, 10));
+    if (thread_id != 0) {
+      if (HANDLE thread = OpenThread(THREAD_QUERY_LIMITED_INFORMATION, FALSE, thread_id)) {
+        const DWORD owner = GetProcessIdOfThread(thread);
+        CloseHandle(thread);
+        if (owner == GetCurrentProcessId()) return 2;
+      }
+    }
+  }
+  const char* into = std::strstr(line, " into '");
+  if (into == nullptr) return 0;
+  into += 7;
+  const char* quote = std::strchr(into, '\'');
+  const size_t n = quote != nullptr ? static_cast<size_t>(quote - into) : std::strlen(into);
+  return (n == std::strlen(exe_utf8) && _strnicmp(into, exe_utf8, n) == 0) ? 1 : 0;
+}
+
+// This process's ReShade log in dir: ReShade.log, ReShade.log1 .. ReShade.log10 (ReShade tries up to
+// ten numbered names, only while the earlier one exists and is in use). Prefers the one whose
+// loading thread is ours, then the newest one loaded into this exe, then ReShade.log. Empty if none.
+inline void FindOwnReShadeLog(const wchar_t* dir, const char* exe_utf8, wchar_t* out, size_t out_size) {
+  out[0] = L'\0';
+  wchar_t candidate[kPathSize];
+  wchar_t same_exe[kPathSize] = {};
+  FILETIME same_exe_time = {};
+  for (int number = 0; number <= 10; ++number) {
+    const int written = number == 0 ? swprintf_s(candidate, L"%ls\\ReShade.log", dir)
+                                    : swprintf_s(candidate, L"%ls\\ReShade.log%d", dir, number);
+    if (written <= 0 || !IsFile(candidate)) continue;
+    if (number == 0) wcscpy_s(out, out_size, candidate);
+    const int ownership = ReShadeLogOwnership(candidate, exe_utf8);
+    if (ownership == 2) {
+      wcscpy_s(out, out_size, candidate);
+      return;
+    }
+    WIN32_FILE_ATTRIBUTE_DATA info = {};
+    if (ownership == 1 && GetFileAttributesExW(candidate, GetFileExInfoStandard, &info) != FALSE
+        && (same_exe[0] == L'\0' || CompareFileTime(&info.ftLastWriteTime, &same_exe_time) > 0)) {
+      wcscpy_s(same_exe, candidate);
+      same_exe_time = info.ftLastWriteTime;
+    }
+  }
+  if (same_exe[0] != L'\0') wcscpy_s(out, out_size, same_exe);
+}
+
+// Finds this process's ReShade log (ReShade's folder, then the folder ReShade is in) and opens the copy
+// next to the session log. Caller holds state_mutex, after GatherStaticFactsLocked.
+inline void OpenReShadeCopyLocked(const wchar_t* session_name) {
+  wchar_t reshade_dir[kPathSize] = {};
+  wchar_t exe_dir[kPathSize] = {};
+  wchar_t exe[kPathSize] = {};
+  const DWORD exe_n = GetModuleFileNameW(nullptr, exe, static_cast<DWORD>(kPathSize));
+  if (exe_n > 0 && exe_n < kPathSize) ParentFolder(exe, exe_dir, kPathSize);
+  else exe[0] = L'\0';
+  if (facts.reshade_module[0] == L'\0' || !ParentFolder(facts.reshade_module, reshade_dir, kPathSize)) {
+    WriteKindF(LineKind::kNormal, "reshade log copy: ReShade not found");
+    return;
+  }
+  wchar_t base[kPathSize] = {};
+  ReShadeBaseFolder(reshade_dir, exe_dir, base);
+  char exe_utf8[kPathSize * 3] = {};
+  WideToUtf8(exe, exe_utf8, sizeof(exe_utf8));
+  wchar_t source_path[kPathSize] = {};
+  for (const wchar_t* dir : {static_cast<const wchar_t*>(base), static_cast<const wchar_t*>(reshade_dir)}) {
+    FindOwnReShadeLog(dir, exe_utf8, source_path, kPathSize);
+    if (source_path[0] != L'\0') break;
+  }
+  if (source_path[0] == L'\0') {
+    WriteKindF(LineKind::kNormal, "reshade log copy: no ReShade.log found");
+    return;
+  }
+  // renodx-<date>-pid<PID>.log -> reshade-<date>-pid<PID>.log
+  const wchar_t* tail = StartsWithInsensitive(session_name, L"renodx-") ? session_name + 7 : session_name;
+  wchar_t copy_name[MAX_PATH];
+  wchar_t copy_path[kPathSize];
+  if (swprintf_s(copy_name, L"reshade-%ls", tail) < 0 || swprintf_s(copy_path, L"%ls\\%ls", folder, copy_name) < 0) return;
+  PruneLogs(folder, copy_name, L"reshade-");
+  reshade_copy.source = CreateFileW(source_path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                                    OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+  if (reshade_copy.source == INVALID_HANDLE_VALUE) {
+    WriteKindF(LineKind::kNormal, "reshade log copy: ReShade.log not opened, error %lu", GetLastError());
+    return;
+  }
+  reshade_copy.dest = CreateFileW(copy_path, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr, CREATE_ALWAYS,
+                                  FILE_ATTRIBUTE_NORMAL, nullptr);
+  if (reshade_copy.dest == INVALID_HANDLE_VALUE) {
+    WriteKindF(LineKind::kNormal, "reshade log copy: %ls not created, error %lu", copy_name, GetLastError());
+    CloseHandle(reshade_copy.source);
+    reshade_copy.source = INVALID_HANDLE_VALUE;
+    return;
+  }
+  char source_utf8[kPathSize * 3];
+  char copy_utf8[MAX_PATH * 3];
+  WideToUtf8(source_path, source_utf8, sizeof(source_utf8));
+  WideToUtf8(copy_name, copy_utf8, sizeof(copy_utf8));
+  WriteKindF(LineKind::kNormal, "reshade log copy: %s, from %s", copy_utf8, source_utf8);
+  reshade_copy_ready.store(true, std::memory_order_release);
+}
+
+// Every 2 seconds from OnPresentTick: what ReShade added since the last look. A failed read or
+// write stops the copy for the session, with one line in the session log.
+// One copier at a time: the present thread every 2 s, the burst thread after a GPU loss, and the
+// shutdown and switch-off copies. The present thread skips a look while another copies; a forced copy
+// waits up to about 100 ms and then gives up rather than hang an ending process.
+inline std::atomic<bool> reshade_copy_busy{false};
+
+inline bool AcquireReShadeCopy(bool force) {
+  for (int tries = 0;; ++tries) {
+    if (!reshade_copy_busy.exchange(true, std::memory_order_acquire)) return true;
+    if (!force || tries >= 20) return false;
+    Sleep(5);
+  }
+}
+
+// Caller holds reshade_copy_busy.
+inline void CopyReShadeLogBusy(uint64_t now_ms) {
+  reshade_copy.last_ms = now_ms;
+  LARGE_INTEGER size = {};
+  if (GetFileSizeEx(reshade_copy.source, &size) == FALSE) return;
+  const uint64_t end = static_cast<uint64_t>(size.QuadPart);
+  if (end < reshade_copy.offset) reshade_copy.offset = 0;   // ReShade started its log over
+  if (end == reshade_copy.offset) return;
+  bool ok = true;
+  if (reshade_copy.head_end == 0) {
+    ok = CopyRange(std::min<uint64_t>(end, kReShadeCopyHead));
+    if (ok && reshade_copy.offset >= kReShadeCopyHead) reshade_copy.head_end = reshade_copy.written;
+  }
+  if (ok && reshade_copy.head_end != 0 && end > reshade_copy.offset) {
+    if (end - reshade_copy.offset > kReShadeCopyStep) {
+      CopyNote("\r\n[RenoDX: %llu KB of ReShade.log left out here]\r\n", (end - kReShadeCopyStep - reshade_copy.offset) / 1024);
+      reshade_copy.offset = end - kReShadeCopyStep;
+    }
+    ok = CopyRange(end);
+  }
+  if (ok && reshade_copy.written > kReShadeCopyCap) {
+    // Back to the first part; the newest lines follow from the next look.
+    const uint64_t dropped = reshade_copy.written - reshade_copy.head_end;
+    LARGE_INTEGER to = {};
+    to.QuadPart = static_cast<LONGLONG>(reshade_copy.head_end);
+    ok = SetFilePointerEx(reshade_copy.dest, to, nullptr, FILE_BEGIN) != FALSE && SetEndOfFile(reshade_copy.dest) != FALSE;
+    if (ok) {
+      reshade_copy.written = reshade_copy.head_end;
+      CopyNote("\r\n[RenoDX: %llu KB of ReShade.log left out here, to keep this copy small]\r\n", dropped / 1024);
+    }
+  }
+  if (!ok) {
+    WriteKindF(LineKind::kNormal, "reshade log copy: stopped, error %lu", GetLastError());
+    reshade_copy_ready.store(false, std::memory_order_relaxed);
+  }
+}
+
+// force: copy now whatever the 2 s interval says (GPU loss, shutdown, switch off).
+inline void CopyReShadeLog(uint64_t now_ms, bool force = false) {
+  if (!reshade_copy_ready.load(std::memory_order_acquire)) return;
+  if (!force && reshade_copy.last_ms != 0 && now_ms - reshade_copy.last_ms < kReShadeCopyIntervalMs) return;
+  if (!AcquireReShadeCopy(force)) return;
+  CopyReShadeLogBusy(now_ms);
+  reshade_copy_busy.store(false, std::memory_order_release);
+}
+
+// After a GPU loss the game ends within seconds, often without another present, and ReShade writes its
+// own "device lost" lines a little after the game raises the error. A thread of its own copies right
+// away and then over the next 8 seconds, so the copy holds ReShade's last lines however the game ends.
+inline std::atomic<bool> reshade_burst_started{false};
+
+inline DWORD WINAPI ReShadeCopyBurst(LPVOID /*unused*/) {
+  static constexpr DWORD kDelaysMs[] = {0, 100, 150, 250, 500, 1000, 1000, 2000, 3000};
+  for (const DWORD delay : kDelaysMs) {
+    if (delay != 0) Sleep(delay);
+    CopyReShadeLog(GetTickCount64(), true);
+  }
+  return 0;
+}
+
+// Never waits: safe from the GPU loss exception handler.
+inline void StartReShadeCopyBurst() {
+  if (!reshade_copy_ready.load(std::memory_order_acquire)) return;
+  if (reshade_burst_started.exchange(true, std::memory_order_relaxed)) return;
+  if (HANDLE thread = CreateThread(nullptr, 0, &ReShadeCopyBurst, nullptr, 0, nullptr)) CloseHandle(thread);
+}
+
 // Copies the setup a report needs into <log folder>\addons + settings, once per session when
 // asked for (CopySetup): ReShade.ini (which also holds every RenoDX setting), the effect preset it names, every
 // other add-on loaded in this process and every add-on file in ReShade's add-on folder (so one that
@@ -1472,14 +1751,7 @@ inline void CopySetupLocked(const wchar_t* log_folder) {
   wchar_t base[kPathSize] = {};
   wchar_t value[kPathSize];
   wchar_t ini[kPathSize];
-  bool have_base = exe_dir[0] != L'\0' && swprintf_s(ini, L"%ls\\ReShade.ini", exe_dir) > 0
-                   && GetPrivateProfileStringW(L"INSTALL", L"BasePath", L"", value, static_cast<DWORD>(kPathSize), ini) > 0
-                   && ResolveSettingPath(value, reshade_dir, base, kPathSize) && IsFolder(base);
-  if (!have_base) {
-    const DWORD n = GetEnvironmentVariableW(L"RESHADE_BASE_PATH_OVERRIDE", value, static_cast<DWORD>(kPathSize));
-    have_base = n > 0 && n < kPathSize && ResolveSettingPath(value, reshade_dir, base, kPathSize) && IsFolder(base);
-  }
-  if (!have_base) wcscpy_s(base, reshade_dir);
+  ReShadeBaseFolder(reshade_dir, exe_dir, base);
 
   char dest_utf8[kPathSize * 3];
   WideToUtf8(copy.dest, dest_utf8, sizeof(dest_utf8));
@@ -1544,6 +1816,7 @@ inline void ReportGpuLoss(HRESULT reason) {
   RunParts(&Part::on_gpu_loss);
   WriteKindF(LineKind::kImportant, "device removed: reason 0x%08lX (%s)", static_cast<unsigned long>(reason),
              DeviceRemovedReasonName(reason));
+  StartReShadeCopyBurst();
 }
 
 // Any DXGI error: the game raises whatever reason the device reports, DXGI_ERROR_DEVICE_HUNG for a
@@ -1722,6 +1995,7 @@ inline bool StartFile(const char* build_flavor) {
   WriteGpuLinesLocked();
   if (swapchain_known) WriteKindF(LineKind::kNormal, "%s", swapchain_summary);
   StartGpuLossCatchLocked();
+  OpenReShadeCopyLocked(name);
 
 #ifndef RENODX_CRIMSONDESERT_DEBUG_STANDALONE
   {
@@ -1754,6 +2028,7 @@ inline void CopySetup() {
 // Tells the parts, writes "debug logging off" and stops writing. The file stays open for a later Start.
 inline void Stop() {
   if (internal::parts_started.exchange(false, std::memory_order_acq_rel)) internal::RunParts(&Part::on_stop);
+  internal::CopyReShadeLog(GetTickCount64(), true);
   const std::lock_guard lock(internal::state_mutex);
   if (!internal::enabled.load(std::memory_order_relaxed)) return;
   internal::WriteKindF(LineKind::kNormal, "debug logging off");
@@ -1772,6 +2047,7 @@ inline void Shutdown() {
     RemoveVectoredExceptionHandler(handler);
   }
   if (internal::file.load(std::memory_order_acquire) == nullptr) return;
+  internal::CopyReShadeLog(GetTickCount64(), true);
   internal::WriteKindF(LineKind::kImportant, "shutdown presents=%llu",
                        static_cast<unsigned long long>(internal::frame.load(std::memory_order_relaxed)));
 }
@@ -1858,7 +2134,8 @@ inline void LogFlags2(uint32_t custom_flags_2) {
   internal::LogFlagWord(1, custom_flags_2, "flags2", internal::kCustomFlags2Names, std::size(internal::kCustomFlags2Names));
 }
 
-// Every present: late module loads, the flag rate-limit second and the 30 s alive line.
+// Every present: late module loads, the flag rate-limit second, the 30 s alive line and the 2 s
+// ReShade.log copy.
 inline void OnPresentTick() {
   using namespace internal;
   if (!Enabled()) return;
@@ -1895,6 +2172,7 @@ inline void OnPresentTick() {
       LogNewModulesLocked();
     }
   }
+  CopyReShadeLog(now);
 }
 
 // Summary for the crash report: build, flavor, GPU, driver, display, game and Steam build, OS, Wine,

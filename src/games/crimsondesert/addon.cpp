@@ -30,6 +30,7 @@
 #include "./debug_log.hpp"
 #include "./game_settings.hpp"
 #include "./player_location.hpp"
+#include "./position_trail.hpp"
 #include "./rr_detector_hashes.h"
 #include "./rr_menu_reset.hpp"
 #include "./shader_activity.hpp"
@@ -788,6 +789,7 @@ void DisableWineWorldLoadingReplacements() {
 // checks each stop at one atomic load. Turning it on applies at once, with no restart.
 namespace debug_log = renodx::games::crimsondesert::debug_log;
 namespace shader_activity = renodx::games::crimsondesert::shader_activity;
+namespace position_trail = renodx::games::crimsondesert::position_trail;
 namespace rr_menu_reset = renodx::games::crimsondesert::rr_menu_reset;
 
 constexpr const char* kBuildFlavor = "Standard";
@@ -841,6 +843,7 @@ renodx::utils::settings::Setting* debug_logging_setting = new renodx::utils::set
     .section = "Troubleshooting",
     .tooltip =
         "Saves a log for bug reports to the renodx-debug folder next to the game.\n"
+        "For a report, zip that folder and send it.\n"
         "Costs a little performance. Turn it on when asked for a report.",
     // on_change runs before the menu writes the value back, so it reads the slider's own value.
     .on_change = []() { ApplyDebugLogging(debug_logging_setting->GetValue() != 0.f); },
@@ -855,6 +858,31 @@ bool DebugLoggingRowsShown() {
 const std::string build_date = __DATE__;
 const std::string build_time = __TIME__;
 
+// The game's own settings in the debug log: when the log starts, then again each time the game saves
+// them. The file's time is looked at every 5 seconds from the present thread (one file query).
+std::atomic<uint64_t> game_settings_logged_time = 0;
+uint64_t game_settings_checked_ms = 0;
+
+void LogGameSettings() {
+  game_settings_logged_time.store(game_settings::WriteTime(), std::memory_order_relaxed);
+  const std::string block = game_settings::Block();
+  size_t start = 0;
+  while (start < block.size()) {
+    size_t end = block.find('\n', start);
+    if (end == std::string::npos) end = block.size();
+    debug_log::Write("%.*s", static_cast<int>(end - start), block.c_str() + start);
+    start = end + 1;
+  }
+}
+
+void OnPresentGameSettings() {
+  if (!debug_log::Enabled()) return;
+  const uint64_t now_ms = GetTickCount64();
+  if (now_ms - game_settings_checked_ms < 5000) return;
+  game_settings_checked_ms = now_ms;
+  if (game_settings::WriteTime() != game_settings_logged_time.load(std::memory_order_relaxed)) LogGameSettings();
+}
+
 // Build, system, place, the game's settings and every setting that differs from its default, for
 // pasting into a report.
 std::string BuildSupportReport(const renodx::utils::settings::Settings& all_settings) {
@@ -863,7 +891,7 @@ std::string BuildSupportReport(const renodx::utils::settings::Settings& all_sett
   if (report.back() != '\n') report += '\n';
   // Where the player stands, so the spot a report is about can be gone back to. Left out when
   // the game keeps nothing that fits (the main menu, another version of the game).
-  if (const std::string location = player_location::Line(); !location.empty()) report += "Location: " + location + "\n";
+  if (const std::string location = position_trail::Line(); !location.empty()) report += "Location: " + location + "\n";
   report += game_settings::Block();
   report += "Changed settings:";
   for (const auto* setting : all_settings) {
@@ -2847,6 +2875,12 @@ extern "C" __declspec(dllexport) bool AddonInit(HMODULE /*addon_module*/, HMODUL
   return true;
 }
 
+// Runs before ReShade unloads the add-on (the game let go of its last device), outside the loader
+// lock: the Debug Logging position thread is stopped and waited for here, since DllMain must not wait.
+extern "C" __declspec(dllexport) void AddonUninit(HMODULE /*addon_module*/, HMODULE /*reshade_module*/) {
+  position_trail::Shutdown();
+}
+
 BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
   switch (fdw_reason) {
     case DLL_PROCESS_ATTACH:
@@ -2871,6 +2905,16 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
           .on_stop = []() { shader_activity::SetEnabled(false); },
           .on_present = &shader_activity::OnPresent,
           .on_gpu_loss = &shader_activity::OnGpuLost,
+      });
+      // The game's own settings and the player's place, so the renodx-debug folder alone makes a
+      // report. Both cost nothing while the switch is off.
+      debug_log::AddPart({
+          .on_start = &LogGameSettings,
+          .on_present = &OnPresentGameSettings,
+      });
+      debug_log::AddPart({
+          .on_start = &position_trail::Start,
+          .on_stop = &position_trail::Stop,
       });
 
       // Register VRS override hooks BEFORE mods::shader registers its draw hooks,

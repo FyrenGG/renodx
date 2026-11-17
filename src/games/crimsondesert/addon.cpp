@@ -28,6 +28,7 @@
 #include "../../utils/swapchain.hpp"
 #include "./aurora_session.hpp"
 #include "./debug_log.hpp"
+#include "./game_settings.hpp"
 #include "./player_location.hpp"
 #include "./rr_detector_hashes.h"
 #include "./rr_menu_reset.hpp"
@@ -854,7 +855,8 @@ bool DebugLoggingRowsShown() {
 const std::string build_date = __DATE__;
 const std::string build_time = __TIME__;
 
-// Build, system and every setting that differs from its default, for pasting into a report.
+// Build, system, place, the game's settings and every setting that differs from its default, for
+// pasting into a report.
 std::string BuildSupportReport(const renodx::utils::settings::Settings& all_settings) {
   std::string report = "Crimson Desert RenoDX build " + build_date + " " + build_time + " (" + kBuildFlavor + ")\n";
   report += debug_log::HeaderText();
@@ -862,6 +864,7 @@ std::string BuildSupportReport(const renodx::utils::settings::Settings& all_sett
   // Where the player stands, so the spot a report is about can be gone back to. Left out when
   // the game keeps nothing that fits (the main menu, another version of the game).
   if (const std::string location = player_location::Line(); !location.empty()) report += "Location: " + location + "\n";
+  report += game_settings::Block();
   report += "Changed settings:";
   for (const auto* setting : all_settings) {
     if (setting->key.empty()) continue;
@@ -2465,7 +2468,7 @@ renodx::utils::settings::Settings settings = {
         .value_type = renodx::utils::settings::SettingValueType::BUTTON,
         .label = "Copy Support Report",
         .section = "Troubleshooting",
-        .tooltip = "Copies the build, the system and the changed settings\nto the clipboard, to paste into a report.",
+        .tooltip = "Copies the build, the system and the changed settings\nto the clipboard, to paste into a report.\nAlso copies the game's own graphics settings.",
         .on_click = []() {
           const std::string report = BuildSupportReport(settings);
           ImGui::SetClipboardText(report.c_str());

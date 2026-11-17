@@ -31,6 +31,22 @@ float3 RenoDXSurfelVoxelJitter(float3 voxelCoord, float2 pixelCoord, float frame
 }
 // RenoDX: <<< [Patch: SurfelVoxelClipmapJitter]
 
+// RenoDX: >>> [Patch: SurfelVoxelJitterInPlane] [Version: 2.05.00]
+// Description: A lighting lookup displaced toward a candle can select a bright surface sample in front
+// of the wall and leave a square white patch behind the flame. Keep the random offset perpendicular
+// to the lookup direction so samples vary across the surface at the intended depth.
+float3 RenoDXSurfelVoxelJitterInPlane(float3 voxelCoord, float2 pixelCoord, float frameIndex, uint frameNumber, float3 lookupDirection) {
+  float3 jittered = RenoDXSurfelVoxelJitter(voxelCoord, pixelCoord, frameIndex, frameNumber);
+  float3 offset = jittered - voxelCoord;
+  float lengthSq = dot(lookupDirection, lookupDirection);
+  if (lengthSq > 1e-8f) {
+    float3 axis = lookupDirection * rsqrt(lengthSq);
+    offset -= dot(offset, axis) * axis;
+  }
+  return voxelCoord + offset;
+}
+// RenoDX: <<< [Patch: SurfelVoxelJitterInPlane]
+
 
 Texture3D<float> __3__36__0__1__g_skyVisibilityVoxelsTexturesLikeUav : register(t243, space36);
 
@@ -2459,9 +2475,10 @@ void main(
           _423 = _422.x;
           _424 = _422.y;
           _425 = _422.z;
-          // RenoDX: >>> [Patch: SurfelVoxelClipmapJitter] [Version: 1.16.00]
-          // Description: Jitters this native voxel coordinate before integer quantization when Snow / Fog Lighting Fixes is active; when disabled, the helper returns the coordinate unchanged.
-          float3 _rndx_surfel_jitter_436 = RenoDXSurfelVoxelJitter(float3(((_412 + _322) * _398) + _423, ((_413 + _323) * _398) + _424, ((_414 + _324) * _398) + _425), float2(_74, _75), _177, _frameNumber.x);
+          // RenoDX: >>> [Patch: SurfelVoxelClipmapJitter] [Version: 2.05.00]
+          // Description: With Snow / Fog Lighting Fixes enabled, offset the lighting sample perpendicular to the surface normal
+          // before rounding to a grid cell. This preserves its depth along the lookup direction.
+          float3 _rndx_surfel_jitter_436 = RenoDXSurfelVoxelJitterInPlane(float3(((_412 + _322) * _398) + _423, ((_413 + _323) * _398) + _424, ((_414 + _324) * _398) + _425), float2(_74, _75), _177, _frameNumber.x, float3(select(_206, _312, _232), select(_206, _313, _233), select(_206, _314, _234)));
           _432 = (int)(floor(_rndx_surfel_jitter_436.x));
           _433 = (int)(floor(_rndx_surfel_jitter_436.y));
           _434 = (int)(floor(_rndx_surfel_jitter_436.z));
@@ -2514,9 +2531,10 @@ void main(
             _516 = _515.x;
             _517 = _515.y;
             _518 = _515.z;
-            // RenoDX: >>> [Patch: SurfelVoxelClipmapJitter] [Version: 1.16.00]
-            // Description: Jitters this native voxel coordinate before integer quantization when Snow / Fog Lighting Fixes is active; when disabled, the helper returns the coordinate unchanged.
-            float3 _rndx_surfel_jitter_529 = RenoDXSurfelVoxelJitter(float3((((_322 - _480) + _505) * _491) + _516, (((_323 - _480) + _506) * _491) + _517, (((_324 - _480) + _507) * _491) + _518), float2(_74, _75), _177, _frameNumber.x);
+            // RenoDX: >>> [Patch: SurfelVoxelClipmapJitter] [Version: 2.05.00]
+            // Description: With Snow / Fog Lighting Fixes enabled, offset the lighting sample perpendicular to the surface normal
+            // before rounding to a grid cell. This preserves its depth along the lookup direction.
+            float3 _rndx_surfel_jitter_529 = RenoDXSurfelVoxelJitterInPlane(float3((((_322 - _480) + _505) * _491) + _516, (((_323 - _480) + _506) * _491) + _517, (((_324 - _480) + _507) * _491) + _518), float2(_74, _75), _177, _frameNumber.x, float3(select(_206, _312, _232), select(_206, _313, _233), select(_206, _314, _234)));
             _525 = (int)(floor(_rndx_surfel_jitter_529.x));
             _526 = (int)(floor(_rndx_surfel_jitter_529.y));
             _527 = (int)(floor(_rndx_surfel_jitter_529.z));
@@ -3313,9 +3331,10 @@ void main(
             _1749 = _1748.x;
             _1750 = _1748.y;
             _1751 = _1748.z;
-            // RenoDX: >>> [Patch: SurfelVoxelClipmapJitter] [Version: 1.16.00]
-            // Description: Jitters this native voxel coordinate before integer quantization when Snow / Fog Lighting Fixes is active; when disabled, the helper returns the coordinate unchanged.
-            float3 _rndx_surfel_jitter_1759 = RenoDXSurfelVoxelJitter(float3(((_1738 + _1709) * _1724) + _1749, ((_1739 + _1710) * _1724) + _1750, ((_1740 + _1711) * _1724) + _1751), float2(_74, _75), _177, _frameNumber.x);
+            // RenoDX: >>> [Patch: SurfelVoxelClipmapJitter] [Version: 2.05.00]
+            // Description: With Snow / Fog Lighting Fixes enabled, offset the lighting sample perpendicular to the ray direction
+            // before rounding to a grid cell. This preserves its depth along the lookup direction.
+            float3 _rndx_surfel_jitter_1759 = RenoDXSurfelVoxelJitterInPlane(float3(((_1738 + _1709) * _1724) + _1749, ((_1739 + _1710) * _1724) + _1750, ((_1740 + _1711) * _1724) + _1751), float2(_74, _75), _177, _frameNumber.x, float3(_203, _204, _205));
             _1758 = (int)(floor(_rndx_surfel_jitter_1759.x));
             _1759 = (int)(floor(_rndx_surfel_jitter_1759.y));
             _1760 = (int)(floor(_rndx_surfel_jitter_1759.z));
@@ -3368,9 +3387,10 @@ void main(
               _1841 = _1840.x;
               _1842 = _1840.y;
               _1843 = _1840.z;
-              // RenoDX: >>> [Patch: SurfelVoxelClipmapJitter] [Version: 1.16.00]
-              // Description: Jitters this native voxel coordinate before integer quantization when Snow / Fog Lighting Fixes is active; when disabled, the helper returns the coordinate unchanged.
-              float3 _rndx_surfel_jitter_1851 = RenoDXSurfelVoxelJitter(float3((((_1709 - _1805) + _1830) * _1816) + _1841, (((_1710 - _1805) + _1831) * _1816) + _1842, (((_1711 - _1805) + _1832) * _1816) + _1843), float2(_74, _75), _177, _frameNumber.x);
+              // RenoDX: >>> [Patch: SurfelVoxelClipmapJitter] [Version: 2.05.00]
+              // Description: With Snow / Fog Lighting Fixes enabled, offset the lighting sample perpendicular to the ray direction
+              // before rounding to a grid cell. This preserves its depth along the lookup direction.
+              float3 _rndx_surfel_jitter_1851 = RenoDXSurfelVoxelJitterInPlane(float3((((_1709 - _1805) + _1830) * _1816) + _1841, (((_1710 - _1805) + _1831) * _1816) + _1842, (((_1711 - _1805) + _1832) * _1816) + _1843), float2(_74, _75), _177, _frameNumber.x, float3(_203, _204, _205));
               _1850 = (int)(floor(_rndx_surfel_jitter_1851.x));
               _1851 = (int)(floor(_rndx_surfel_jitter_1851.y));
               _1852 = (int)(floor(_rndx_surfel_jitter_1851.z));
@@ -4928,9 +4948,10 @@ void main(
               _4793 = _4792.x;
               _4794 = _4792.y;
               _4795 = _4792.z;
-              // RenoDX: >>> [Patch: SurfelVoxelClipmapJitter] [Version: 1.16.00]
-              // Description: Jitters this native voxel coordinate before integer quantization when Snow / Fog Lighting Fixes is active; when disabled, the helper returns the coordinate unchanged.
-              float3 _rndx_surfel_jitter_4688 = RenoDXSurfelVoxelJitter(float3(((_4782 + _4711) * _4768) + _4793, ((_4783 + _4710) * _4768) + _4794, ((_4784 + _4709) * _4768) + _4795), float2(_74, _75), _177, _frameNumber.x);
+              // RenoDX: >>> [Patch: SurfelVoxelClipmapJitter] [Version: 2.05.00]
+              // Description: With Snow / Fog Lighting Fixes enabled, offset the lighting sample perpendicular to the ray direction
+              // before rounding to a grid cell. This preserves its depth along the lookup direction.
+              float3 _rndx_surfel_jitter_4688 = RenoDXSurfelVoxelJitterInPlane(float3(((_4782 + _4711) * _4768) + _4793, ((_4783 + _4710) * _4768) + _4794, ((_4784 + _4709) * _4768) + _4795), float2(_74, _75), _177, _frameNumber.x, float3(_4617, _4621, _4624));
               _4802 = (int)(floor(_rndx_surfel_jitter_4688.x));
               _4803 = (int)(floor(_rndx_surfel_jitter_4688.y));
               _4804 = (int)(floor(_rndx_surfel_jitter_4688.z));

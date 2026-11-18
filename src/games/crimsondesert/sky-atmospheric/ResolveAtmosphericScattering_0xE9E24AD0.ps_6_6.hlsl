@@ -128,15 +128,18 @@ struct OutputSignature {
 // RenoDX: >>> [Patch: AtmospherePairedDepthValidation] [Version: 2.03.00]
 // Description: Uses depth-matched atmosphere pairs for foreground reconstruction and
 // temporal accumulation. Missing support retains the native current pair with invalid
-// depth for compositing instead of removing the atmosphere.
-bool RenoDXFogDepthMatches(float sampleDepth, float targetLinearDepth, bool history) {
-  if (!isfinite(sampleDepth) || !(sampleDepth >= 1e-07f)) return false;
+// depth for compositing instead of removing the atmosphere. A zero (sky) depth maps to
+// the game's own sky distance, so far geometry and sky pair only where the game's far
+// tolerance already treats them as one depth (beyond about 29 km). Current samples
+// and history use that same tolerance: a receiver on the horizon reads sky one frame
+// and far terrain the next as its depth texel rotates, so both paths must accept the
+// same samples or the horizon flickers.
+bool RenoDXFogDepthMatches(float sampleDepth, float targetLinearDepth) {
+  if (!isfinite(sampleDepth) || !(sampleDepth >= 0.0f)) return false;
   const float sampleLinearDepth = _nearFarProj.x / max(1e-07f, sampleDepth);
   const float minimumDepth = min(sampleLinearDepth, targetLinearDepth);
   const float maximumDepth = max(sampleLinearDepth, targetLinearDepth);
-  const float tolerance = history
-      ? 0.1f + max(0.0f, minimumDepth - 20000.0f) * 0.0001f
-      : 0.1f;
+  const float tolerance = 0.1f + max(0.0f, minimumDepth - 20000.0f) * 0.0001f;
   return (maximumDepth - minimumDepth) / max(1e-06f, maximumDepth) <= tolerance;
 }
 
@@ -158,7 +161,7 @@ RenoDXFogHistory RenoDXLoadFogHistory(float2 uv, float targetLinearDepth, bool p
   const int2 pointXY = clamp(int2(floor(uv * float2(dimensions))), int2(0, 0), dimensions - 1);
   if (pointHistory) {
     const float4 pointRadiance = __3__36__0__0__g_texSkyInscatterHistory.Load(int3(pointXY, 0));
-    if (RenoDXFogDepthMatches(pointRadiance.a, targetLinearDepth, true)) {
+    if (RenoDXFogDepthMatches(pointRadiance.a, targetLinearDepth)) {
       result.radiance = pointRadiance.rgb;
       result.transmittance = __3__36__0__0__g_texSkyExtinctionHistory.Load(int3(pointXY, 0)).rgb;
       result.valid = true;
@@ -177,7 +180,7 @@ RenoDXFogHistory RenoDXLoadFogHistory(float2 uv, float targetLinearDepth, bool p
       const float weight = (x == 0 ? 1.0f - fraction.x : fraction.x)
                          * (y == 0 ? 1.0f - fraction.y : fraction.y);
       const float4 radiance = __3__36__0__0__g_texSkyInscatterHistory.Load(int3(xy, 0));
-      const bool valid = RenoDXFogDepthMatches(radiance.a, targetLinearDepth, true);
+      const bool valid = RenoDXFogDepthMatches(radiance.a, targetLinearDepth);
       everyContributingTapValid = everyContributingTapValid && (weight == 0.0f || valid);
       if (valid && weight > 0.0f) {
         const float depthError = abs(_nearFarProj.x / max(1e-07f, radiance.a) - targetLinearDepth);
@@ -225,7 +228,7 @@ OutputSignature RenoDXResolveForegroundFog(int2 centerXY, float2 historyUV, floa
         const float3 transmittance = __3__36__0__0__g_texSkyExtinction.Load(int3(xy, 0)).rgb;
         allGeometry = allGeometry && radiance.a >= 1e-07f;
         allOpaque = allOpaque && dot(transmittance, float3(0.212671f, 0.71516f, 0.072169f)) < 0.01f;
-        if (RenoDXFogDepthMatches(radiance.a, targetLinearDepth, false)) {
+        if (RenoDXFogDepthMatches(radiance.a, targetLinearDepth)) {
           minimumRadiance = min(minimumRadiance, radiance.rgb);
           maximumRadiance = max(maximumRadiance, radiance.rgb);
           minimumTransmittance = min(minimumTransmittance, transmittance);
@@ -269,12 +272,13 @@ OutputSignature RenoDXResolveForegroundFog(int2 centerXY, float2 historyUV, floa
 // RenoDX: <<< [Patch: AtmospherePairedDepthValidation]
 
 // RenoDX: >>> [Patch: AtmosphereSkyPairedDepthValidation] [Version: 2.03.00]
-// Description: Reconstructs sky only from atmosphere pairs carrying sky depth. The
-// producer retains raw depth, while resolved history uses a zero sky tag. Unsupported
-// current or history samples never enter the color bounds or temporal blend. Without
-// support, the native current pair remains available to compositing with invalid depth.
+// Description: Reconstructs sky only from atmosphere pairs carrying sky depth, or a
+// depth the game's far tolerance cannot tell from the sky. The producer retains raw
+// depth, while resolved history uses a zero sky tag. Unsupported current or history
+// samples never enter the color bounds or temporal blend. Without support, the native
+// current pair remains available to compositing with invalid depth.
 bool RenoDXCurrentSkyDepth(float depth) {
-  return isfinite(depth) && depth >= 0.0f && depth < 1e-07f;
+  return RenoDXFogDepthMatches(depth, _nearFarProj.x * 1e+07f);
 }
 
 RenoDXFogHistory RenoDXLoadSkyHistory(float2 uv, bool pointHistory) {
@@ -289,7 +293,7 @@ RenoDXFogHistory RenoDXLoadSkyHistory(float2 uv, bool pointHistory) {
   const int2 pointXY = clamp(int2(floor(uv * float2(dimensions))), int2(0, 0), dimensions - 1);
   if (pointHistory) {
     const float4 pointRadiance = __3__36__0__0__g_texSkyInscatterHistory.Load(int3(pointXY, 0));
-    if (pointRadiance.a == 0.0f) {
+    if (RenoDXCurrentSkyDepth(pointRadiance.a)) {
       result.radiance = pointRadiance.rgb;
       result.transmittance = __3__36__0__0__g_texSkyExtinctionHistory.Load(int3(pointXY, 0)).rgb;
       result.valid = true;
@@ -307,7 +311,7 @@ RenoDXFogHistory RenoDXLoadSkyHistory(float2 uv, bool pointHistory) {
       const float weight = (x == 0 ? 1.0f - fraction.x : fraction.x)
                          * (y == 0 ? 1.0f - fraction.y : fraction.y);
       const float4 radiance = __3__36__0__0__g_texSkyInscatterHistory.Load(int3(xy, 0));
-      const bool valid = radiance.a == 0.0f;
+      const bool valid = RenoDXCurrentSkyDepth(radiance.a);
       everyContributingTapValid = everyContributingTapValid && (weight == 0.0f || valid);
       if (valid && weight > 0.0f) {
         const float2 displacement = float2(xy) - samplePosition;
@@ -329,18 +333,21 @@ RenoDXFogHistory RenoDXLoadSkyHistory(float2 uv, bool pointHistory) {
 }
 
 // RenoDX: >>> [Patch: AtmosphereSkyHistoryProjection] [Version: 2.03.00]
-// Description: Reprojects the sky direction between the jittered current and
-// history grids. Keeping the direction homogeneous removes camera translation
-// and camera-relative origin changes; invalid projections admit no history.
+// Description: Reprojects the sky direction between the unjittered current and
+// history grids, as the game does for geometry. Jittered grids moved the bilinear
+// history fetch by the jitter step every frame and softened the sky, which showed
+// as a hard line where far terrain meets it. Keeping the direction homogeneous
+// removes camera translation and camera-relative origin changes; invalid
+// projections admit no history.
 float2 RenoDXSkyHistoryUV(float2 sourceUV) {
-  const float4 farH = mul(_invViewProjRelative, float4(sourceUV.x * 2.0f - 1.0f, 1.0f - sourceUV.y * 2.0f, 0.0f, 1.0f));
+  const float4 farH = mul(_invViewProjRelativeNoJitter, float4(sourceUV.x * 2.0f - 1.0f, 1.0f - sourceUV.y * 2.0f, 0.0f, 1.0f));
   // Inverse-projection column 2 is the homogeneous perspective camera center.
   // Remove that center before setting w=0, including finite-far projections.
-  const float4 cameraH = float4(_invViewProjRelative[0].z, _invViewProjRelative[1].z,
-                               _invViewProjRelative[2].z, _invViewProjRelative[3].z);
+  const float4 cameraH = float4(_invViewProjRelativeNoJitter[0].z, _invViewProjRelativeNoJitter[1].z,
+                               _invViewProjRelativeNoJitter[2].z, _invViewProjRelativeNoJitter[3].z);
   if (any(!isfinite(farH)) || any(!isfinite(cameraH)) || cameraH.w == 0.0f) return float2(-1.0f, -1.0f);
   const float3 direction = farH.xyz - cameraH.xyz * (farH.w / cameraH.w);
-  const float4 previousClip = mul(_viewProjRelativePrev, float4(direction, 0.0f));
+  const float4 previousClip = mul(_viewProjRelativeNoJitterPrev, float4(direction, 0.0f));
   if (any(!isfinite(previousClip)) || previousClip.w <= 0.0f) return float2(-1.0f, -1.0f);
   const float2 previousNDC = previousClip.xy / previousClip.w;
   return float2(previousNDC.x * 0.5f + 0.5f, 0.5f - previousNDC.y * 0.5f);

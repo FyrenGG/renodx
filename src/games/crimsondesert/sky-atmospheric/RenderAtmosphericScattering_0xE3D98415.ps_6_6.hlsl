@@ -518,10 +518,12 @@ OutputSignature main(
     // the foreground pixel. Unsupported selections search the existing parity-directed
     // footprint for a paired-depth match. If none exists, retain the native selection
     // rather than treating missing support as an atmosphere-free foreground pixel.
+    // A zero (sky) tag maps to the game's sky distance, so far geometry keeps a sky
+    // pair where the game's own far tolerance already mixes them (beyond about 29 km).
     // Native sky selection, froxel composition and refraction tint remain unchanged.
     if (ATMOSPHERIC_FOLIAGE_FLICKER_FIX != 0.0f && _75 >= 1e-07f && _75 != 1.0f) {
       bool renodx_selected_valid = false;
-      if (isfinite(_280.a) && _280.a >= 1e-07f) {
+      if (isfinite(_280.a) && _280.a >= 0.0f) {
         const float renodx_selected_depth = _nearFarProj.x / max(1e-07f, _280.a);
         const float renodx_minimum_depth = min(_154, renodx_selected_depth);
         const float renodx_maximum_depth = max(_154, renodx_selected_depth);
@@ -542,7 +544,7 @@ OutputSignature main(
                 + float2(renodx_x * renodx_direction.x, renodx_y * renodx_direction.y) * renodx_texel_step;
             const float4 renodx_pair = __3__36__0__0__g_texSkyInscatter.SampleLevel(
                 __0__4__0__0__g_staticPointClamp, renodx_uv, 0.0f);
-            if (isfinite(renodx_pair.a) && renodx_pair.a >= 1e-07f) {
+            if (isfinite(renodx_pair.a) && renodx_pair.a >= 0.0f) {
               const float renodx_sample_depth = _nearFarProj.x / max(1e-07f, renodx_pair.a);
               const float renodx_minimum_depth = min(_154, renodx_sample_depth);
               const float renodx_maximum_depth = max(_154, renodx_sample_depth);

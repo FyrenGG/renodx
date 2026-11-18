@@ -897,6 +897,9 @@ void main(
       // current or history support. The nearest point to the full-resolution receiver supplies
       // both L/T without filtering. Missing support retains native
       // behavior; this path never synthesizes missing atmospheric radiance.
+      // A native pair from geometry the game's far tolerance cannot tell from
+      // the sky (beyond about 29 km) stays native, so far terrain meets the sky
+      // without a hard line.
       [branch]
       if (ATMOSPHERIC_FOLIAGE_FLICKER_FIX != 0.0f && _85 != 10 && _85 != 24
           && __3__36__0__0__g_depth.Load(int3(_56, _58, 0)) < 1e-07f) {
@@ -914,7 +917,16 @@ void main(
             && float(renodx_full_width) == _bufferSizeAndInvSize.x
             && float(renodx_full_height) == _bufferSizeAndInvSize.y;
         if (renodx_matching_grids) {
-          bool renodx_sky_pair = _788.w == 0.0f;
+          bool renodx_native_far = false;
+          if (isfinite(_788.w) && _788.w >= 1e-07f) {
+            const float renodx_native_linear = _nearFarProj.x / _788.w;
+            const float renodx_sky_linear = _nearFarProj.x * 1e+07f;
+            const float renodx_min = min(renodx_native_linear, renodx_sky_linear);
+            const float renodx_max = max(renodx_native_linear, renodx_sky_linear);
+            renodx_native_far = (renodx_max - renodx_min) / renodx_max
+                <= 0.1f + max(0.0f, renodx_min - 20000.0f) * 0.0001f;
+          }
+          bool renodx_sky_pair = _788.w == 0.0f || renodx_native_far;
           if (!renodx_sky_pair) {
             const float2 renodx_dimensions = float2(renodx_width, renodx_height);
             const int2 renodx_max_texel = int2(renodx_width, renodx_height) - 1;
@@ -981,7 +993,7 @@ void main(
               _793 = __3__36__0__0__g_texSkyExtinction.SampleLevel(__0__4__0__0__g_staticPointClamp, renodx_best_uv, 0.0f);
             }
           }
-          if (renodx_sky_pair) _727 = 1;
+          if (renodx_sky_pair && !renodx_native_far) _727 = 1;
         }
       }
       // RenoDX: <<< [Patch: AtmosphereSkyPairedDepthValidation]

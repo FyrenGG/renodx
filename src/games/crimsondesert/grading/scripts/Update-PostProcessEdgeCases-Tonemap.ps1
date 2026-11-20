@@ -66,6 +66,8 @@ $files = @(Get-ChildItem -LiteralPath $folderPath -File -Filter '*.hlsl')
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
 $patchVersion = '1.13.00'
+# FinalizeSDR gate also requires the tonemap branch (2.05.00): tonemap-off draws carry HDR scene color.
+$finalizeSdrPatchVersion = '2.05.00'
 # The dependency-binding arrangement is a separately authored patch and carries its own
 # version; it is not a variant of the tonemap treatment above.
 $bindingsPatchVersion = '1.16.00'
@@ -558,9 +560,9 @@ foreach ($file in $files) {
                 $y = $svMatch.Groups['y'].Value
                 $z = $svMatch.Groups['z'].Value
                 $finBlock =
-                    "$ind// RenoDX: >>> [Patch: PostProcessMaterialFinalizeSDR] [Version: $patchVersion]$newline" +
-                    "$ind// Description: For SDR output, this PostProcessMaterial permutation can be the visible final output while its effect draws: it writes the display target directly when _etcParams.z == 0 and no standalone SDR final pass draws after it. Without this block, the RenoDX white point/color-temperature adjustment, Purkinje night handling, and SDR gamma finalization are skipped for the duration of the effect and return when it stops drawing. Applies FinalizeSDR to the post-letterbox color in the same pipeline position where the standalone SDR final pass finalizes.$newline" +
-                    "$ind" + "if (CUSTOM_BASIC_POSTPROCESS_FINAL == 1.f && !(_etcParams.z > 0.0f)) {$newline" +
+                    "$ind// RenoDX: >>> [Patch: PostProcessMaterialFinalizeSDR] [Version: $finalizeSdrPatchVersion]$newline" +
+                    "$ind// Description: For SDR output, this PostProcessMaterial permutation can be the visible final output while its effect draws: it writes the display target directly when its tonemap branch runs (_localToneMappingParams.w > 0) with _etcParams.z == 0, the condition of the vanilla final-output suite above, and no standalone SDR final pass draws after it. Without this block, the RenoDX white point/color-temperature adjustment, Purkinje night handling, and SDR gamma finalization are skipped for the duration of the effect and return when it stops drawing. Applies FinalizeSDR to the post-letterbox color in the same pipeline position where the standalone SDR final pass finalizes. Draws with the tonemap branch off pass scene-linear HDR color on to a later pass that tonemaps it, so they are left alone: FinalizeSDR there would run the Purkinje and black crush steps twice, and with a White Point other than 6500K its black crush gamma turns the channels that the white point shift pushes below zero into NaN, which the later passes spread into black blocks.$newline" +
+                    "$ind" + "if (CUSTOM_BASIC_POSTPROCESS_FINAL == 1.f && _localToneMappingParams.w > 0.0f && !(_etcParams.z > 0.0f)) {$newline" +
                     "$ind  float3 _rndx_final_color = FinalizeSDR(float3($x, $y, $z), _sunDirection.y, _moonDirection.y);$newline" +
                     "$ind  $x = _rndx_final_color.x;$newline" +
                     "$ind  $y = _rndx_final_color.y;$newline" +

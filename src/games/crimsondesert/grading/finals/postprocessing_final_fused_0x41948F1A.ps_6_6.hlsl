@@ -169,6 +169,7 @@ float4 main(
   linear float2 TEXCOORD : TEXCOORD
 ) : SV_Target {
   float4 SV_Target;
+  float _17;
   float _83;
   float _84;
   float _101;
@@ -193,13 +194,22 @@ float4 main(
   float _837;
   float _838;
   float _839;
+  float _21;
+  float _22;
+  float _23;
   float _26;
+  float _27;
   float _28;
+  float _29;
+  float _30;
   float _44;
   float _62;
   float _63;
   float4 _87;
   float4 _95;
+  float _108;
+  float _129;
+  float _136;
   float _137;
   float _138;
   float _142;
@@ -208,20 +218,38 @@ float4 main(
   float _156;
   float _160;
   float _166;
+  float _175;
+  float _178;
   float _179;
+  float _198;
+  float _199;
+  float _200;
+  float _202;
+  float _203;
+  float _204;
+  float _206;
+  float _207;
+  float _208;
   float _209;
   float _211;
   float _213;
   float _227;
   float _228;
   float _229;
+  float _230;
   float _231;
   float _238;
   float _239;
   float _240;
+  float _242;
+  float _244;
+  float _245;
+  float _246;
+  float _247;
   float _275;
   float _276;
   float _277;
+  float _279;
   float _280;
   float _281;
   float _282;
@@ -234,6 +262,7 @@ float4 main(
   float _328;
   float _362;
   float _366;
+  float _367;
   float _368;
   float _369;
   float _370;
@@ -248,6 +277,7 @@ float4 main(
   float _451;
   float _452;
   float _453;
+  float _454;
   float _455;
   float _462;
   float _463;
@@ -269,6 +299,7 @@ float4 main(
   float _570;
   float _571;
   float _574;
+  float _580;
   float _582;
   float _597;
   float _598;
@@ -281,40 +312,77 @@ float4 main(
   float _647;
   float _654;
   float _657;
+  float _681;
   float _683;
   float _687;
   float _688;
   float _689;
   float _690;
+  float _692;
   float _695;
+  float _715;
+  float _716;
   float _720;
   float _724;
   float _725;
   float _726;
   float _727;
+  float _729;
+  float _730;
+  float _731;
+  float _733;
+  float _734;
+  float _735;
+  float _737;
+  float _738;
+  float _739;
+  float _752;
   float _757;
   float _768;
   float _769;
   float _770;
+  float _772;
+  float _773;
+  float _774;
+  float _776;
+  float _777;
+  float _778;
+  float _780;
+  float _781;
+  float _782;
+  float _784;
+  float _785;
+  float _786;
   float _798;
   float _801;
   float _802;
+  float _803;
+  float _804;
   float _818;
   float _819;
   float _823;
-  if (_postProcessParams1.z > 0.0f) {
-    _26 = ((_postProcessParams1.x * 0.5f) * _screenSizeAndInvSize.y) * _screenSizeAndInvSize.z;
-    _28 = _postProcessParams1.y * -0.5f;
+  float _828;
+  float _832;
+  _17 = _postProcessParams1.z;
+  if (_17 > 0.0f) {
+    _21 = _screenSizeAndInvSize.y;
+    _22 = _screenSizeAndInvSize.z;
+    _23 = _postProcessParams1.x;
+    _26 = ((_23 * 0.5f) * _21) * _22;
+    _27 = _postProcessParams1.y;
+    _28 = _27 * -0.5f;
+    _29 = _screenSizeAndInvSize.w;
+    _30 = _postProcessParams1.w;
     [branch]
-    if (_postProcessParams1.w > 0.5f) {
-      _44 = 1.0f - (max(max(max((abs(_26) - (_screenSizeAndInvSize.z * 4.0f)), 0.0f), max((abs(_28) - (_screenSizeAndInvSize.w * 4.0f)), 0.0f)), 0.004f) * 2.0f);
-      _83 = min(max(((0.5f - _26) + (_44 * (TEXCOORD.x + -0.5f))), _screenSizeAndInvSize.z), (1.0f - _screenSizeAndInvSize.z));
-      _84 = min(max(((0.5f - _28) + (_44 * (TEXCOORD.y + -0.5f))), _screenSizeAndInvSize.w), (1.0f - _screenSizeAndInvSize.w));
+    if (_30 > 0.5f) {
+      _44 = 1.0f - (max(max(max((abs(_26) - (_22 * 4.0f)), 0.0f), max((abs(_28) - (_29 * 4.0f)), 0.0f)), 0.004f) * 2.0f);
+      _83 = min(max(((0.5f - _26) + (_44 * (TEXCOORD.x + -0.5f))), _22), (1.0f - _22));
+      _84 = min(max(((0.5f - _28) + (_44 * (TEXCOORD.y + -0.5f))), _29), (1.0f - _29));
     } else {
-      _62 = 1.0f - (_screenSizeAndInvSize.z * 2.0f);
-      _63 = 1.0f - (_screenSizeAndInvSize.w * 2.0f);
-      _83 = (((1.0f - abs(1.0f - abs(((TEXCOORD.x - _screenSizeAndInvSize.z) - _26) / _62))) * _62) + _screenSizeAndInvSize.z);
-      _84 = (((1.0f - abs(1.0f - abs(((TEXCOORD.y - _28) - _screenSizeAndInvSize.w) / _63))) * _63) + _screenSizeAndInvSize.w);
+      _62 = 1.0f - (_22 * 2.0f);
+      _63 = 1.0f - (_29 * 2.0f);
+      _83 = (((1.0f - abs(1.0f - abs(((TEXCOORD.x - _22) - _26) / _62))) * _62) + _22);
+      _84 = (((1.0f - abs(1.0f - abs(((TEXCOORD.y - _28) - _29) / _63))) * _63) + _29);
     }
     _87 = __3__36__0__0__g_sceneColor.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_83, _84), 0.0f);  // [sem: _3__36__0__0__g_sceneColor_sampleLod]
     _101 = _83;
@@ -332,9 +400,10 @@ float4 main(
     _105 = _95.z;
     _106 = _95.w;
   }
-  if (_postProcessParams.w > 0.0f) {
-    _126 = (((float4)(__3__36__0__0__g_sceneColor.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((_postProcessParams.w * ((TEXCOORD.x * 0.003f) + -0.0015f)) + _101), _102), 0.0f))).x);
-    _127 = (((float4)(__3__36__0__0__g_sceneColor.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_101, ((_postProcessParams.w * ((TEXCOORD.y * 0.003f) + -0.0015f)) + _102)), 0.0f))).z);
+  _108 = _postProcessParams.w;
+  if (_108 > 0.0f) {
+    _126 = (((float4)(__3__36__0__0__g_sceneColor.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((_108 * ((TEXCOORD.x * 0.003f) + -0.0015f)) + _101), _102), 0.0f))).x);
+    _127 = (((float4)(__3__36__0__0__g_sceneColor.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_101, ((_108 * ((TEXCOORD.y * 0.003f) + -0.0015f)) + _102)), 0.0f))).z);
   } else {
     _126 = _103;
     _127 = _105;
@@ -345,19 +414,21 @@ float4 main(
   _127 = lerp(_105, _127, CUSTOM_CHROMATIC_ABERRATION);
   // RenoDX: <<< [Patch: FinalChromaticAberration]
 
+  _129 = _slopeParams.w;
   // RenoDX: >>> [Patch: CustomFilmGrainGate] [Version: 1.16.00]
   // Description: Keeps the native film-grain branch enabled only when its native strength is positive and RenoDX custom film grain is not selected. RenoDX Off clears the custom type flag, restoring the native condition.
   bool vanilla_film_grain = (_slopeParams.w > 0.0f) && CUSTOM_FILM_GRAIN_TYPE == 0;
   if (vanilla_film_grain) {
   // RenoDX: <<< [Patch: CustomFilmGrainGate]
-    _137 = ((TEXCOORD.y + 4.0f) * (TEXCOORD.x + 4.0f)) * _time.x;
+    _136 = _time.x;
+    _137 = ((TEXCOORD.y + 4.0f) * (TEXCOORD.x + 4.0f)) * _136;
     _138 = _137 * 0.7692308f;
     _142 = frac(abs(_138));
     _147 = _137 * 0.08130081f;
     _151 = frac(abs(_147));
     _156 = ((select((_147 >= (-0.0f - _147)), _151, (-0.0f - _151)) * 1230.0f) + 10.0f) * ((select((_138 >= (-0.0f - _138)), _142, (-0.0f - _142)) * 13.0f) + 1.0f);
     _160 = frac(abs(_156));
-    _166 = ((0.0075000525f - (select((_156 >= (-0.0f - _156)), _160, (-0.0f - _160)) * 0.15f)) * _slopeParams.w) + 1.0f;
+    _166 = ((0.0075000525f - (select((_156 >= (-0.0f - _156)), _160, (-0.0f - _160)) * 0.15f)) * _129) + 1.0f;
     _171 = (_166 * _126);
     _172 = (_166 * _104);
     _173 = (_166 * _127);
@@ -366,10 +437,21 @@ float4 main(
     _172 = _104;
     _173 = _127;
   }
-  _179 = (_exposure0.x * 0.65f) * _userImageAdjust.z;
-  _209 = _179 * _slopeParams.x;
-  _211 = _179 * _slopeParams.y;
-  _213 = _179 * _slopeParams.z;
+  _175 = _exposure0.x;
+  _178 = _userImageAdjust.z;
+  _179 = (_175 * 0.65f) * _178;
+  _198 = _slopeParams.x;
+  _199 = _slopeParams.y;
+  _200 = _slopeParams.z;
+  _202 = _offsetParams.x;
+  _203 = _offsetParams.y;
+  _204 = _offsetParams.z;
+  _206 = _powerParams.x;
+  _207 = _powerParams.y;
+  _208 = _powerParams.z;
+  _209 = _179 * _198;
+  _211 = _179 * _199;
+  _213 = _179 * _200;
   // RenoDX: >>> [Patch: FusedFinalTonemapReplace] [Version: 1.13.00]
   // Description: This standalone-final permutation inlines the vanilla tonemap pipeline directly in the final pass and runs it unconditionally on the raw scene color, so an unreplaced permutation renders the whole screen with the vanilla look whenever the game selects it. This block replaces everything from the color-matrix grade through the per-permutation tone curve and output transform with the shared TonemapReplacer. The vanilla screen fade that was fused with the curve output is re-emitted below so the untouched downstream suite - wash, user brightness and contrast, user gamma, color-blind matrix where present, vignette, letterbox, and the alpha passthrough - keeps running unchanged on the replaced color.
   float3 _rndx_tonemapped_color = TonemapReplacer(float3(_171, _172, _173));
@@ -401,8 +483,9 @@ float4 main(
   _689 = (_683 * saturate(_rndx_tonemapped_color.y)) + _687;
   _690 = (_683 * saturate(_rndx_tonemapped_color.z)) + _687;
   // RenoDX: <<< [Patch: FusedFinalFadeRestore]
-  if (_colorGradingParams.w > 0.0f) {
-    _695 = saturate(_colorGradingParams.w);  // [sem: expr_sat]
+  _692 = _colorGradingParams.w;
+  if (_692 > 0.0f) {
+    _695 = saturate(_692);  // [sem: _692_sat]
     _712 = (((max(0.0f, (1.0f - _688)) - _688) * _695) + _688);
     _713 = (((max(0.0f, (1.0f - _689)) - _689) * _695) + _689);
     _714 = (((max(0.0f, (1.0f - _690)) - _690) * _695) + _690);
@@ -411,19 +494,45 @@ float4 main(
     _713 = _689;
     _714 = _690;
   }
-  _720 = _userImageAdjust.y + 1.0f;
-  _724 = _userImageAdjust.x + 0.5f;
+  _715 = _userImageAdjust.x;
+  _716 = _userImageAdjust.y;
+  _720 = _716 + 1.0f;
+  _724 = _715 + 0.5f;
   _725 = ((_712 + -0.5f) * _720) + _724;
   _726 = ((_713 + -0.5f) * _720) + _724;
   _727 = ((_714 + -0.5f) * _720) + _724;
-  _757 = 2.2f / ((min(max(_userImageAdjust.w, -1.0f), 1.0f) * 0.8f) + 2.2f);
+  _729 = _colorBlind0.x;
+  _730 = _colorBlind0.y;
+  _731 = _colorBlind0.z;
+  _733 = _colorBlind1.x;
+  _734 = _colorBlind1.y;
+  _735 = _colorBlind1.z;
+  _737 = _colorBlind2.x;
+  _738 = _colorBlind2.y;
+  _739 = _colorBlind2.z;
+  _752 = _userImageAdjust.w;
+  _757 = 2.2f / ((min(max(_752, -1.0f), 1.0f) * 0.8f) + 2.2f);
   _768 = (TEXCOORD.x * 2.0f) + -1.0f;
   _769 = TEXCOORD.y * 2.0f;
   _770 = 1.0f - _769;
-  _798 = mad((_projToPrevProj[3].z), 1e-07f, mad((_projToPrevProj[3].y), _770, ((_projToPrevProj[3].x) * _768))) + (_projToPrevProj[3].w);
-  _801 = ((mad((_projToPrevProj[0].z), 1e-07f, mad((_projToPrevProj[0].y), _770, ((_projToPrevProj[0].x) * _768))) + (_projToPrevProj[0].w)) / _798) - _768;
-  _802 = ((mad((_projToPrevProj[1].z), 1e-07f, mad((_projToPrevProj[1].y), _770, ((_projToPrevProj[1].x) * _768))) + (_projToPrevProj[1].w)) / _798) - _770;
-  if (_localToneMappingParams.w > 0.0f) {
+  _772 = _projToPrevProj[0].x;
+  _773 = _projToPrevProj[1].x;
+  _774 = _projToPrevProj[3].x;
+  _776 = _projToPrevProj[0].y;
+  _777 = _projToPrevProj[1].y;
+  _778 = _projToPrevProj[3].y;
+  _780 = _projToPrevProj[0].z;
+  _781 = _projToPrevProj[1].z;
+  _782 = _projToPrevProj[3].z;
+  _784 = _projToPrevProj[0].w;
+  _785 = _projToPrevProj[1].w;
+  _786 = _projToPrevProj[3].w;
+  _798 = mad(_782, 1e-07f, mad(_778, _770, (_774 * _768))) + _786;
+  _801 = ((mad(_780, 1e-07f, mad(_776, _770, (_772 * _768))) + _784) / _798) - _768;
+  _802 = ((mad(_781, 1e-07f, mad(_777, _770, (_773 * _768))) + _785) / _798) - _770;
+  _803 = _postProcessParams.x;
+  _804 = _localToneMappingParams.w;
+  if (_804 > 0.0f) {
     _815 = saturate(1.0f - (sqrt((_802 * _802) + (_801 * _801)) * 2.0f));  // [sem: expr_sat]
   } else {
     _815 = 1.0f;  // [sem: expr_sat]
@@ -432,13 +541,15 @@ float4 main(
   _819 = abs(_769 + -1.0f);
   // RenoDX: >>> [Patch: FinalVignetteStrength] [Version: 1.16.00]
   // Description: The native final pass derives its vignette attenuation from _postProcessParams.x and the squared screen-space radius. This block multiplies only that native coefficient by CUSTOM_VIGNETTE so the control scales the existing vignette without changing its center, falloff equation, saturation, or output routing. CUSTOM_VIGNETTE resolves to 1 when RenoDX is Off, restoring the native expression.
-  _823 = saturate(1.0f - ((_815 * _postProcessParams.x * CUSTOM_VIGNETTE) * dot(float2(_818, _819), float2(_818, _819))));  // [sem: expr_sat]
+  _823 = saturate(1.0f - ((_815 * _803 * CUSTOM_VIGNETTE) * dot(float2(_818, _819), float2(_818, _819))));  // [sem: expr_sat]
   // RenoDX: <<< [Patch: FinalVignetteStrength]
-  if (!(SV_Position.y < _viewDir.w)) {
-    if (!(SV_Position.y >= (_screenSizeAndInvSize.y - _viewDir.w))) {
-      _837 = (_823 * exp2(log2(saturate(mad(_colorBlind0.z, _727, mad(_colorBlind0.y, _726, (_colorBlind0.x * _725))))) * _757));
-      _838 = (_823 * exp2(log2(saturate(mad(_colorBlind1.z, _727, mad(_colorBlind1.y, _726, (_colorBlind1.x * _725))))) * _757));
-      _839 = (_823 * exp2(log2(saturate(mad(_colorBlind2.z, _727, mad(_colorBlind2.y, _726, (_colorBlind2.x * _725))))) * _757));
+  _828 = _viewDir.w;
+  if (!(SV_Position.y < _828)) {
+    _832 = _screenSizeAndInvSize.y;
+    if (!(SV_Position.y >= (_832 - _828))) {
+      _837 = (_823 * exp2(log2(saturate(mad(_731, _727, mad(_730, _726, (_729 * _725))))) * _757));
+      _838 = (_823 * exp2(log2(saturate(mad(_735, _727, mad(_734, _726, (_733 * _725))))) * _757));
+      _839 = (_823 * exp2(log2(saturate(mad(_739, _727, mad(_738, _726, (_737 * _725))))) * _757));
     } else {
       _837 = 0.0f;
       _838 = 0.0f;

@@ -288,7 +288,9 @@ float4 main(
   linear float2 TEXCOORD : TEXCOORD
 ) : SV_Target {
   float4 SV_Target;
+  int _25;
   int _30;
+  float _37;
   float _38;
   float _39;
   float _40;
@@ -302,9 +304,14 @@ float4 main(
   float _102;
   float _103;
   float _104;
+  float _106;
+  float _107;
   float _108;
   int _109;
+  float _116;
   float _117;
+  float _119;
+  float _120;
   float _123;
   float _124;
   float _125;
@@ -347,11 +354,31 @@ float4 main(
   float _162;
   float _170;
   int _179;
+  float _186;
   float _187;
   bool _188;
   float _191;
   float _192;
   float _193;
+  float _195;
+  float _196;
+  float _197;
+  float _199;
+  float _200;
+  float _201;
+  float _202;
+  float _204;
+  float _205;
+  float _206;
+  float _207;
+  float _209;
+  float _210;
+  float _211;
+  float _212;
+  float _214;
+  float _215;
+  float _216;
+  float _217;
   float _233;
   float _236;
   float _237;
@@ -370,21 +397,28 @@ float4 main(
   float _290;
   float _294;
   int _298;
+  int _305;
   int _306;
   int _311;
+  float _318;
   float _319;
   int _321;
+  float _328;
   float _329;
   float _335;
   float _336;
   int _341;
+  float _348;
   float _349;
   float _352;
   float _353;
+  float _363;
   int _364;
+  float _371;
   float _372;
   float _373;
   int _375;
+  int _382;
   int _383;
   float4 _390;
   float _398;
@@ -395,40 +429,64 @@ float4 main(
   float _447;
   float _466;
   int _470;
+  int _477;
   int _478;
   float _482;
   float _486;
   bool _489;
   bool _490;
+  float _500;
   float4 _507;
   float _514;
   bool _517;
   bool _518;
   bool _519;
   bool _520;
+  float _532;
   float4 _535;
   float _560;
   float _571;
   float _586;
+  float _594;
   float _596;
   int _600;
+  int _607;
   int _608;
   float4 _615;
   int _619;
+  float _626;
   float _627;
   int _640;
+  float _647;
   float _648;
+  float _665;
+  float _666;
   float _670;
   float _674;
   int _685;
+  float _692;
   float _693;
   float _695;
   uint _709;
+  float _711;
+  float _724;
   bool _725;
+  float _728;
+  float _730;
   float _731;
+  float _754;
+  float _755;
+  float _756;
+  float _758;
+  float _759;
+  float _760;
+  float _762;
+  float _763;
+  float _764;
   float _780;
   float _781;
   float _782;
+  float _783;
   float _784;
   float _791;
   float _792;
@@ -449,6 +507,9 @@ float4 main(
   float _870;
   float _871;
   float _872;
+  float _874;
+  int _876;
+  float _880;
   float _889;
   float _890;
   float _891;
@@ -465,27 +526,48 @@ float4 main(
   float _985;
   float _986;
   float _987;
+  float _988;
+  float _991;
   float _993;
   float _997;
   float _998;
   float _999;
   float _1000;
+  float _1002;
   float _1005;
+  float _1025;
+  float _1026;
   float _1030;
   float _1034;
   float _1035;
   float _1036;
   float _1037;
+  float _1039;
+  float _1040;
+  float _1041;
+  float _1043;
+  float _1044;
+  float _1045;
+  float _1047;
+  float _1048;
+  float _1049;
+  float _1062;
   float _1067;
   float _1089;
   float _1090;
   float _1094;
+  float _1102;
+  float _1137;
   float _1138;
+  float _1142;
   float _1159;
   float _1160;
   float _1161;
-  _30 = WaveReadLaneFirst(_materialIndex);
-  _38 = WaveReadLaneFirst(BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_30 < (uint)170000), _30, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._chromaticShiftValue);
+  _25 = _materialIndex;
+  _30 = WaveReadLaneFirst(_25);
+  // [sem: bindlessParameters_PostProcessLensFlareForGimmick_CD_load]
+  _37 = BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_30 < (uint)170000), _30, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._chromaticShiftValue;
+  _38 = WaveReadLaneFirst(_37);  // [sem: bindlessParameters_PostProcessLensFlareForGimmick_CD_load_derived]
   _39 = TEXCOORD.x + -0.5f;
   _40 = TEXCOORD.y + -0.5f;
   _48 = rsqrt(dot(float2(_39, _40), float2(_39, _40))) * (sqrt((_40 * _40) + (_39 * _39)) * _38);  // [sem: invLength]
@@ -498,12 +580,18 @@ float4 main(
   _102 = exp2(log2(max(0.0f, (_75 + -0.8359375f)) / (18.851562f - (_75 * 18.6875f))) * 6.277395f) * 10000.0f;
   _103 = exp2(log2(max(0.0f, (_76 + -0.8359375f)) / (18.851562f - (_76 * 18.6875f))) * 6.277395f) * 10000.0f;
   _104 = exp2(log2(max(0.0f, (_77 + -0.8359375f)) / (18.851562f - (_77 * 18.6875f))) * 6.277395f) * 10000.0f;
-  _108 = _srcTargetSizeAndInv.x / _srcTargetSizeAndInv.y;
-  _109 = WaveReadLaneFirst(_materialIndex);
-  _117 = WaveReadLaneFirst(BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_109 < (uint)170000), _109, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._fishEyeIntensity);
-  _123 = (_srcTargetSizeAndInv.x * TEXCOORD.x) / _srcTargetSizeAndInv.x;
-  _124 = (_srcTargetSizeAndInv.y * TEXCOORD.y) / _srcTargetSizeAndInv.x;
-  _125 = _srcTargetSizeAndInv.x / _srcTargetSizeAndInv.y;
+  _106 = _srcTargetSizeAndInv.x;
+  _107 = _srcTargetSizeAndInv.y;
+  _108 = _106 / _107;
+  _109 = WaveReadLaneFirst(_25);
+  // [sem: bindlessParameters_PostProcessLensFlareForGimmick_CD_load]
+  _116 = BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_109 < (uint)170000), _109, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._fishEyeIntensity;
+  _117 = WaveReadLaneFirst(_116);  // [sem: bindlessParameters_PostProcessLensFlareForGimmick_CD_load_derived]
+  _119 = _srcTargetSizeAndInv.x;
+  _120 = _srcTargetSizeAndInv.y;
+  _123 = (_119 * TEXCOORD.x) / _119;
+  _124 = (_120 * TEXCOORD.y) / _119;
+  _125 = _119 / _120;
   _126 = 0.5f / _125;
   _127 = _123 + -0.5f;
   _128 = _124 - _126;
@@ -538,178 +626,168 @@ float4 main(
       _177 = _124;
     }
   }
-  _179 = WaveReadLaneFirst(_materialIndex);
-  _187 = WaveReadLaneFirst(BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_179 < (uint)170000), _179, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._useFishUV);
+  _179 = WaveReadLaneFirst(_25);
+  // [sem: bindlessParameters_PostProcessLensFlareForGimmick_CD_load]
+  _186 = BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_179 < (uint)170000), _179, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._useFishUV;
+  _187 = WaveReadLaneFirst(_186);  // [sem: bindlessParameters_PostProcessLensFlareForGimmick_CD_load_derived]
   _188 = (_187 == 1.0f);
   _191 = select(_188, _176, TEXCOORD.x) + -0.5f;
   _192 = select(_188, (_177 * _125), TEXCOORD.y) + -0.5f;
   _193 = _191 * _108;
-  _233 = mad((_viewProj[3].z), _questGuideWorldPosition.z, mad((_viewProj[3].y), _questGuideWorldPosition.y, ((_viewProj[3].x) * _questGuideWorldPosition.x))) + (_viewProj[3].w);
-  _236 = (mad((_viewProj[2].z), _questGuideWorldPosition.z, mad((_viewProj[2].y), _questGuideWorldPosition.y, ((_viewProj[2].x) * _questGuideWorldPosition.x))) + (_viewProj[2].w)) / _233;
-  _237 = ((mad((_viewProj[1].z), _questGuideWorldPosition.z, mad((_viewProj[1].y), _questGuideWorldPosition.y, ((_viewProj[1].x) * _questGuideWorldPosition.x))) + (_viewProj[1].w)) / _233) * -0.5f;
-  _239 = (_108 * 0.5f) * ((mad((_viewProj[0].z), _questGuideWorldPosition.z, mad((_viewProj[0].y), _questGuideWorldPosition.y, ((_viewProj[0].x) * _questGuideWorldPosition.x))) + (_viewProj[0].w)) / _233);
-  if ((!(abs(_questGuideWorldPosition.x) <= 1e-05f)) || ((!(!(abs(_questGuideWorldPosition.x) <= 1e-05f))) && (!(abs(_questGuideWorldPosition.y) <= 1e-05f)))) {
-    if (!((_237 >= 1.05f) || ((_237 <= -1.5f) || ((_239 >= 1.6f) || ((_239 <= -1.6f) || ((_236 < 0.0f) || (_239 <= -1.5f))))))) {
-      _273 = _193 - _239;
-      _274 = _192 - _237;
-      _276 = atan(_273 / _274);
-      _279 = (_274 < 0.0f);
-      _280 = (_274 == 0.0f);
-      _281 = (_273 >= 0.0f);
-      _282 = (_273 < 0.0f);
-      _285 = _282 && _279;
-      _286 = select(_285, (_276 + -3.1415927f), select((_281 && _279), (_276 + 3.1415927f), _276));
-      _287 = _282 && _280;
-      _289 = _281 && _280;
-      _290 = select(_289, 1.5707964f, select(_287, -1.5707964f, _286));
-      _294 = sqrt((_274 * _274) + (_273 * _273));
-      _298 = WaveReadLaneFirst(_materialIndex);
-      _306 = WaveReadLaneFirst(BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_298 < (uint)170000), _298, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._noiseTex);
-      _311 = WaveReadLaneFirst(_materialIndex);
-      _319 = WaveReadLaneFirst(BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_311 < (uint)170000), _311, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._sunFlareWeightIntensity);
-      _321 = WaveReadLaneFirst(_materialIndex);
-      _329 = WaveReadLaneFirst(BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_321 < (uint)170000), _321, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._sunFlareWeightThreshold);
-      _335 = _239 - _193;
-      _336 = _237 - _192;
-      _341 = WaveReadLaneFirst(_materialIndex);
-      _349 = WaveReadLaneFirst(BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_341 < (uint)170000), _341, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._sunFlareScale);
-      _352 = max((0.02f / (_349 * sqrt((_336 * _336) + (_335 * _335)))), 0.0f);
-      _353 = _352 * _352;
-      _364 = WaveReadLaneFirst(_materialIndex);
-      _372 = WaveReadLaneFirst(BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_364 < (uint)170000), _364, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._sunFlareAnimSpeed);
-      _373 = _372 * _time.x;
-      _375 = WaveReadLaneFirst(_materialIndex);
-      _383 = WaveReadLaneFirst(BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_375 < (uint)170000), _375, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._noiseTex);
-      _390 = __0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_383 < (uint)65000), _383, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticBilinearWrap, float2((((sin((_290 * 2.0f) + _239) * 4.0f) - cos((_290 * 3.0f) + _237)) + _373), _373));
-      _398 = 1.0f / exp2((_294 * 1.442695f) * ((frac(_390.x) * 0.66f) + 0.33f));
-      _401 = frac((_398 * 20.0f) + 1.003125f);
-      _408 = exp2(log2(1.0f - abs((_398 * 2.0f) + -1.0f)) * 0.3f);
-      _445 = sin(select(_289, 6.2831855f, select(_287, -6.2831855f, (_286 * 4.0f))));
-      _446 = _445 * _273;
-      _447 = _445 * _274;
-      _466 = exp2(log2(((saturate(_398 + -0.9f) * 3.0f) + exp2(log2(1.0f - saturate(sqrt((_446 * _446) + (_447 * _447)))) * 8.0f)) * _398) * 12.95f) * (_398 * 0.49999997f);
-      _470 = WaveReadLaneFirst(_materialIndex);
-      _478 = WaveReadLaneFirst(BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_470 < (uint)170000), _470, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._noiseTex);
-      _482 = exp2(log2(_294 * 16.0f) * 0.5f);
-      _486 = atan(_274 / _273);
-      _489 = (_273 == 0.0f);
-      _490 = (_274 >= 0.0f);
-      _507 = __0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_478 < (uint)65000), _478, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticBilinearWrap, float2(select((_489 && _490), 2.3561945f, select((_489 && _279), -2.3561945f, (select(_285, (_486 + -3.1415927f), select((_282 && _490), (_486 + 3.1415927f), _486)) * 1.5f))), ((_time.x * 0.2f) - _482)));
-      _514 = atan((-0.0f - _274) / (-0.0f - _273));
-      _517 = (_273 > -0.0f);
-      _518 = (_273 == -0.0f);
-      _519 = (_274 <= -0.0f);
-      _520 = (_274 > -0.0f);
-      _535 = __0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_478 < (uint)65000), _478, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticBilinearWrap, float2(select((_518 && _519), 2.3561945f, select((_518 && _520), -2.3561945f, (select((_517 && _520), (_514 + -3.1415927f), select((_517 && _519), (_514 + 3.1415927f), _514)) * 1.5f))), ((_time.x * 0.2f) - (_482 * 0.5f))));
-      _560 = exp2(log2(min(max((1.0f - (_294 * 2.0f)), 0.0f), 1.0f)) * 5.2f);
-      _571 = exp2(log2(min(max((1.1f - (_294 * 4.0f)), 0.0f), 1.0f)) * 4.2f) * 0.1f;
-      _586 = (((pow(_294, 0.1f)) * 0.1f) + 0.8f) + (sin(_390.x * 8.0f) * 0.2f);
-      _596 = (exp2(log2(saturate(1.0f - (_319 * sqrt((_191 * _191) + (_192 * _192))))) * _329) * 150.0f) * _exposure2.x;
-      _600 = WaveReadLaneFirst(_materialIndex);
-      _608 = WaveReadLaneFirst(BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_600 < (uint)170000), _600, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._lensDirtTexture);
-      _615 = __0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_608 < (uint)65000), _608, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticBilinearWrap, float2(TEXCOORD.x, TEXCOORD.y));
-      _619 = WaveReadLaneFirst(_materialIndex);
-      _627 = WaveReadLaneFirst(BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_619 < (uint)170000), _619, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._lensDirtThreshold);
-      _640 = WaveReadLaneFirst(_materialIndex);
-      _648 = WaveReadLaneFirst(BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_640 < (uint)170000), _640, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._lensDirtIntensity);
-      _670 = ((_viewDir.y + _viewDir.x) * 33.600002f) + (TEXCOORD.x * 0.1f);
-      _674 = frac(sin(floor(_670)) * 43758.547f);
-      _685 = WaveReadLaneFirst(_materialIndex);
-      _693 = WaveReadLaneFirst(BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_685 < (uint)170000), _685, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._lensflareRatio);
-      _695 = _693 * (((((frac(_670) * (frac(sin(ceil(_670)) * 43758.547f) - _674)) + _674) * 0.65f) + 0.35f) * (((float4)(__3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearClamp, float2(TEXCOORD.x, TEXCOORD.y)))).w));
-      _706 = (((_695 * (((((((_571 + (_560 * exp2(log2(saturate(max(_507.x, _535.x))) * 4.0f))) * 5.6f) + (_466 * (((min(max((abs((frac(_401 + 1.0f) * 6.0f) + -3.0f) + -1.0f), 0.0f), 1.0f) + -1.0f) * _408) + 1.0f))) * _586) + _353) * _596) + (((float4)(__3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearClamp, float2((TEXCOORD.x - _49), (TEXCOORD.y - _51))))).x))) * saturate((_648 * (saturate(pow(_615.x, _627)) + -1.0f)) + 1.0f)) + _102);
-      _707 = (((_695 * (((((((_571 + (_560 * exp2(log2(saturate(max(_507.y, _535.y))) * 4.0f))) * 5.6f) + (_466 * (((min(max((abs((frac(_401 + 0.6666667f) * 6.0f) + -3.0f) + -1.0f), 0.0f), 1.0f) + -1.0f) * _408) + 1.0f))) * _586) + _353) * _596) + (((float4)(__3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearClamp, float2(TEXCOORD.x, TEXCOORD.y)))).y))) * saturate((_648 * (saturate(pow(_615.y, _627)) + -1.0f)) + 1.0f)) + _103);
-      _708 = (((_695 * (((((((_571 + (_560 * exp2(log2(saturate(max(_507.z, _535.z))) * 4.0f))) * 7.0f) + (_466 * (((min(max((abs((frac(_401 + 0.33333334f) * 6.0f) + -3.0f) + -1.0f), 0.0f), 1.0f) + -1.0f) * _408) + 1.0f))) * _586) + _353) * _596) + (((float4)(__3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearClamp, float2((_49 + TEXCOORD.x), (_51 + TEXCOORD.y))))).z))) * saturate((_648 * (saturate(pow(_615.z, _627)) + -1.0f)) + 1.0f)) + _104);
-    } else {
-      _706 = _102;
-      _707 = _103;
-      _708 = _104;
-    }
+  _195 = _questGuideWorldPosition.x;
+  _196 = _questGuideWorldPosition.y;
+  _197 = _questGuideWorldPosition.z;
+  _199 = _viewProj[0].x;
+  _200 = _viewProj[1].x;
+  _201 = _viewProj[2].x;
+  _202 = _viewProj[3].x;
+  _204 = _viewProj[0].y;
+  _205 = _viewProj[1].y;
+  _206 = _viewProj[2].y;
+  _207 = _viewProj[3].y;
+  _209 = _viewProj[0].z;
+  _210 = _viewProj[1].z;
+  _211 = _viewProj[2].z;
+  _212 = _viewProj[3].z;
+  _214 = _viewProj[0].w;
+  _215 = _viewProj[1].w;
+  _216 = _viewProj[2].w;
+  _217 = _viewProj[3].w;
+  _233 = mad(_212, _197, mad(_207, _196, (_202 * _195))) + _217;
+  _236 = (mad(_211, _197, mad(_206, _196, (_201 * _195))) + _216) / _233;
+  _237 = ((mad(_210, _197, mad(_205, _196, (_200 * _195))) + _215) / _233) * -0.5f;
+  _239 = (_108 * 0.5f) * ((mad(_209, _197, mad(_204, _196, (_199 * _195))) + _214) / _233);
+  bool __defer_175_272 = false;
+  bool __defer_175_260 = false;
+  if ((!(abs(_195) <= 1e-05f)) || ((!(!(abs(_195) <= 1e-05f))) && (!(abs(_196) <= 1e-05f)))) {
+    __defer_175_260 = true;
   } else {
-    if (!((_237 >= 1.05f) || ((_237 <= -1.5f) || ((_239 >= 1.6f) || ((_239 <= -1.6f) || ((_239 <= -1.5f) || ((_236 < 0.0f) || (abs(_questGuideWorldPosition.z) <= 1e-05f)))))))) {
-      _273 = _193 - _239;
-      _274 = _192 - _237;
-      _276 = atan(_273 / _274);
-      _279 = (_274 < 0.0f);
-      _280 = (_274 == 0.0f);
-      _281 = (_273 >= 0.0f);
-      _282 = (_273 < 0.0f);
-      _285 = _282 && _279;
-      _286 = select(_285, (_276 + -3.1415927f), select((_281 && _279), (_276 + 3.1415927f), _276));
-      _287 = _282 && _280;
-      _289 = _281 && _280;
-      _290 = select(_289, 1.5707964f, select(_287, -1.5707964f, _286));
-      _294 = sqrt((_274 * _274) + (_273 * _273));
-      _298 = WaveReadLaneFirst(_materialIndex);
-      _306 = WaveReadLaneFirst(BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_298 < (uint)170000), _298, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._noiseTex);
-      _311 = WaveReadLaneFirst(_materialIndex);
-      _319 = WaveReadLaneFirst(BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_311 < (uint)170000), _311, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._sunFlareWeightIntensity);
-      _321 = WaveReadLaneFirst(_materialIndex);
-      _329 = WaveReadLaneFirst(BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_321 < (uint)170000), _321, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._sunFlareWeightThreshold);
-      _335 = _239 - _193;
-      _336 = _237 - _192;
-      _341 = WaveReadLaneFirst(_materialIndex);
-      _349 = WaveReadLaneFirst(BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_341 < (uint)170000), _341, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._sunFlareScale);
-      _352 = max((0.02f / (_349 * sqrt((_336 * _336) + (_335 * _335)))), 0.0f);
-      _353 = _352 * _352;
-      _364 = WaveReadLaneFirst(_materialIndex);
-      _372 = WaveReadLaneFirst(BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_364 < (uint)170000), _364, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._sunFlareAnimSpeed);
-      _373 = _372 * _time.x;
-      _375 = WaveReadLaneFirst(_materialIndex);
-      _383 = WaveReadLaneFirst(BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_375 < (uint)170000), _375, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._noiseTex);
-      _390 = __0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_383 < (uint)65000), _383, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticBilinearWrap, float2((((sin((_290 * 2.0f) + _239) * 4.0f) - cos((_290 * 3.0f) + _237)) + _373), _373));
-      _398 = 1.0f / exp2((_294 * 1.442695f) * ((frac(_390.x) * 0.66f) + 0.33f));
-      _401 = frac((_398 * 20.0f) + 1.003125f);
-      _408 = exp2(log2(1.0f - abs((_398 * 2.0f) + -1.0f)) * 0.3f);
-      _445 = sin(select(_289, 6.2831855f, select(_287, -6.2831855f, (_286 * 4.0f))));
-      _446 = _445 * _273;
-      _447 = _445 * _274;
-      _466 = exp2(log2(((saturate(_398 + -0.9f) * 3.0f) + exp2(log2(1.0f - saturate(sqrt((_446 * _446) + (_447 * _447)))) * 8.0f)) * _398) * 12.95f) * (_398 * 0.49999997f);
-      _470 = WaveReadLaneFirst(_materialIndex);
-      _478 = WaveReadLaneFirst(BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_470 < (uint)170000), _470, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._noiseTex);
-      _482 = exp2(log2(_294 * 16.0f) * 0.5f);
-      _486 = atan(_274 / _273);
-      _489 = (_273 == 0.0f);
-      _490 = (_274 >= 0.0f);
-      _507 = __0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_478 < (uint)65000), _478, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticBilinearWrap, float2(select((_489 && _490), 2.3561945f, select((_489 && _279), -2.3561945f, (select(_285, (_486 + -3.1415927f), select((_282 && _490), (_486 + 3.1415927f), _486)) * 1.5f))), ((_time.x * 0.2f) - _482)));
-      _514 = atan((-0.0f - _274) / (-0.0f - _273));
-      _517 = (_273 > -0.0f);
-      _518 = (_273 == -0.0f);
-      _519 = (_274 <= -0.0f);
-      _520 = (_274 > -0.0f);
-      _535 = __0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_478 < (uint)65000), _478, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticBilinearWrap, float2(select((_518 && _519), 2.3561945f, select((_518 && _520), -2.3561945f, (select((_517 && _520), (_514 + -3.1415927f), select((_517 && _519), (_514 + 3.1415927f), _514)) * 1.5f))), ((_time.x * 0.2f) - (_482 * 0.5f))));
-      _560 = exp2(log2(min(max((1.0f - (_294 * 2.0f)), 0.0f), 1.0f)) * 5.2f);
-      _571 = exp2(log2(min(max((1.1f - (_294 * 4.0f)), 0.0f), 1.0f)) * 4.2f) * 0.1f;
-      _586 = (((pow(_294, 0.1f)) * 0.1f) + 0.8f) + (sin(_390.x * 8.0f) * 0.2f);
-      _596 = (exp2(log2(saturate(1.0f - (_319 * sqrt((_191 * _191) + (_192 * _192))))) * _329) * 150.0f) * _exposure2.x;
-      _600 = WaveReadLaneFirst(_materialIndex);
-      _608 = WaveReadLaneFirst(BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_600 < (uint)170000), _600, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._lensDirtTexture);
-      _615 = __0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_608 < (uint)65000), _608, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticBilinearWrap, float2(TEXCOORD.x, TEXCOORD.y));
-      _619 = WaveReadLaneFirst(_materialIndex);
-      _627 = WaveReadLaneFirst(BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_619 < (uint)170000), _619, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._lensDirtThreshold);
-      _640 = WaveReadLaneFirst(_materialIndex);
-      _648 = WaveReadLaneFirst(BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_640 < (uint)170000), _640, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._lensDirtIntensity);
-      _670 = ((_viewDir.y + _viewDir.x) * 33.600002f) + (TEXCOORD.x * 0.1f);
-      _674 = frac(sin(floor(_670)) * 43758.547f);
-      _685 = WaveReadLaneFirst(_materialIndex);
-      _693 = WaveReadLaneFirst(BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_685 < (uint)170000), _685, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._lensflareRatio);
-      _695 = _693 * (((((frac(_670) * (frac(sin(ceil(_670)) * 43758.547f) - _674)) + _674) * 0.65f) + 0.35f) * (((float4)(__3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearClamp, float2(TEXCOORD.x, TEXCOORD.y)))).w));
-      _706 = (((_695 * (((((((_571 + (_560 * exp2(log2(saturate(max(_507.x, _535.x))) * 4.0f))) * 5.6f) + (_466 * (((min(max((abs((frac(_401 + 1.0f) * 6.0f) + -3.0f) + -1.0f), 0.0f), 1.0f) + -1.0f) * _408) + 1.0f))) * _586) + _353) * _596) + (((float4)(__3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearClamp, float2((TEXCOORD.x - _49), (TEXCOORD.y - _51))))).x))) * saturate((_648 * (saturate(pow(_615.x, _627)) + -1.0f)) + 1.0f)) + _102);
-      _707 = (((_695 * (((((((_571 + (_560 * exp2(log2(saturate(max(_507.y, _535.y))) * 4.0f))) * 5.6f) + (_466 * (((min(max((abs((frac(_401 + 0.6666667f) * 6.0f) + -3.0f) + -1.0f), 0.0f), 1.0f) + -1.0f) * _408) + 1.0f))) * _586) + _353) * _596) + (((float4)(__3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearClamp, float2(TEXCOORD.x, TEXCOORD.y)))).y))) * saturate((_648 * (saturate(pow(_615.y, _627)) + -1.0f)) + 1.0f)) + _103);
-      _708 = (((_695 * (((((((_571 + (_560 * exp2(log2(saturate(max(_507.z, _535.z))) * 4.0f))) * 7.0f) + (_466 * (((min(max((abs((frac(_401 + 0.33333334f) * 6.0f) + -3.0f) + -1.0f), 0.0f), 1.0f) + -1.0f) * _408) + 1.0f))) * _586) + _353) * _596) + (((float4)(__3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearClamp, float2((_49 + TEXCOORD.x), (_51 + TEXCOORD.y))))).z))) * saturate((_648 * (saturate(pow(_615.z, _627)) + -1.0f)) + 1.0f)) + _104);
+    if (!or((_237 >= 1.05f), or((_237 <= -1.5f), or((_239 >= 1.6f), or((_239 <= -1.6f), or((_239 <= -1.5f), or((_236 < 0.0f), (abs(_197) <= 1e-05f)))))))) {
+      __defer_175_272 = true;
     } else {
       _706 = _102;
       _707 = _103;
       _708 = _104;
     }
   }
+  if (__defer_175_260) {
+    if (!or((_237 >= 1.05f), or((_237 <= -1.5f), or((_239 >= 1.6f), or((_239 <= -1.6f), or((_236 < 0.0f), (_239 <= -1.5f))))))) {
+      __defer_175_272 = true;
+    } else {
+      _706 = _102;
+      _707 = _103;
+      _708 = _104;
+    }
+  }
+  if (__defer_175_272) {
+    _273 = _193 - _239;
+    _274 = _192 - _237;
+    _276 = atan(_273 / _274);
+    _279 = (_274 < 0.0f);
+    _280 = (_274 == 0.0f);
+    _281 = (_273 >= 0.0f);
+    _282 = (_273 < 0.0f);
+    _285 = and(_282, _279);
+    _286 = select(_285, (_276 + -3.1415927f), select(and(_281, _279), (_276 + 3.1415927f), _276));
+    _287 = and(_282, _280);
+    _289 = and(_281, _280);
+    _290 = select(_289, 1.5707964f, select(_287, -1.5707964f, _286));
+    _294 = sqrt((_274 * _274) + (_273 * _273));
+    _298 = WaveReadLaneFirst(_25);
+    // [sem: bindlessParameters_PostProcessLensFlareForGimmick_CD_load]
+    _305 = BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_298 < (uint)170000), _298, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._noiseTex;
+    _306 = WaveReadLaneFirst(_305);  // [sem: bindlessParameters_PostProcessLensFlareForGimmick_CD_load_derived]
+    _311 = WaveReadLaneFirst(_25);
+    // [sem: bindlessParameters_PostProcessLensFlareForGimmick_CD_load]
+    _318 = BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_311 < (uint)170000), _311, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._sunFlareWeightIntensity;
+    _319 = WaveReadLaneFirst(_318);  // [sem: bindlessParameters_PostProcessLensFlareForGimmick_CD_load_derived]
+    _321 = WaveReadLaneFirst(_25);
+    // [sem: bindlessParameters_PostProcessLensFlareForGimmick_CD_load]
+    _328 = BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_321 < (uint)170000), _321, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._sunFlareWeightThreshold;
+    _329 = WaveReadLaneFirst(_328);  // [sem: bindlessParameters_PostProcessLensFlareForGimmick_CD_load_derived]
+    _335 = _239 - _193;
+    _336 = _237 - _192;
+    _341 = WaveReadLaneFirst(_25);
+    // [sem: bindlessParameters_PostProcessLensFlareForGimmick_CD_load]
+    _348 = BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_341 < (uint)170000), _341, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._sunFlareScale;
+    _349 = WaveReadLaneFirst(_348);  // [sem: bindlessParameters_PostProcessLensFlareForGimmick_CD_load_derived]
+    _352 = max((0.02f / (_349 * sqrt((_336 * _336) + (_335 * _335)))), 0.0f);
+    _353 = _352 * _352;
+    _363 = _time.x;
+    _364 = WaveReadLaneFirst(_25);
+    // [sem: bindlessParameters_PostProcessLensFlareForGimmick_CD_load]
+    _371 = BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_364 < (uint)170000), _364, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._sunFlareAnimSpeed;
+    _372 = WaveReadLaneFirst(_371);  // [sem: bindlessParameters_PostProcessLensFlareForGimmick_CD_load_derived]
+    _373 = _372 * _363;
+    _375 = WaveReadLaneFirst(_25);
+    // [sem: bindlessParameters_PostProcessLensFlareForGimmick_CD_load]
+    _382 = BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_375 < (uint)170000), _375, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._noiseTex;
+    _383 = WaveReadLaneFirst(_382);  // [sem: bindlessParameters_PostProcessLensFlareForGimmick_CD_load_derived]
+    _390 = __0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_383 < (uint)65000), _383, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticBilinearWrap, float2((((sin((_290 * 2.0f) + _239) * 4.0f) - cos((_290 * 3.0f) + _237)) + _373), _373));
+    _398 = 1.0f / exp2((_294 * 1.442695f) * ((frac(_390.x) * 0.66f) + 0.33f));
+    _401 = frac((_398 * 20.0f) + 1.003125f);
+    _408 = exp2(log2(1.0f - abs((_398 * 2.0f) + -1.0f)) * 0.3f);
+    _445 = sin(select(_289, 6.2831855f, select(_287, -6.2831855f, (_286 * 4.0f))));
+    _446 = _445 * _273;
+    _447 = _445 * _274;
+    _466 = exp2(log2(((saturate(_398 + -0.9f) * 3.0f) + exp2(log2(1.0f - saturate(sqrt((_446 * _446) + (_447 * _447)))) * 8.0f)) * _398) * 12.95f) * (_398 * 0.49999997f);
+    _470 = WaveReadLaneFirst(_25);
+    // [sem: bindlessParameters_PostProcessLensFlareForGimmick_CD_load]
+    _477 = BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_470 < (uint)170000), _470, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._noiseTex;
+    _478 = WaveReadLaneFirst(_477);  // [sem: bindlessParameters_PostProcessLensFlareForGimmick_CD_load_derived]
+    _482 = exp2(log2(_294 * 16.0f) * 0.5f);
+    _486 = atan(_274 / _273);
+    _489 = (_273 == 0.0f);
+    _490 = (_274 >= 0.0f);
+    _500 = _time.x;
+    _507 = __0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_478 < (uint)65000), _478, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticBilinearWrap, float2(select(and(_489, _490), 2.3561945f, select(and(_489, _279), -2.3561945f, (select(_285, (_486 + -3.1415927f), select(and(_282, _490), (_486 + 3.1415927f), _486)) * 1.5f))), ((_500 * 0.2f) - _482)));
+    _514 = atan((-0.0f - _274) / (-0.0f - _273));
+    _517 = (_273 > -0.0f);
+    _518 = (_273 == -0.0f);
+    _519 = (_274 <= -0.0f);
+    _520 = (_274 > -0.0f);
+    _532 = _time.x;
+    _535 = __0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_478 < (uint)65000), _478, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticBilinearWrap, float2(select(and(_518, _519), 2.3561945f, select(and(_518, _520), -2.3561945f, (select(and(_517, _520), (_514 + -3.1415927f), select(and(_517, _519), (_514 + 3.1415927f), _514)) * 1.5f))), ((_532 * 0.2f) - (_482 * 0.5f))));
+    _560 = exp2(log2(min(max((1.0f - (_294 * 2.0f)), 0.0f), 1.0f)) * 5.2f);
+    _571 = exp2(log2(min(max((1.1f - (_294 * 4.0f)), 0.0f), 1.0f)) * 4.2f) * 0.1f;
+    _586 = (((pow(_294, 0.1f)) * 0.1f) + 0.8f) + (sin(_390.x * 8.0f) * 0.2f);
+    _594 = _exposure2.x;
+    _596 = (exp2(log2(saturate(1.0f - (_319 * sqrt((_191 * _191) + (_192 * _192))))) * _329) * 150.0f) * _594;
+    _600 = WaveReadLaneFirst(_25);
+    // [sem: bindlessParameters_PostProcessLensFlareForGimmick_CD_load]
+    _607 = BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_600 < (uint)170000), _600, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._lensDirtTexture;
+    _608 = WaveReadLaneFirst(_607);  // [sem: bindlessParameters_PostProcessLensFlareForGimmick_CD_load_derived]
+    _615 = __0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_608 < (uint)65000), _608, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticBilinearWrap, float2(TEXCOORD.x, TEXCOORD.y));
+    _619 = WaveReadLaneFirst(_25);
+    // [sem: bindlessParameters_PostProcessLensFlareForGimmick_CD_load]
+    _626 = BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_619 < (uint)170000), _619, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._lensDirtThreshold;
+    _627 = WaveReadLaneFirst(_626);  // [sem: bindlessParameters_PostProcessLensFlareForGimmick_CD_load_derived]
+    _640 = WaveReadLaneFirst(_25);
+    // [sem: bindlessParameters_PostProcessLensFlareForGimmick_CD_load]
+    _647 = BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_640 < (uint)170000), _640, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._lensDirtIntensity;
+    _648 = WaveReadLaneFirst(_647);  // [sem: bindlessParameters_PostProcessLensFlareForGimmick_CD_load_derived]
+    _665 = _viewDir.x;
+    _666 = _viewDir.y;
+    _670 = ((_666 + _665) * 33.600002f) + (TEXCOORD.x * 0.1f);
+    _674 = frac(sin(floor(_670)) * 43758.547f);
+    _685 = WaveReadLaneFirst(_25);
+    // [sem: bindlessParameters_PostProcessLensFlareForGimmick_CD_load]
+    _692 = BindlessParameters_PostProcessLensFlareForGimmick_CD[((int)((uint)((uint)(select(((uint)_685 < (uint)170000), _685, 0))) + (uint)(0)))].BindlessParameters_PostProcessLensFlareForGimmick_CD._lensflareRatio;
+    _693 = WaveReadLaneFirst(_692);  // [sem: bindlessParameters_PostProcessLensFlareForGimmick_CD_load_derived]
+    _695 = _693 * (((((frac(_670) * (frac(sin(ceil(_670)) * 43758.547f) - _674)) + _674) * 0.65f) + 0.35f) * (((float4)(__3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearClamp, float2(TEXCOORD.x, TEXCOORD.y)))).w));
+    _706 = (((_695 * (((((((_571 + (_560 * exp2(log2(saturate(max(_507.x, _535.x))) * 4.0f))) * 5.6f) + (_466 * (((min(max((abs((frac(_401 + 1.0f) * 6.0f) + -3.0f) + -1.0f), 0.0f), 1.0f) + -1.0f) * _408) + 1.0f))) * _586) + _353) * _596) + (((float4)(__3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearClamp, float2((TEXCOORD.x - _49), (TEXCOORD.y - _51))))).x))) * saturate((_648 * (saturate(pow(_615.x, _627)) + -1.0f)) + 1.0f)) + _102);
+    _707 = (((_695 * (((((((_571 + (_560 * exp2(log2(saturate(max(_507.y, _535.y))) * 4.0f))) * 5.6f) + (_466 * (((min(max((abs((frac(_401 + 0.6666667f) * 6.0f) + -3.0f) + -1.0f), 0.0f), 1.0f) + -1.0f) * _408) + 1.0f))) * _586) + _353) * _596) + (((float4)(__3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearClamp, float2(TEXCOORD.x, TEXCOORD.y)))).y))) * saturate((_648 * (saturate(pow(_615.y, _627)) + -1.0f)) + 1.0f)) + _103);
+    _708 = (((_695 * (((((((_571 + (_560 * exp2(log2(saturate(max(_507.z, _535.z))) * 4.0f))) * 7.0f) + (_466 * (((min(max((abs((frac(_401 + 0.33333334f) * 6.0f) + -3.0f) + -1.0f), 0.0f), 1.0f) + -1.0f) * _408) + 1.0f))) * _586) + _353) * _596) + (((float4)(__3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearClamp, float2((_49 + TEXCOORD.x), (_51 + TEXCOORD.y))))).z))) * saturate((_648 * (saturate(pow(_615.z, _627)) + -1.0f)) + 1.0f)) + _104);
+  }
   _709 = (uint)(SV_Position.y);
-  if (_etcParams.y == 1.0f) {
+  _711 = _etcParams.y;
+  if (_711 == 1.0f) {
     _722 = (((float)((uint)((uint)((((uint2)(__3__36__0__0__g_stencil.Load(int3(((int)((uint)(SV_Position.x))), _709, 0)))).x) & 127)))) + 0.5f);
   } else {
     _722 = 1.0f;
   }
-  _725 = (_localToneMappingParams.w > 0.0f);
+  _724 = _localToneMappingParams.w;
+  _725 = (_724 > 0.0f);
   if (_725) {
     // RenoDX: >>> [Patch: PostProcessMaterialTonemapReplace] [Version: 1.13.00]
     // Description: Every PostProcessMaterial permutation statically inlines the full vanilla tonemap pipeline and can own the visible final output while its effect draws: the game skips this shader's manual sRGB encode and writes the display target directly when _etcParams.z == 0. An unreplaced curve renders the whole screen with the vanilla look for the duration of that effect. This block replaces the vanilla slope/offset/power grade, log-space tone curve, night tone adjustment, and output matrix with the shared TonemapReplacer while preserving the vanilla _etcParams.z == 0 final-output suite below (screen fade, fade-to-inverse wash, user brightness/contrast, user gamma, color-blind matrix), which must keep running when this draw is the visible final.
@@ -718,14 +796,17 @@ float4 main(
     _986 = _rndx_tonemapped_color.y;
     _987 = _rndx_tonemapped_color.z;
     // RenoDX: <<< [Patch: PostProcessMaterialTonemapReplace]
-    if (_etcParams.z == 0.0f) {
-      _993 = 1.0f - abs(_etcParams.w);
-      _997 = saturate(_etcParams.w);  // [sem: expr_sat]
+    _988 = _etcParams.z;
+    if (_988 == 0.0f) {
+      _991 = _etcParams.w;
+      _993 = 1.0f - abs(_991);
+      _997 = saturate(_991);  // [sem: _991_sat]
       _998 = (_993 * _985) + _997;
       _999 = (_993 * _986) + _997;
       _1000 = (_993 * _987) + _997;
-      if (_colorGradingParams.w > 0.0f) {
-        _1005 = saturate(_colorGradingParams.w);  // [sem: expr_sat]
+      _1002 = _colorGradingParams.w;
+      if (_1002 > 0.0f) {
+        _1005 = saturate(_1002);  // [sem: _1002_sat]
         _1022 = (((max(0.0f, (1.0f - _998)) - _998) * _1005) + _998);
         _1023 = (((max(0.0f, (1.0f - _999)) - _999) * _1005) + _999);
         _1024 = (((max(0.0f, (1.0f - _1000)) - _1000) * _1005) + _1000);
@@ -734,15 +815,27 @@ float4 main(
         _1023 = _999;
         _1024 = _1000;
       }
-      _1030 = _userImageAdjust.y + 1.0f;
-      _1034 = _userImageAdjust.x + 0.5f;
+      _1025 = _userImageAdjust.x;
+      _1026 = _userImageAdjust.y;
+      _1030 = _1026 + 1.0f;
+      _1034 = _1025 + 0.5f;
       _1035 = ((_1022 + -0.5f) * _1030) + _1034;
       _1036 = ((_1023 + -0.5f) * _1030) + _1034;
       _1037 = ((_1024 + -0.5f) * _1030) + _1034;
-      _1067 = 2.2f / ((min(max(_userImageAdjust.w, -1.0f), 1.0f) * 0.8f) + 2.2f);
-      _1078 = exp2(log2(saturate(mad(_colorBlind0.z, _1037, mad(_colorBlind0.y, _1036, (_colorBlind0.x * _1035))))) * _1067);
-      _1079 = exp2(log2(saturate(mad(_colorBlind1.z, _1037, mad(_colorBlind1.y, _1036, (_colorBlind1.x * _1035))))) * _1067);
-      _1080 = exp2(log2(saturate(mad(_colorBlind2.z, _1037, mad(_colorBlind2.y, _1036, (_colorBlind2.x * _1035))))) * _1067);
+      _1039 = _colorBlind0.x;
+      _1040 = _colorBlind0.y;
+      _1041 = _colorBlind0.z;
+      _1043 = _colorBlind1.x;
+      _1044 = _colorBlind1.y;
+      _1045 = _colorBlind1.z;
+      _1047 = _colorBlind2.x;
+      _1048 = _colorBlind2.y;
+      _1049 = _colorBlind2.z;
+      _1062 = _userImageAdjust.w;
+      _1067 = 2.2f / ((min(max(_1062, -1.0f), 1.0f) * 0.8f) + 2.2f);
+      _1078 = exp2(log2(saturate(mad(_1041, _1037, mad(_1040, _1036, (_1039 * _1035))))) * _1067);
+      _1079 = exp2(log2(saturate(mad(_1045, _1037, mad(_1044, _1036, (_1043 * _1035))))) * _1067);
+      _1080 = exp2(log2(saturate(mad(_1049, _1037, mad(_1048, _1036, (_1047 * _1035))))) * _1067);
     } else {
       _1078 = _985;
       _1079 = _986;
@@ -753,10 +846,10 @@ float4 main(
     _1079 = _707;
     _1080 = _708;
   }
-  if (_etcParams.y > 1.0f) {
+  if (_711 > 1.0f) {
     _1089 = abs((TEXCOORD.x * 2.0f) + -1.0f);
     _1090 = abs((TEXCOORD.y * 2.0f) + -1.0f);
-    _1094 = saturate(1.0f - (dot(float2(_1089, _1090), float2(_1089, _1090)) * saturate(_etcParams.y + -1.0f)));  // [sem: expr_sat]
+    _1094 = saturate(1.0f - (dot(float2(_1089, _1090), float2(_1089, _1090)) * saturate(_711 + -1.0f)));  // [sem: expr_sat]
     _1099 = (_1094 * _1078);
     _1100 = (_1094 * _1079);
     _1101 = (_1094 * _1080);
@@ -765,7 +858,8 @@ float4 main(
     _1100 = _1079;
     _1101 = _1080;
   }
-  if (_725 && (_etcParams.z > 0.0f)) {
+  _1102 = _etcParams.z;
+  if (and(_725, (_1102 > 0.0f))) {
     _1131 = select((_1099 <= 0.0031308f), (_1099 * 12.92f), (((pow(_1099, 0.41666666f)) * 1.055f) + -0.055f));
     _1132 = select((_1100 <= 0.0031308f), (_1100 * 12.92f), (((pow(_1100, 0.41666666f)) * 1.055f) + -0.055f));
     _1133 = select((_1101 <= 0.0031308f), (_1101 * 12.92f), (((pow(_1101, 0.41666666f)) * 1.055f) + -0.055f));
@@ -774,10 +868,12 @@ float4 main(
     _1132 = _1100;
     _1133 = _1101;
   }
-  if (!(!(_etcParams.y >= 1.0f))) {
+  if (!(!(_711 >= 1.0f))) {
+    _1137 = _viewDir.w;
     _1138 = (float)((uint)((uint)(_709)));
-    if (!(_1138 < _viewDir.w)) {
-      if (!(_1138 >= (_screenSizeAndInvSize.y - _viewDir.w))) {
+    if (!(_1138 < _1137)) {
+      _1142 = _screenSizeAndInvSize.y;
+      if (!(_1138 >= (_1142 - _1137))) {
         _1147 = _1131;
         _1148 = _1132;
         _1149 = _1133;

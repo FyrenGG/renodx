@@ -10,6 +10,11 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+# The primary needle is a buffer-field comparison. Current decompiler output copies the
+# field into a temporary before comparing it, so the match goes through Test-FieldNeedle,
+# which accepts the literal text or the comparison on one of the field's temporaries.
+. (Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) 'GradingAnnotations.ps1')
+
 if (-not (Test-Path -LiteralPath $SourceFolder)) {
     throw "Source folder not found: $SourceFolder"
 }
@@ -20,7 +25,7 @@ if (-not (Test-Path -LiteralPath $GradingFolder)) {
 
 $candidateFiles = @(Get-ChildItem -LiteralPath $SourceFolder -File -Filter '*.hlsl' |
     Where-Object {
-        if (-not (Select-String -LiteralPath $_.FullName -SimpleMatch -Pattern $Needle -Quiet)) {
+        if (-not (Test-FieldNeedle -Text ([System.IO.File]::ReadAllText($_.FullName)) -Needle $Needle)) {
             return $false
         }
 

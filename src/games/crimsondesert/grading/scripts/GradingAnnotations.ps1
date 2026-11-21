@@ -1,15 +1,90 @@
 # Shared annotation emitter for the grading regeneration scripts.
 #
-# The generators inject the tonemap.hlsli dependency arrangement - the RENODX_TONEMAP_*
-# defines, the include itself, and the '#if 0' wraps that suppress the native cbuffers
-# tonemap.hlsli redeclares - as bare preprocessor lines. That is injected RenoDX code in
-# a decompiled body, so it needs begin/end markers like every other patch here: without
-# them the divergence is invisible to the block-name parity check that proves a version
-# port lost nothing, and to the annotation-coverage audit.
+# Generated shaders include tonemap.hlsli, which declares some of the same
+# constant buffers as the game. Mark both the include and the disabled duplicate
+# declarations so reviewers can identify these edits in the generated shader.
 #
-# Dot-source this file; it defines Add-TonemapDependencyAnnotations.
+# The grading scripts dot-source this file to match game code and mark their edits.
 
 Set-StrictMode -Version Latest
+
+# A shader may read a constant-buffer field directly or copy it into a temporary
+# before testing it. Match the field and any temporary assigned that field exactly
+# once. A temporary assigned again later may hold a different value.
+function Get-FieldReadPattern {
+    param(
+        [Parameter(Mandatory)] [AllowEmptyString()] [string]$Text,
+        [Parameter(Mandatory)] [string]$Field
+    )
+
+    $alts = New-Object System.Collections.Generic.List[string]
+    $alts.Add([regex]::Escape($Field) + '(?![\w.\[])')
+    foreach ($m in [regex]::Matches($Text, '(?m)^[ \t]*(_\d+)[ \t]*=[ \t]*' + [regex]::Escape($Field) + '[ \t]*;')) {
+        $name = $m.Groups[1].Value
+        if ([regex]::Matches($Text, '(?m)^[ \t]*' + $name + '[ \t]*=(?!=)').Count -ne 1) { continue }
+        $frag = $name + '(?!\d)'
+        if (-not $alts.Contains($frag)) { $alts.Add($frag) }
+    }
+    return '(?<![\w.])(?:' + ($alts -join '|') + ')'
+}
+
+# Select shaders that compare the requested field, directly or through a
+# temporary. For example, either form can test _localToneMappingParams.w > 0.0f.
+function Test-FieldNeedle {
+    param(
+        [Parameter(Mandatory)] [AllowEmptyString()] [string]$Text,
+        [Parameter(Mandatory)] [string]$Needle
+    )
+
+    if ($Text.Contains($Needle)) { return $true }
+    $m = [regex]::Match($Needle, '^(_[A-Za-z][\w.\[\]]*)\s+(\S.*)$')
+    if (-not $m.Success) { return $false }
+    $rest = (@($m.Groups[2].Value.Trim() -split '\s+') | ForEach-Object { [regex]::Escape($_) }) -join '\s*'
+    return [regex]::IsMatch($Text, (Get-FieldReadPattern -Text $Text -Field $m.Groups[1].Value) + '\s*' + $rest)
+}
+
+# Start of the statement whose first line starts at $LineStart, moved back over lines
+# that hold only an attribute ('[branch]', '[flatten]', '[loop]'). Current decompiler
+# output carries those hints on their own line above the statement; code inserted in
+# front of an 'if' has to go above the hint, or the hint would bind to the inserted line.
+function Get-AttributedLineStart {
+    param(
+        [Parameter(Mandatory)] [AllowEmptyString()] [string]$Text,
+        [Parameter(Mandatory)] [int]$LineStart
+    )
+
+    $start = $LineStart
+    while ($start -ge 2) {
+        $prevEnd = $start - 1
+        $prevStart = $Text.LastIndexOf("`n", $prevEnd - 1) + 1
+        $prev = $Text.Substring($prevStart, $prevEnd - $prevStart).Trim()
+        if ($prev -notmatch '^\[[A-Za-z_]\w*(?:\([^\]]*\))?\]$') { break }
+        $start = $prevStart
+    }
+    return $start
+}
+
+# Statements in $Removed that only copy a constant-buffer field into a temporary which
+# $Tail still reads. Current decompiler output places such a copy wherever the game's
+# bytecode loads the field, which can be inside a segment a generator replaces while
+# the code after the segment reads the temporary. Those copies are native lines that
+# must stay; the caller emits them again after its replacement. Returns the trimmed
+# statements in source order.
+function Get-KeptFieldReads {
+    param(
+        [Parameter(Mandatory)] [AllowEmptyString()] [string]$Removed,
+        [Parameter(Mandatory)] [AllowEmptyString()] [string]$Tail
+    )
+
+    $kept = New-Object System.Collections.Generic.List[object]
+    foreach ($m in [regex]::Matches($Removed, '(?m)^[ \t]*(?<v>_\d+)[ \t]*=[ \t]*(?<f>_[A-Za-z]\w*(?:\[\d+\])*(?:\.\w+)*)[ \t]*;')) {
+        $name = $m.Groups['v'].Value
+        if ([regex]::Matches($Removed, '(?m)^[ \t]*' + $name + '[ \t]*=(?!=)').Count -ne 1) { continue }
+        if (-not [regex]::IsMatch($Tail, '(?<![\w.])' + $name + '(?!\d)')) { continue }
+        $kept.Add([pscustomobject]@{ Name = $name; Statement = "$name = $($m.Groups['f'].Value);" })
+    }
+    return , $kept
+}
 
 # Wraps the single statement containing $LineNeedle in a begin/end block. Used for the
 # in-place edits that change one native line rather than inserting new code, which the

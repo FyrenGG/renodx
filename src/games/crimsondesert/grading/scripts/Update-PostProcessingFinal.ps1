@@ -29,6 +29,13 @@
 # stop-and-investigate. Decompiler note: declarations are hoisted, so no regex here
 # may require a float/bool prefix before SSA temporaries, and .NET multiline $ does
 # not match before \r - use explicit \r?\n or drop the anchor.
+# Current decompiler output also copies every constant-buffer read into a temporary
+# before use ('_106 = _postProcessParams.w;' then 'if (_106 > 0.0f)'), writes boolean
+# logic as and()/or(), and puts [branch] hints on their own line. Anchors that name a
+# buffer field go through Get-FieldReadPattern (GradingAnnotations.ps1), which accepts
+# the field or any of its temporaries, so the older shape with the field read in place
+# still matches. Buffer-read temporaries that the replaced fused segment assigned and
+# later code reads are emitted again after the replacement (Get-KeptFieldReads).
 [CmdletBinding()]
 param(
     [string]$Folder = '',
@@ -261,7 +268,7 @@ foreach ($file in $files) {
     }
     $sceneSample = if ($sceneSampleMatch.Success) { $sceneSampleMatch.Groups[1].Value } else { '' }
 
-    $chromaticMatch = [regex]::Match($content, 'if\s*\(\s*_postProcessParams\.w\s*>\s*0\.0f\s*\)\s*\{')
+    $chromaticMatch = [regex]::Match($content, 'if\s*\(\s*' + (Get-FieldReadPattern -Text $content -Field '_postProcessParams.w') + '\s*>\s*0\.0f\s*\)\s*\{')
 
     # ---- Center color and UV of the scene sample ----
     # 2.03.00 shape: the point sample at TEXCOORD is the only center read, and the
@@ -345,9 +352,11 @@ foreach ($file in $files) {
         }
     }
 
-    $filmGrainMatch = [regex]::Match($content, 'if\s*\(\s*_slopeParams\.w\s*>\s*0\.0f\s*\)\s*\{')
+    $filmGrainPattern = 'if\s*\(\s*' + (Get-FieldReadPattern -Text $content -Field '_slopeParams.w') + '\s*>\s*0\.0f\s*\)\s*\{'
+    $filmGrainMatch = [regex]::Match($content, $filmGrainPattern)
     if ($filmGrainMatch.Success -and -not $content.Contains('CUSTOM_FILM_GRAIN_TYPE == 0')) {
         $lineStart = Find-LineStart -Text $content -Index $filmGrainMatch.Index -Newline $newline
+        $lineStart = Get-AttributedLineStart -Text $content -LineStart $lineStart
         $prefix = "  // RenoDX: >>> [Patch: CustomFilmGrainGate] [Version: $finalControlsPatchVersion]$newline" +
             "  // Description: Keeps the native film-grain branch enabled only when its native strength is positive and RenoDX custom film grain is not selected. RenoDX Off clears the custom type flag, restoring the native condition.$newline" +
             "  bool vanilla_film_grain = (_slopeParams.w > 0.0f) && CUSTOM_FILM_GRAIN_TYPE == 0;$newline"
@@ -355,7 +364,7 @@ foreach ($file in $files) {
         # The rewritten native condition belongs to this patch too, so the block closes
         # after it rather than after the declaration.
         $gate = 'if (vanilla_film_grain) {'
-        $content = [regex]::Replace($content, 'if\s*\(\s*_slopeParams\.w\s*>\s*0\.0f\s*\)\s*\{', $gate, 1)
+        $content = ([regex]$filmGrainPattern).Replace($content, $gate, 1)
         $gateIdx = $content.IndexOf($gate, [System.StringComparison]::Ordinal)
         if ($gateIdx -ge 0) {
             $gateEnd = $gateIdx + $gate.Length
@@ -554,7 +563,8 @@ foreach ($file in $files) {
 
         $fadeMatch = $null
         if ($null -eq $failReason) {
-            foreach ($m in [regex]::Matches($content, '(?m)^(?<ind>[ \t]*)(?<k>_\d+) = 1\.0f - abs\(_etcParams\.w\);')) {
+            $fadeReadPattern = Get-FieldReadPattern -Text $content -Field '_etcParams.w'
+            foreach ($m in [regex]::Matches($content, '(?m)^(?<ind>[ \t]*)(?<k>_\d+) = 1\.0f - abs\(' + $fadeReadPattern + '\);')) {
                 if ($m.Index -gt $gradeIdx) { $fadeMatch = $m; break }
             }
             if ($null -eq $fadeMatch) { $failReason = 'fade lead-in not found after grade' }
@@ -564,13 +574,14 @@ foreach ($file in $files) {
         $outVars = $null
         $washIdx = -1
         if ($null -eq $failReason) {
-            $washIdx = $content.IndexOf('if (_colorGradingParams.w > 0.0f) {', $fadeMatch.Index, [System.StringComparison]::Ordinal)
-            if ($washIdx -lt 0) { $failReason = 'wash branch not found after fade' }
+            $washRegex = [regex]('if\s*\(\s*' + (Get-FieldReadPattern -Text $content -Field '_colorGradingParams.w') + '\s*>\s*0\.0f\s*\)\s*\{')
+            $washMatch = $washRegex.Match($content, $fadeMatch.Index)
+            if ($washMatch.Success) { $washIdx = $washMatch.Index } else { $failReason = 'wash branch not found after fade' }
         }
 
         if ($null -eq $failReason) {
             $fadeRegion = $content.Substring($fadeMatch.Index, $washIdx - $fadeMatch.Index)
-            $addMatch = [regex]::Match($fadeRegion, '(?m)^[ \t]*(_\d+) = saturate\(_etcParams\.w\);')
+            $addMatch = [regex]::Match($fadeRegion, '(?m)^[ \t]*(_\d+) = saturate\(' + $fadeReadPattern + '\);')
             if ($addMatch.Success) { $fadeAdd = $addMatch.Groups[1].Value } else { $failReason = 'fade saturate line not found' }
 
             if ($null -eq $failReason) {
@@ -614,6 +625,7 @@ foreach ($file in $files) {
 
         if ($null -eq $failReason) {
             $washLineStart = Find-LineStart -Text $content -Index $washIdx -Newline $newline
+            $washLineStart = Get-AttributedLineStart -Text $content -LineStart $washLineStart
             $removedSegment = $content.Substring($segStart, $washLineStart - $segStart)
             $ind = $fadeMatch.Groups['ind'].Value
             $keepVar = $fadeMatch.Groups['k'].Value
@@ -651,6 +663,12 @@ foreach ($file in $files) {
                 "$ind$($outVars[2]) = ($keepVar * saturate(_rndx_tonemapped_color.z)) + $fadeAdd;$newline" +
                 "$ind// RenoDX: <<< [Patch: FusedFinalFadeRestore]$newline"
 
+            # Buffer-read temporaries the segment assigned and the code after it still
+            # reads (the wash condition's own read sits right above the wash branch)
+            # stay as native lines after the replacement.
+            $keptReads = Get-KeptFieldReads -Removed $removedSegment -Tail $content.Substring($washLineStart)
+            foreach ($kr in $keptReads) { $emitted += "$ind$($kr.Statement)$newline" }
+
             $content = $content.Substring(0, $segStart) + $emitted + $content.Substring($washLineStart)
             $fusedTonemapReplaced++
 
@@ -661,6 +679,7 @@ foreach ($file in $files) {
                 [void]$removedVars.Add($am.Groups[1].Value)
             }
             foreach ($v in @($keepVar, $fadeAdd) + $outVars) { [void]$removedVars.Remove($v) }
+            foreach ($kr in $keptReads) { [void]$removedVars.Remove($kr.Name) }
             $tailContent = $content.Substring($segStart + $emitted.Length)
             foreach ($rv in $removedVars) {
                 if ([regex]::IsMatch($tailContent, "(?<![\w])$([regex]::Escape($rv))(?![\d])")) {
@@ -673,7 +692,8 @@ foreach ($file in $files) {
     }
 
     if (-not $content.Contains('CUSTOM_VIGNETTE')) {
-        $content = [regex]::Replace($content, '(_localToneMappingParams\.w[\s\S]*?saturate\(1\.0f - \(\(_\d+ \* _postProcessParams\.x)(\) \* dot\(float2)', '$1 * CUSTOM_VIGNETTE$2', 1)
+        $vignetteCoefficient = Get-FieldReadPattern -Text $content -Field '_postProcessParams.x'
+        $content = ([regex]('(_localToneMappingParams\.w[\s\S]*?saturate\(1\.0f - \(\(_\d+ \* ' + $vignetteCoefficient + ')(\) \* dot\(float2)')).Replace($content, '$1 * CUSTOM_VIGNETTE$2', 1)
     }
 
     $content = Add-LineAnnotation -Text $content -Newline $newline -Name 'FinalVignetteStrength' `

@@ -305,9 +305,15 @@ float4 main(
   linear float2 TEXCOORD : TEXCOORD
 ) : SV_Target {
   float4 SV_Target;
+  int _29;
+  float _31;
+  float _33;
+  float _34;
+  float _36;
   float _38;
   float _39;
   int _40;
+  float _47;
   float _48;
   float _69;
   float _106;
@@ -375,11 +381,45 @@ float4 main(
   float _113;
   float _115;
   float _120;
+  float _122;
+  float _123;
+  float _124;
+  float _125;
+  float _127;
+  float _128;
+  float _129;
+  float _130;
+  float _132;
+  float _133;
+  float _134;
+  float _135;
+  float _137;
+  float _138;
+  float _139;
+  float _140;
   float _156;
   float _157;
   float _158;
   float _159;
+  float _161;
+  float _162;
+  float _163;
+  float _164;
+  float _166;
+  float _167;
+  float _168;
+  float _169;
+  float _171;
+  float _172;
+  float _173;
+  float _174;
+  float _176;
+  float _177;
+  float _178;
+  float _179;
   float _195;
+  float _200;
+  float _201;
   float _212;
   float _213;
   float _214;
@@ -389,6 +429,7 @@ float4 main(
   float _219;
   float4 _221;
   int _230;
+  float _237;
   float _238;
   float _239;
   float _250;
@@ -404,9 +445,11 @@ float4 main(
   float _281;
   float _282;
   int _285;
+  int _292;
   int _293;
   float4 _300;
   int _305;
+  int _312;
   int _313;
   float4 _320;
   float _323;
@@ -417,33 +460,44 @@ float4 main(
   float _330;
   float _335;
   int _341;
+  float _348;
   float _349;
   float4 _352;
   float4 _362;
+  float _373;
+  float _374;
   float _386;
   int _392;
+  float _399;
   float _400;
   float _404;
   float _420;
   float _431;
   int _433;
+  int _440;
   int _441;
   float4 _448;
   float _451;
   float _452;
   int _456;
+  int _463;
   int _464;
   int _476;
+  int _483;
   int _484;
   int _496;
+  float _503;
   float _504;
   float _507;
   float _513;
   float _517;
   int _525;
+  float _532;
   float _533;
   float _537;
   float _541;
+  float _549;
+  float _550;
   uint _555;
   uint _556;
   uint4 _558;
@@ -474,6 +528,7 @@ float4 main(
   float _628;
   float _630;
   int _633;
+  int _640;
   int _641;
   float _647;
   float _648;
@@ -484,6 +539,7 @@ float4 main(
   float _666;
   float _669;
   int _674;
+  int _681;
   int _682;
   float _690;
   float _691;
@@ -493,34 +549,52 @@ float4 main(
   float _710;
   float _714;
   float _715;
+  float _721;
+  float _722;
+  float _723;
   float _724;
   float _725;
   float _726;
   float _735;
   float _738;
   int _741;
+  float _748;
   float _749;
+  float _751;
+  float _752;
+  float _753;
   float _754;
   float _755;
   float _756;
   int _765;
+  float _772;
   float _773;
   int _778;
+  float _785;
   float _786;
+  float _788;
+  float _789;
+  float _790;
   float _791;
   float _792;
   float _793;
   int _801;
+  float _808;
   float _809;
   int _812;
+  float _819;
   float _820;
   float _824;
   float _833;
   int _836;
+  int _843;
   int _844;
   float _853;
   uint2 _856;
+  int _875;
   float _877;
+  float _881;
+  float _882;
   uint _887;
   uint _888;
   uint4 _890;
@@ -553,29 +627,54 @@ float4 main(
   float _963;
   float _964;
   float _965;
+  float _967;
+  float _968;
+  float _969;
   float _970;
   float _971;
   float _972;
   float _977;
+  float _980;
+  float _981;
+  float _982;
   int _988;
+  int _995;
   int _996;
   float _999;
   float _1002;
   float _1004;
   float _1051;
+  float _1060;
+  float _1061;
+  float _1062;
   float _1070;
   int _1085;
+  float _1092;
   float _1093;
   float _1113;
   float _1133;
   float _1134;
   float _1135;
   uint _1136;
+  float _1138;
+  float _1151;
   bool _1152;
+  float _1155;
+  float _1157;
   float _1158;
+  float _1181;
+  float _1182;
+  float _1183;
+  float _1185;
+  float _1186;
+  float _1187;
+  float _1189;
+  float _1190;
+  float _1191;
   float _1207;
   float _1208;
   float _1209;
+  float _1210;
   float _1211;
   float _1218;
   float _1219;
@@ -596,6 +695,9 @@ float4 main(
   float _1297;
   float _1298;
   float _1299;
+  float _1301;
+  int _1303;
+  float _1307;
   float _1316;
   float _1317;
   float _1318;
@@ -612,29 +714,54 @@ float4 main(
   float _1412;
   float _1413;
   float _1414;
+  float _1415;
+  float _1418;
   float _1420;
   float _1424;
   float _1425;
   float _1426;
   float _1427;
+  float _1429;
   float _1432;
+  float _1452;
+  float _1453;
   float _1457;
   float _1461;
   float _1462;
   float _1463;
   float _1464;
+  float _1466;
+  float _1467;
+  float _1468;
+  float _1470;
+  float _1471;
+  float _1472;
+  float _1474;
+  float _1475;
+  float _1476;
+  float _1489;
   float _1494;
   float _1516;
   float _1517;
   float _1521;
+  float _1529;
+  float _1564;
   float _1565;
-  _38 = 1.0f / max(0.0001f, _exposure0.x);
-  _39 = _srcTargetSizeAndInv.x / _srcTargetSizeAndInv.y;
-  _40 = WaveReadLaneFirst(_materialIndex);
-  _48 = WaveReadLaneFirst(BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_40 < (uint)170000), _40, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._fishEyeIntensity);
+  float _1569;
+  _29 = _materialIndex;
+  _31 = _time.x;
+  _33 = _srcTargetSizeAndInv.x;
+  _34 = _srcTargetSizeAndInv.y;
+  _36 = _exposure0.x;
+  _38 = 1.0f / max(0.0001f, _36);
+  _39 = _33 / _34;
+  _40 = WaveReadLaneFirst(_29);
+  // [sem: bindlessParameters_PostProcessBerserk_CD_load]
+  _47 = BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_40 < (uint)170000), _40, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._fishEyeIntensity;
+  _48 = WaveReadLaneFirst(_47);  // [sem: bindlessParameters_PostProcessBerserk_CD_load_derived]
   if (!(!(abs(_48) >= 0.001f))) {
-    _54 = (_srcTargetSizeAndInv.x * TEXCOORD.x) / _srcTargetSizeAndInv.x;
-    _55 = (_srcTargetSizeAndInv.y * TEXCOORD.y) / _srcTargetSizeAndInv.x;
+    _54 = (_33 * TEXCOORD.x) / _33;
+    _55 = (_34 * TEXCOORD.y) / _33;
     _56 = 0.5f / _39;
     _57 = _54 + -0.5f;
     _58 = _55 - _56;
@@ -678,21 +805,57 @@ float4 main(
   _113 = (_110 * 2.0f) + -1.0f;
   _115 = 1.0f - (_111 * 2.0f);
   _120 = max(1e-07f, ((__3__36__0__0__g_depth.Sample(__0__4__0__0__g_staticBilinearClamp, float2(_110, _111))).x));
-  _156 = mad((_invViewProj[3].z), _120, mad((_invViewProj[3].y), _115, ((_invViewProj[3].x) * _113))) + (_invViewProj[3].w);
-  _157 = (mad((_invViewProj[0].z), _120, mad((_invViewProj[0].y), _115, ((_invViewProj[0].x) * _113))) + (_invViewProj[0].w)) / _156;
-  _158 = (mad((_invViewProj[1].z), _120, mad((_invViewProj[1].y), _115, ((_invViewProj[1].x) * _113))) + (_invViewProj[1].w)) / _156;
-  _159 = (mad((_invViewProj[2].z), _120, mad((_invViewProj[2].y), _115, ((_invViewProj[2].x) * _113))) + (_invViewProj[2].w)) / _156;
-  _195 = mad((_invViewProjRelative[3].z), _120, mad((_invViewProjRelative[3].y), _115, ((_invViewProjRelative[3].x) * _113))) + (_invViewProjRelative[3].w);
-  _212 = -0.0f - ((mad((_invViewProjRelative[0].z), _120, mad((_invViewProjRelative[0].y), _115, ((_invViewProjRelative[0].x) * _113))) + (_invViewProjRelative[0].w)) / _195);
-  _213 = -0.0f - ((mad((_invViewProjRelative[1].z), _120, mad((_invViewProjRelative[1].y), _115, ((_invViewProjRelative[1].x) * _113))) + (_invViewProjRelative[1].w)) / _195);
-  _214 = -0.0f - ((mad((_invViewProjRelative[2].z), _120, mad((_invViewProjRelative[2].y), _115, ((_invViewProjRelative[2].x) * _113))) + (_invViewProjRelative[2].w)) / _195);
+  _122 = _invViewProj[0].x;
+  _123 = _invViewProj[1].x;
+  _124 = _invViewProj[2].x;
+  _125 = _invViewProj[3].x;
+  _127 = _invViewProj[0].y;
+  _128 = _invViewProj[1].y;
+  _129 = _invViewProj[2].y;
+  _130 = _invViewProj[3].y;
+  _132 = _invViewProj[0].z;
+  _133 = _invViewProj[1].z;
+  _134 = _invViewProj[2].z;
+  _135 = _invViewProj[3].z;
+  _137 = _invViewProj[0].w;
+  _138 = _invViewProj[1].w;
+  _139 = _invViewProj[2].w;
+  _140 = _invViewProj[3].w;
+  _156 = mad(_135, _120, mad(_130, _115, (_125 * _113))) + _140;
+  _157 = (mad(_132, _120, mad(_127, _115, (_122 * _113))) + _137) / _156;
+  _158 = (mad(_133, _120, mad(_128, _115, (_123 * _113))) + _138) / _156;
+  _159 = (mad(_134, _120, mad(_129, _115, (_124 * _113))) + _139) / _156;
+  _161 = _invViewProjRelative[0].x;
+  _162 = _invViewProjRelative[1].x;
+  _163 = _invViewProjRelative[2].x;
+  _164 = _invViewProjRelative[3].x;
+  _166 = _invViewProjRelative[0].y;
+  _167 = _invViewProjRelative[1].y;
+  _168 = _invViewProjRelative[2].y;
+  _169 = _invViewProjRelative[3].y;
+  _171 = _invViewProjRelative[0].z;
+  _172 = _invViewProjRelative[1].z;
+  _173 = _invViewProjRelative[2].z;
+  _174 = _invViewProjRelative[3].z;
+  _176 = _invViewProjRelative[0].w;
+  _177 = _invViewProjRelative[1].w;
+  _178 = _invViewProjRelative[2].w;
+  _179 = _invViewProjRelative[3].w;
+  _195 = mad(_174, _120, mad(_169, _115, (_164 * _113))) + _179;
+  _200 = _bufferSizeAndInvSize.x;
+  _201 = _bufferSizeAndInvSize.y;
+  _212 = -0.0f - ((mad(_171, _120, mad(_166, _115, (_161 * _113))) + _176) / _195);
+  _213 = -0.0f - ((mad(_172, _120, mad(_167, _115, (_162 * _113))) + _177) / _195);
+  _214 = -0.0f - ((mad(_173, _120, mad(_168, _115, (_163 * _113))) + _178) / _195);
   _216 = rsqrt(dot(float3(_212, _213, _214), float3(_212, _213, _214)));  // [sem: invLength]
   _217 = _216 * _212;
   _218 = _216 * _213;
   _219 = _216 * _214;
   _221 = __3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearClamp, float2(_110, _111));  // [sem: _3__36__0__0__g_postProcessSizeColor_sample]
-  _230 = WaveReadLaneFirst(_materialIndex);
-  _238 = WaveReadLaneFirst(BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_230 < (uint)170000), _230, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._centerMaskWidth);
+  _230 = WaveReadLaneFirst(_29);
+  // [sem: bindlessParameters_PostProcessBerserk_CD_load]
+  _237 = BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_230 < (uint)170000), _230, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._centerMaskWidth;
+  _238 = WaveReadLaneFirst(_237);  // [sem: bindlessParameters_PostProcessBerserk_CD_load_derived]
   _239 = ((((1.0f - TEXCOORD.x) * TEXCOORD.x) * TEXCOORD.y) * (1.0f - TEXCOORD.y)) * _238;
   _250 = _239 * 25.0f;
   _253 = TEXCOORD.x + -0.5f;
@@ -706,12 +869,16 @@ float4 main(
   _274 = select((_253 < 0.0f), (3.1415927f - _271), _271);
   _281 = sqrt((_254 * _254) + (_253 * _253));
   _282 = select((_254 < 0.0f), (-0.0f - _274), _274) * 0.9549296f;
-  _285 = WaveReadLaneFirst(_materialIndex);
-  _293 = WaveReadLaneFirst(BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_285 < (uint)170000), _285, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._noiseTex);
-  _300 = __0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_293 < (uint)65000), _293, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticBilinearWrap, float2(_219, (_218 + (_time.x * 0.05f))));
-  _305 = WaveReadLaneFirst(_materialIndex);
-  _313 = WaveReadLaneFirst(BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_305 < (uint)170000), _305, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._noiseTex);
-  _320 = __0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_313 < (uint)65000), _313, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticBilinearWrap, float2((_218 + (_time.x * 0.15f)), _217));
+  _285 = WaveReadLaneFirst(_29);
+  // [sem: bindlessParameters_PostProcessBerserk_CD_load]
+  _292 = BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_285 < (uint)170000), _285, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._noiseTex;
+  _293 = WaveReadLaneFirst(_292);  // [sem: bindlessParameters_PostProcessBerserk_CD_load_derived]
+  _300 = __0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_293 < (uint)65000), _293, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticBilinearWrap, float2(_219, (_218 + (_31 * 0.05f))));
+  _305 = WaveReadLaneFirst(_29);
+  // [sem: bindlessParameters_PostProcessBerserk_CD_load]
+  _312 = BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_305 < (uint)170000), _305, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._noiseTex;
+  _313 = WaveReadLaneFirst(_312);  // [sem: bindlessParameters_PostProcessBerserk_CD_load_derived]
+  _320 = __0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_313 < (uint)65000), _313, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticBilinearWrap, float2((_218 + (_31 * 0.15f)), _217));
   _323 = _320.x + _300.x;
   _324 = _320.y + _300.y;
   _326 = abs(dot(float3(_217, _218, _219), float3(0.0f, 1.0f, 0.0f)));
@@ -719,8 +886,10 @@ float4 main(
   _329 = _323 * _326;
   _330 = _324 * _326;
   _335 = (_329 * _328) + (_323 - _329);
-  _341 = WaveReadLaneFirst(_materialIndex);
-  _349 = WaveReadLaneFirst(BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_341 < (uint)170000), _341, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._sceneColorDistortionIntensity);
+  _341 = WaveReadLaneFirst(_29);
+  // [sem: bindlessParameters_PostProcessBerserk_CD_load]
+  _348 = BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_341 < (uint)170000), _341, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._sceneColorDistortionIntensity;
+  _349 = WaveReadLaneFirst(_348);  // [sem: bindlessParameters_PostProcessBerserk_CD_load_derived]
   _352 = __3__36__0__0__g_sceneColor.Sample(__0__4__0__0__g_staticBilinearClamp, float2(_110, _111));  // [sem: _3__36__0__0__g_sceneColor_sample]
   if (_349 > 0.0001f) {
     // [sem: _3__36__0__0__g_sceneColor_sample]
@@ -733,9 +902,13 @@ float4 main(
     _368 = _352.y;
     _369 = _352.z;
   }
-  _386 = frac(frac(dot(float2(((float)((int)((int)((_bufferSizeAndInvSize.x + -1.0f) * saturate(_110))))), ((float)((int)((int)((_bufferSizeAndInvSize.y + -1.0f) * saturate(_111)))))), float2(0.06711056f, 0.00583715f))) * 52.982918f);
-  _392 = WaveReadLaneFirst(_materialIndex);
-  _400 = WaveReadLaneFirst(BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_392 < (uint)170000), _392, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._fireIntensity);
+  _373 = _bufferSizeAndInvSize.x;
+  _374 = _bufferSizeAndInvSize.y;
+  _386 = frac(frac(dot(float2(((float)((int)((int)((_373 + -1.0f) * saturate(_110))))), ((float)((int)((int)((_374 + -1.0f) * saturate(_111)))))), float2(0.06711056f, 0.00583715f))) * 52.982918f);
+  _392 = WaveReadLaneFirst(_29);
+  // [sem: bindlessParameters_PostProcessBerserk_CD_load]
+  _399 = BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_392 < (uint)170000), _392, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._fireIntensity;
+  _400 = WaveReadLaneFirst(_399);  // [sem: bindlessParameters_PostProcessBerserk_CD_load_derived]
   if (_400 > 0.0001f) {
     _404 = _400 * ((((_335 + -0.4f) * 6.666667f) + -1.0f) * 0.2f);
     _414 = (((float4)(__3__36__0__0__g_postProcessSizeColor.Sample(__0__4__0__0__g_staticBilinearWrap, float2(((_404 * (_386 + -0.5f)) + _110), ((_404 * (0.5f - _386)) + _111))))).x);
@@ -743,18 +916,26 @@ float4 main(
     _414 = _221.x;
   }
   _420 = ((dot(float3(_367, _368, _369), float3(0.2126f, 0.7152f, 0.0722f)) - _221.y) * saturate(_250 * _250)) + _221.y;
-  _431 = _time.x * 0.125f;
-  _433 = WaveReadLaneFirst(_materialIndex);
-  _441 = WaveReadLaneFirst(BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_433 < (uint)170000), _433, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._distortionTex);
+  _431 = _31 * 0.125f;
+  _433 = WaveReadLaneFirst(_29);
+  // [sem: bindlessParameters_PostProcessBerserk_CD_load]
+  _440 = BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_433 < (uint)170000), _433, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._distortionTex;
+  _441 = WaveReadLaneFirst(_440);  // [sem: bindlessParameters_PostProcessBerserk_CD_load_derived]
   _448 = __0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_441 < (uint)65000), _441, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticBilinearWrap, float2(_282, (_281 + _431)));
   _451 = _448.x * 0.2f;
   _452 = _448.y * 0.2f;
-  _456 = WaveReadLaneFirst(_materialIndex);
-  _464 = WaveReadLaneFirst(BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_456 < (uint)170000), _456, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._marbleCrackTex);
-  _476 = WaveReadLaneFirst(_materialIndex);
-  _484 = WaveReadLaneFirst(BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_476 < (uint)170000), _476, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._marbleCrackTex);
-  _496 = WaveReadLaneFirst(_materialIndex);
-  _504 = WaveReadLaneFirst(BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_496 < (uint)170000), _496, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._auraIntensity);
+  _456 = WaveReadLaneFirst(_29);
+  // [sem: bindlessParameters_PostProcessBerserk_CD_load]
+  _463 = BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_456 < (uint)170000), _456, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._marbleCrackTex;
+  _464 = WaveReadLaneFirst(_463);  // [sem: bindlessParameters_PostProcessBerserk_CD_load_derived]
+  _476 = WaveReadLaneFirst(_29);
+  // [sem: bindlessParameters_PostProcessBerserk_CD_load]
+  _483 = BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_476 < (uint)170000), _476, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._marbleCrackTex;
+  _484 = WaveReadLaneFirst(_483);  // [sem: bindlessParameters_PostProcessBerserk_CD_load_derived]
+  _496 = WaveReadLaneFirst(_29);
+  // [sem: bindlessParameters_PostProcessBerserk_CD_load]
+  _503 = BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_496 < (uint)170000), _496, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._auraIntensity;
+  _504 = WaveReadLaneFirst(_503);  // [sem: bindlessParameters_PostProcessBerserk_CD_load_derived]
   _507 = saturate((_221.w + -0.1f) * 1.1111112f);  // [sem: expr_sat]
   _513 = ((_507 * _507) * (1.0f - saturate(exp2(log2(_239 * 15.0f) * 0.07f)))) * (3.0f - (_507 * 2.0f));
   if (_504 > 0.0001f) {
@@ -767,9 +948,11 @@ float4 main(
     _523 = 0.0f;
     _524 = 0.0f;
   }
-  _525 = WaveReadLaneFirst(_materialIndex);
-  _533 = WaveReadLaneFirst(BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_525 < (uint)170000), _525, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._bloodLineIntensity);
-  _537 = saturate(saturate(((((float4)(__0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_484 < (uint)65000), _484, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticBilinearWrap, float2((_452 + _282), ((_281 - _431) + _452))))).y) * 1.2f) + (((float4)(__0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_464 < (uint)65000), _464, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticBilinearWrap, float2((_451 + _282), ((_281 - (_time.x * 0.25f)) + _451))))).x)) - (_239 * 14.0f)) * _513;
+  _525 = WaveReadLaneFirst(_29);
+  // [sem: bindlessParameters_PostProcessBerserk_CD_load]
+  _532 = BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_525 < (uint)170000), _525, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._bloodLineIntensity;
+  _533 = WaveReadLaneFirst(_532);  // [sem: bindlessParameters_PostProcessBerserk_CD_load_derived]
+  _537 = saturate(saturate(((((float4)(__0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_484 < (uint)65000), _484, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticBilinearWrap, float2((_452 + _282), ((_281 - _431) + _452))))).y) * 1.2f) + (((float4)(__0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_464 < (uint)65000), _464, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticBilinearWrap, float2((_451 + _282), ((_281 - (_31 * 0.25f)) + _451))))).x)) - (_239 * 14.0f)) * _513;
   if (_533 > 0.0001f) {
     _541 = _537 * (_533 * _38);
     _545 = (_541 * 2.5371556f);
@@ -780,8 +963,10 @@ float4 main(
     _546 = _537;
     _547 = _537;
   }
-  _555 = (uint)((_bufferSizeAndInvSize.x * _110) + -0.5f);
-  _556 = (uint)((_bufferSizeAndInvSize.y * _111) + -0.5f);
+  _549 = _bufferSizeAndInvSize.x;
+  _550 = _bufferSizeAndInvSize.y;
+  _555 = (uint)((_549 * _110) + -0.5f);
+  _556 = (uint)((_550 * _111) + -0.5f);
   _558 = __3__36__0__0__g_gbufferBaseColor.Load(int3(_555, _556, 0));  // [sem: _3__36__0__0__g_gbufferBaseColor_load]
   _561 = __3__36__0__0__g_gbufferNormal.Load(int3(_555, _556, 0));  // [sem: _3__36__0__0__g_gbufferNormal_load]
   _579 = (saturate(_561.x * 1.0009785f) * 2.0f) + -1.0f;  // [sem: _3__36__0__0__g_gbufferNormal_load_derived]
@@ -809,9 +994,11 @@ float4 main(
   _624 = mad(_603, _585, mad(_602, (_605 + (_609 * _585)), ((_601 * _605) * _610)));
   _628 = mad(_603, _586, mad(_602, (-0.0f - _585), (-0.0f - (_611 * _601))));
   _630 = rsqrt(dot(float3(_620, _624, _628), float3(_620, _624, _628)));  // [sem: invLength]
-  _633 = WaveReadLaneFirst(_materialIndex);
-  _641 = WaveReadLaneFirst(BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_633 < (uint)170000), _633, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._noiseTex);
-  _647 = _time.x * -0.01f;
+  _633 = WaveReadLaneFirst(_29);
+  // [sem: bindlessParameters_PostProcessBerserk_CD_load]
+  _640 = BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_633 < (uint)170000), _633, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._noiseTex;
+  _641 = WaveReadLaneFirst(_640);  // [sem: bindlessParameters_PostProcessBerserk_CD_load_derived]
+  _647 = _31 * -0.01f;
   _648 = (_157 * 0.02f) + _647;
   _649 = (_159 * 0.02f) + _647;
   _656 = (_158 * 0.02f) + _647;
@@ -819,9 +1006,11 @@ float4 main(
   _665 = abs(_630 * _624);
   _666 = abs(_630 * _628);
   _669 = (_665 * ((((float4)(__0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_641 < (uint)65000), _641, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticBilinearWrap, float2(_648, _649)))).x) - _659.x)) + _659.x;
-  _674 = WaveReadLaneFirst(_materialIndex);
-  _682 = WaveReadLaneFirst(BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_674 < (uint)170000), _674, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._noiseTex2);
-  _690 = (saturate((((((float4)(__0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_641 < (uint)65000), _641, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticBilinearWrap, float2(_656, _648)))).x) - _669) * _666) + _669) * 0.3f) + (_time.x * 0.1f);
+  _674 = WaveReadLaneFirst(_29);
+  // [sem: bindlessParameters_PostProcessBerserk_CD_load]
+  _681 = BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_674 < (uint)170000), _674, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._noiseTex2;
+  _682 = WaveReadLaneFirst(_681);  // [sem: bindlessParameters_PostProcessBerserk_CD_load_derived]
+  _690 = (saturate((((((float4)(__0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_641 < (uint)65000), _641, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticBilinearWrap, float2(_656, _648)))).x) - _669) * _666) + _669) * 0.3f) + (_31 * 0.1f);
   _691 = _690 + (_157 * 0.1f);
   _692 = _690 + (_159 * 0.1f);
   _699 = _690 + (_158 * 0.1f);
@@ -830,38 +1019,62 @@ float4 main(
   // [sem: expr_sat]
   _714 = saturate((((((float4)(__0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_682 < (uint)65000), _682, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticBilinearWrap, float2(_699, _691)))).w) - _710) * _666) + _710);
   _715 = _714 * 3.0f;
-  _724 = _157 - _mainPosition.x;
-  _725 = _158 - _mainPosition.y;
-  _726 = _159 - _mainPosition.z;
+  _721 = _mainPosition.x;
+  _722 = _mainPosition.y;
+  _723 = _mainPosition.z;
+  _724 = _157 - _721;
+  _725 = _158 - _722;
+  _726 = _159 - _723;
   _735 = 1.0f - saturate(sqrt(((_724 * _724) + (_725 * _725)) + (_726 * _726)) * 0.002f);
   _738 = (_735 * _735) * (exp2(log2(saturate(_715)) * 5.4f) * _38);
-  _741 = WaveReadLaneFirst(_materialIndex);
-  _749 = WaveReadLaneFirst(BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_741 < (uint)170000), _741, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._scanRadius);
-  _754 = _mainPosition.x - _157;
-  _755 = _mainPosition.y - _158;
-  _756 = _mainPosition.z - _159;
-  _765 = WaveReadLaneFirst(_materialIndex);
-  _773 = WaveReadLaneFirst(BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_765 < (uint)170000), _765, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._sphereMaskRatio);
-  _778 = WaveReadLaneFirst(_materialIndex);
-  _786 = WaveReadLaneFirst(BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_778 < (uint)170000), _778, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._scanRadiusEnd);
-  _791 = _mainPosition.x - _157;
-  _792 = _mainPosition.y - _158;
-  _793 = _mainPosition.z - _159;
-  _801 = WaveReadLaneFirst(_materialIndex);
-  _809 = WaveReadLaneFirst(BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_801 < (uint)170000), _801, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._sphereMaskEndNoiseIntensity);
-  _812 = WaveReadLaneFirst(_materialIndex);
-  _820 = WaveReadLaneFirst(BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_812 < (uint)170000), _812, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._sphereMaskEndRatio);
+  _741 = WaveReadLaneFirst(_29);
+  // [sem: bindlessParameters_PostProcessBerserk_CD_load]
+  _748 = BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_741 < (uint)170000), _741, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._scanRadius;
+  _749 = WaveReadLaneFirst(_748);  // [sem: bindlessParameters_PostProcessBerserk_CD_load_derived]
+  _751 = _mainPosition.x;
+  _752 = _mainPosition.y;
+  _753 = _mainPosition.z;
+  _754 = _751 - _157;
+  _755 = _752 - _158;
+  _756 = _753 - _159;
+  _765 = WaveReadLaneFirst(_29);
+  // [sem: bindlessParameters_PostProcessBerserk_CD_load]
+  _772 = BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_765 < (uint)170000), _765, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._sphereMaskRatio;
+  _773 = WaveReadLaneFirst(_772);  // [sem: bindlessParameters_PostProcessBerserk_CD_load_derived]
+  _778 = WaveReadLaneFirst(_29);
+  // [sem: bindlessParameters_PostProcessBerserk_CD_load]
+  _785 = BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_778 < (uint)170000), _778, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._scanRadiusEnd;
+  _786 = WaveReadLaneFirst(_785);  // [sem: bindlessParameters_PostProcessBerserk_CD_load_derived]
+  _788 = _mainPosition.x;
+  _789 = _mainPosition.y;
+  _790 = _mainPosition.z;
+  _791 = _788 - _157;
+  _792 = _789 - _158;
+  _793 = _790 - _159;
+  _801 = WaveReadLaneFirst(_29);
+  // [sem: bindlessParameters_PostProcessBerserk_CD_load]
+  _808 = BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_801 < (uint)170000), _801, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._sphereMaskEndNoiseIntensity;
+  _809 = WaveReadLaneFirst(_808);  // [sem: bindlessParameters_PostProcessBerserk_CD_load_derived]
+  _812 = WaveReadLaneFirst(_29);
+  // [sem: bindlessParameters_PostProcessBerserk_CD_load]
+  _819 = BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_812 < (uint)170000), _812, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._sphereMaskEndRatio;
+  _820 = WaveReadLaneFirst(_819);  // [sem: bindlessParameters_PostProcessBerserk_CD_load_derived]
   // [sem: expr_sat]
   _824 = saturate((_820 * (((saturate(((1.0f - ((1.0f / max(1e-05f, _749)) * sqrt(dot(float3(_754, _755, _756), float3(_754, _755, _756))))) * 2.5000002f) - _715) + -1.0f) * _773) + 1.0f)) * saturate((_809 * _714) - ((1.0f - ((1.0f / max(1e-05f, _786)) * sqrt(dot(float3(_791, _792, _793), float3(_791, _792, _793))))) * 1.4285715f)));
-  if ((uint)((int)((((uint2)(__3__36__0__0__g_stencil.Load(int3(((int)((uint)((_bufferSizeAndInvSize.x * _110) + -0.5f))), ((int)((uint)((_bufferSizeAndInvSize.y * _111) + -0.5f))), 0)))).x) & 127) + (int)(-52)) < (uint)16) {
+  if ((uint)((int)((((uint2)(__3__36__0__0__g_stencil.Load(int3(((int)((uint)((_200 * _110) + -0.5f))), ((int)((uint)((_201 * _111) + -0.5f))), 0)))).x) & 127) + (int)(-52)) < (uint)16) {
     _833 = _221.w * 0.5f;  // [sem: _3__36__0__0__g_postProcessSizeColor_sample_derived]
-    _836 = WaveReadLaneFirst(_materialIndex);
-    _844 = WaveReadLaneFirst(BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_836 < (uint)170000), _836, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._noiseTex);
-    _853 = (((float4)(__0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_844 < (uint)65000), _844, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticBilinearWrap, float2((_833 + ((TEXCOORD.x * 2.0f) * _39)), (_833 + (((_time.x * 0.2f) + TEXCOORD.y) * 2.0f)))))).x) + -0.2f;
+    _836 = WaveReadLaneFirst(_29);
+    // [sem: bindlessParameters_PostProcessBerserk_CD_load]
+    _843 = BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_836 < (uint)170000), _836, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._noiseTex;
+    _844 = WaveReadLaneFirst(_843);  // [sem: bindlessParameters_PostProcessBerserk_CD_load_derived]
+    _853 = (((float4)(__0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_844 < (uint)65000), _844, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticBilinearWrap, float2((_833 + ((TEXCOORD.x * 2.0f) * _39)), (_833 + (((_31 * 0.2f) + TEXCOORD.y) * 2.0f)))))).x) + -0.2f;
     __3__36__0__0__g_CustomRenderPassValue.GetDimensions(_856.x, _856.y);
+    _875 = _renderPassEnemy;
     _877 = _853 * 0.018749999f;
-    _887 = (uint)((_bufferSizeAndInvSize.x * (_877 + _110)) + -0.5f);
-    _888 = (uint)((_bufferSizeAndInvSize.y * (_877 + _111)) + -0.5f);
+    _881 = _bufferSizeAndInvSize.x;
+    _882 = _bufferSizeAndInvSize.y;
+    _887 = (uint)((_881 * (_877 + _110)) + -0.5f);
+    _888 = (uint)((_882 * (_877 + _111)) + -0.5f);
     _890 = __3__36__0__0__g_gbufferBaseColor.Load(int3(_887, _888, 0));  // [sem: _3__36__0__0__g_gbufferBaseColor_load]
     _893 = __3__36__0__0__g_gbufferNormal.Load(int3(_887, _888, 0));  // [sem: _3__36__0__0__g_gbufferNormal_load]
     _911 = (saturate(_893.x * 1.0009785f) * 2.0f) + -1.0f;  // [sem: _3__36__0__0__g_gbufferNormal_load_derived]
@@ -892,17 +1105,25 @@ float4 main(
     _963 = _962 * _952;
     _964 = _962 * _956;
     _965 = _962 * _960;
-    _970 = _mainPosition.x - _157;
-    _971 = _mainPosition.y - _158;
-    _972 = _mainPosition.z - _159;
+    _967 = _mainPosition.x;
+    _968 = _mainPosition.y;
+    _969 = _mainPosition.z;
+    _970 = _967 - _157;
+    _971 = _968 - _158;
+    _972 = _969 - _159;
     _977 = saturate(5.0000005f - (sqrt(dot(float3(_970, _971, _972), float3(_970, _971, _972))) * 0.12500001f));  // [sem: expr_sat]
-    if (((((uint)(__3__36__0__0__g_CustomRenderPassValue.Load(int3(((int)((((float)((int)((int)((float)((int)((int)(_856.x))))))) + 0.5f) * _110)), ((int)((((float)((int)((int)((float)((int)((int)(_856.y))))))) + 0.5f) * _111)), 0)))).x) & 255) == _renderPassEnemy) {
-      _988 = WaveReadLaneFirst(_materialIndex);
-      _996 = WaveReadLaneFirst(BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_988 < (uint)170000), _988, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._enemyMaskColor);
+    if (((((uint)(__3__36__0__0__g_CustomRenderPassValue.Load(int3(((int)((((float)((int)((int)((float)((int)((int)(_856.x))))))) + 0.5f) * _110)), ((int)((((float)((int)((int)((float)((int)((int)(_856.y))))))) + 0.5f) * _111)), 0)))).x) & 255) == _875) {
+      _980 = _viewDir.x;
+      _981 = _viewDir.y;
+      _982 = _viewDir.z;
+      _988 = WaveReadLaneFirst(_29);
+      // [sem: bindlessParameters_PostProcessBerserk_CD_load]
+      _995 = BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_988 < (uint)170000), _988, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._enemyMaskColor;
+      _996 = WaveReadLaneFirst(_995);  // [sem: bindlessParameters_PostProcessBerserk_CD_load_derived]
       _999 = (float)((uint)((uint)(((uint)((uint)(_996)) >> 16) & 255)));
       _1002 = (float)((uint)((uint)(((uint)((uint)(_996)) >> 8) & 255)));
       _1004 = (float)((uint)((uint)(_996 & 255)));
-      _1051 = exp2(log2(saturate(_335 * 0.5f)) * 2.4f) * (((((_853 * 3.25f) + 1.3f) * _38) * _977) * exp2(log2(abs(dot(float3(_963, _964, _965), float3(_viewDir.x, _viewDir.y, _viewDir.z)))) * 5.0f));
+      _1051 = exp2(log2(saturate(_335 * 0.5f)) * 2.4f) * (((((_853 * 3.25f) + 1.3f) * _38) * _977) * exp2(log2(abs(dot(float3(_963, _964, _965), float3(_980, _981, _982)))) * 5.0f));
       _1054 = (((select(((_999 * 0.003921569f) < 0.04045f), (_999 * 0.000303527f), exp2(log2((_999 * 0.003717127f) + 0.052132703f) * 2.4f)) + -1.0f) * _977) + 1.0f);
       _1055 = (((select(((_1002 * 0.003921569f) < 0.04045f), (_1002 * 0.000303527f), exp2(log2((_1002 * 0.003717127f) + 0.052132703f) * 2.4f)) + -1.0f) * _977) + 1.0f);
       _1056 = (((select(((_1004 * 0.003921569f) < 0.04045f), (_1004 * 0.000303527f), exp2(log2((_1004 * 0.003717127f) + 0.052132703f) * 2.4f)) + -1.0f) * _977) + 1.0f);
@@ -915,7 +1136,10 @@ float4 main(
       _1057 = 0.0f;
       _1058 = 0.0f;
     }
-    _1070 = ((_853 * 1.25f) * exp2(log2(1.0f - abs(dot(float3(_963, _964, _965), float3(_viewDir.x, _viewDir.y, _viewDir.z)))) * 5.0f)) * _38;
+    _1060 = _viewDir.x;
+    _1061 = _viewDir.y;
+    _1062 = _viewDir.z;
+    _1070 = ((_853 * 1.25f) * exp2(log2(1.0f - abs(dot(float3(_963, _964, _965), float3(_1060, _1061, _1062)))) * 5.0f)) * _38;
     _1076 = 0.0f;
     _1077 = 0.0f;
     _1078 = 0.0f;
@@ -936,19 +1160,23 @@ float4 main(
     _1083 = 0.0f;
     _1084 = 0.0f;
   }
-  _1085 = WaveReadLaneFirst(_materialIndex);
-  _1093 = WaveReadLaneFirst(BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_1085 < (uint)170000), _1085, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._fogIntensity);
+  _1085 = WaveReadLaneFirst(_29);
+  // [sem: bindlessParameters_PostProcessBerserk_CD_load]
+  _1092 = BindlessParameters_PostProcessBerserk_CD[((int)((uint)((uint)(select(((uint)_1085 < (uint)170000), _1085, 0))) + (uint)(0)))].BindlessParameters_PostProcessBerserk_CD._fogIntensity;
+  _1093 = WaveReadLaneFirst(_1092);  // [sem: bindlessParameters_PostProcessBerserk_CD_load_derived]
   _1113 = saturate(saturate(exp2(log2(_239 * 20.0f) * 0.5f)));  // [sem: expr_sat]
   _1133 = ((((((_522 - _367) + _545) + _1078) + _1083) + ((((_1093 * (((lerp(_367, _420, 0.5f)) * 0.8f) - _1076)) + _1076) * saturate(_1080 + 0.2f)) * _1113)) * _824) + _367;
   _1134 = ((((((_523 - _368) + _546) + _1079) + _1084) + ((((_1093 * (((lerp(_368, _420, 0.5f)) * 0.8f) - _1077)) + _1077) * saturate(_1081 + 0.2f)) * _1113)) * _824) + _368;
   _1135 = ((((_524 - _369) + _547) + (((((lerp(_369, _420, 0.5f)) * 0.8f) * _1093) * saturate(_1082 + 0.2f)) * _1113)) * _824) + _369;
   _1136 = (uint)(SV_Position.y);
-  if (_etcParams.y == 1.0f) {
+  _1138 = _etcParams.y;
+  if (_1138 == 1.0f) {
     _1149 = (((float)((uint)((uint)((((uint2)(__3__36__0__0__g_stencil.Load(int3(((int)((uint)(SV_Position.x))), _1136, 0)))).x) & 127)))) + 0.5f);
   } else {
     _1149 = 0.0f;
   }
-  _1152 = (_localToneMappingParams.w > 0.0f);
+  _1151 = _localToneMappingParams.w;
+  _1152 = (_1151 > 0.0f);
   if (_1152) {
     // RenoDX: >>> [Patch: PostProcessMaterialTonemapReplace] [Version: 1.13.00]
     // Description: Every PostProcessMaterial permutation statically inlines the full vanilla tonemap pipeline and can own the visible final output while its effect draws: the game skips this shader's manual sRGB encode and writes the display target directly when _etcParams.z == 0. An unreplaced curve renders the whole screen with the vanilla look for the duration of that effect. This block replaces the vanilla slope/offset/power grade, log-space tone curve, night tone adjustment, and output matrix with the shared TonemapReplacer while preserving the vanilla _etcParams.z == 0 final-output suite below (screen fade, fade-to-inverse wash, user brightness/contrast, user gamma, color-blind matrix), which must keep running when this draw is the visible final.
@@ -957,14 +1185,17 @@ float4 main(
     _1413 = _rndx_tonemapped_color.y;
     _1414 = _rndx_tonemapped_color.z;
     // RenoDX: <<< [Patch: PostProcessMaterialTonemapReplace]
-    if (_etcParams.z == 0.0f) {
-      _1420 = 1.0f - abs(_etcParams.w);
-      _1424 = saturate(_etcParams.w);  // [sem: expr_sat]
+    _1415 = _etcParams.z;
+    if (_1415 == 0.0f) {
+      _1418 = _etcParams.w;
+      _1420 = 1.0f - abs(_1418);
+      _1424 = saturate(_1418);  // [sem: _1418_sat]
       _1425 = (_1420 * _1412) + _1424;
       _1426 = (_1420 * _1413) + _1424;
       _1427 = (_1420 * _1414) + _1424;
-      if (_colorGradingParams.w > 0.0f) {
-        _1432 = saturate(_colorGradingParams.w);  // [sem: expr_sat]
+      _1429 = _colorGradingParams.w;
+      if (_1429 > 0.0f) {
+        _1432 = saturate(_1429);  // [sem: _1429_sat]
         _1449 = (((max(0.0f, (1.0f - _1425)) - _1425) * _1432) + _1425);
         _1450 = (((max(0.0f, (1.0f - _1426)) - _1426) * _1432) + _1426);
         _1451 = (((max(0.0f, (1.0f - _1427)) - _1427) * _1432) + _1427);
@@ -973,15 +1204,27 @@ float4 main(
         _1450 = _1426;
         _1451 = _1427;
       }
-      _1457 = _userImageAdjust.y + 1.0f;
-      _1461 = _userImageAdjust.x + 0.5f;
+      _1452 = _userImageAdjust.x;
+      _1453 = _userImageAdjust.y;
+      _1457 = _1453 + 1.0f;
+      _1461 = _1452 + 0.5f;
       _1462 = ((_1449 + -0.5f) * _1457) + _1461;
       _1463 = ((_1450 + -0.5f) * _1457) + _1461;
       _1464 = ((_1451 + -0.5f) * _1457) + _1461;
-      _1494 = 2.2f / ((min(max(_userImageAdjust.w, -1.0f), 1.0f) * 0.8f) + 2.2f);
-      _1505 = exp2(log2(saturate(mad(_colorBlind0.z, _1464, mad(_colorBlind0.y, _1463, (_colorBlind0.x * _1462))))) * _1494);
-      _1506 = exp2(log2(saturate(mad(_colorBlind1.z, _1464, mad(_colorBlind1.y, _1463, (_colorBlind1.x * _1462))))) * _1494);
-      _1507 = exp2(log2(saturate(mad(_colorBlind2.z, _1464, mad(_colorBlind2.y, _1463, (_colorBlind2.x * _1462))))) * _1494);
+      _1466 = _colorBlind0.x;
+      _1467 = _colorBlind0.y;
+      _1468 = _colorBlind0.z;
+      _1470 = _colorBlind1.x;
+      _1471 = _colorBlind1.y;
+      _1472 = _colorBlind1.z;
+      _1474 = _colorBlind2.x;
+      _1475 = _colorBlind2.y;
+      _1476 = _colorBlind2.z;
+      _1489 = _userImageAdjust.w;
+      _1494 = 2.2f / ((min(max(_1489, -1.0f), 1.0f) * 0.8f) + 2.2f);
+      _1505 = exp2(log2(saturate(mad(_1468, _1464, mad(_1467, _1463, (_1466 * _1462))))) * _1494);
+      _1506 = exp2(log2(saturate(mad(_1472, _1464, mad(_1471, _1463, (_1470 * _1462))))) * _1494);
+      _1507 = exp2(log2(saturate(mad(_1476, _1464, mad(_1475, _1463, (_1474 * _1462))))) * _1494);
     } else {
       _1505 = _1412;
       _1506 = _1413;
@@ -992,12 +1235,12 @@ float4 main(
     _1506 = _1134;
     _1507 = _1135;
   }
-  if (_etcParams.y > 1.0f) {
+  if (_1138 > 1.0f) {
     _1516 = abs((TEXCOORD.x * 2.0f) + -1.0f);
     _1517 = abs((TEXCOORD.y * 2.0f) + -1.0f);
     // RenoDX: >>> [Patch: PostProcessMaterialVignette] [Version: 1.13.00]
     // Description: When this SDR PostProcessMaterial permutation is the visible final output (_etcParams.z == 0, the display target's sRGB view encodes in hardware), scale the shader's native vignette strength by the RenoDX Vignette setting so vignette intensity matches the standalone-final arrangement instead of snapping to full native strength while the effect draws. Intermediate draws (_etcParams.z > 0) keep the native strength.
-    float _rndx_vignette_strength = saturate(_etcParams.y + -1.0f);
+    float _rndx_vignette_strength = saturate(_1138 + -1.0f);
     if (CUSTOM_BASIC_POSTPROCESS_FINAL == 1.f && !(_etcParams.z > 0.0f)) {
       _rndx_vignette_strength *= CUSTOM_VIGNETTE;
     }
@@ -1011,7 +1254,8 @@ float4 main(
     _1527 = _1506;
     _1528 = _1507;
   }
-  if (_1152 && (_etcParams.z > 0.0f)) {
+  _1529 = _etcParams.z;
+  if (and(_1152, (_1529 > 0.0f))) {
     _1558 = select((_1526 <= 0.0031308f), (_1526 * 12.92f), (((pow(_1526, 0.41666666f)) * 1.055f) + -0.055f));
     _1559 = select((_1527 <= 0.0031308f), (_1527 * 12.92f), (((pow(_1527, 0.41666666f)) * 1.055f) + -0.055f));
     _1560 = select((_1528 <= 0.0031308f), (_1528 * 12.92f), (((pow(_1528, 0.41666666f)) * 1.055f) + -0.055f));
@@ -1020,10 +1264,12 @@ float4 main(
     _1559 = _1527;
     _1560 = _1528;
   }
-  if (!(!(_etcParams.y >= 1.0f))) {
+  if (!(!(_1138 >= 1.0f))) {
+    _1564 = _viewDir.w;
     _1565 = (float)((uint)((uint)(_1136)));
-    if (!(_1565 < _viewDir.w)) {
-      if (!(_1565 >= (_screenSizeAndInvSize.y - _viewDir.w))) {
+    if (!(_1565 < _1564)) {
+      _1569 = _screenSizeAndInvSize.y;
+      if (!(_1565 >= (_1569 - _1564))) {
         _1574 = _1558;
         _1575 = _1559;
         _1576 = _1560;

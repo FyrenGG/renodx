@@ -23,7 +23,14 @@
 # All emitted code uses RenoDX >>>/<<< annotation blocks. Every skipped pattern is
 # reported at the end; treat any MISSING/FAILED list as a stop-and-investigate signal.
 # Decompiler note: current output hoists declarations, so no regex here may require a
-# 'float'/'bool' prefix before SSA temporaries.
+# 'float'/'bool' prefix before SSA temporaries. It also copies every constant-buffer read
+# into a temporary before use ('_423 = _localToneMappingParams.w;' then 'if (_423 > 0.0f)'),
+# splits a bindless parameter load from its WaveReadLaneFirst, writes boolean logic as
+# and()/or(), and puts [branch]/[loop] hints on their own line. Anchors that name a buffer
+# field therefore go through Get-FieldReadPattern, which accepts the field or any of its
+# temporaries; the older shape, with the field read in place, still matches. Buffer-read
+# temporaries that a replaced segment assigned and later code reads are emitted again
+# after the replacement (Get-KeptFieldReads).
 # Stage 0 also needs a decompiler that emits code reached only after a loop exits after
 # that loop (RenoDX-Decompiler "Emit loop exit code after the loop" and "Emit shared
 # regions once instead of per arm"). Older builds nested the rest of the shader inside
@@ -94,11 +101,27 @@ function Get-LineStart {
     return $ls + 1
 }
 
-# First var assigned from a WaveReadLaneFirst load of the given bindless field.
+# True when the shader loads the given bindless field (the struct declaration lists
+# every field, so only a '.field' member access counts). Covers the load inside
+# WaveReadLaneFirst(...) and the load into its own temporary.
+function Test-BindlessFieldLoad {
+    param([string]$Text, [string]$FieldName)
+    return [regex]::IsMatch($Text, '\.' + [regex]::Escape($FieldName) + '[ \t]*\)?[ \t]*;')
+}
+
+# First var holding the WaveReadLaneFirst value of the given bindless field. Older
+# decompiler output loads inside the call ('_116 = WaveReadLaneFirst(...._field);');
+# current output loads into a temporary and reads that on the next statement
+# ('_115 = ...._field;' then '_116 = WaveReadLaneFirst(_115);').
 function Find-BindlessLoadVar {
     param([string]$Text, [string]$FieldName)
     $m = [regex]::Match($Text, '(?m)^[ \t]*(_\d+) = [^\r\n]*WaveReadLaneFirst\([^\r\n]*\.' + [regex]::Escape($FieldName) + '\);')
     if ($m.Success) { return $m.Groups[1].Value }
+    $load = [regex]::Match($Text, '(?m)^[ \t]*(_\d+) = [^\r\n]*\.' + [regex]::Escape($FieldName) + '[ \t]*;')
+    if ($load.Success) {
+        $read = [regex]::Match($Text, '(?m)^[ \t]*(_\d+) = WaveReadLaneFirst\(' + $load.Groups[1].Value + '\);')
+        if ($read.Success) { return $read.Groups[1].Value }
+    }
     return $null
 }
 
@@ -111,7 +134,8 @@ function Find-BindlessLoadVar {
 function Find-EnableCAProductVar {
     param([string]$Text, [string]$RawVar)
     if ($null -eq $RawVar) { return $null }
-    $m = [regex]::Match($Text, '(?m)^[ \t]*(_\d+) = \(\(float\)[\(\)uint ]*\(_enableChromaticAberration\)\)*\) \* ' + [regex]::Escape($RawVar) + ';')
+    $enablePattern = Get-FieldReadPattern -Text $Text -Field '_enableChromaticAberration'
+    $m = [regex]::Match($Text, '(?m)^[ \t]*(_\d+) = \(\(float\)[\(\)uint ]*\(' + $enablePattern + '\)\)*\) \* ' + [regex]::Escape($RawVar) + ';')
     if ($m.Success) { return $m.Groups[1].Value }
     $loadLine = [regex]::Match($Text, '(?m)^[ \t]*' + [regex]::Escape($RawVar) + ' = [^\r\n]*;')
     if ($loadLine.Success -and $loadLine.Value.Contains('_enableChromaticAberration')) { return $RawVar }
@@ -175,10 +199,10 @@ foreach ($file in $files) {
     # Main Uber composite detection by actual field usage (the shared bindless struct
     # declaration lists every field, so declaration-level matches are meaningless).
     $isComposite = (-not $isHdr) -and
-        $content.Contains('_uiQuickSlotEffect)') -and
-        $content.Contains('_detectModeG)') -and
-        $content.Contains('_chromaticAberrationRatio)') -and
-        $content.Contains('_statusVignetteRatio1)')
+        (Test-BindlessFieldLoad $content '_uiQuickSlotEffect') -and
+        (Test-BindlessFieldLoad $content '_detectModeG') -and
+        (Test-BindlessFieldLoad $content '_chromaticAberrationRatio') -and
+        (Test-BindlessFieldLoad $content '_statusVignetteRatio1')
     if ($isComposite) { $compositeSdrFiles.Add($file.Name) }
 
     # ---- Stage 1: include arrangement + cbuffer wraps ----
@@ -272,12 +296,13 @@ foreach ($file in $files) {
     # ---- Stage 2: tonemap branch replacement (suite-preserving) ----
     $hasTonemapReplacement = [regex]::IsMatch($content, 'TonemapReplacer\s*\(\s*float3')
 
+    $toneFlagPattern = Get-FieldReadPattern -Text $content -Field '_localToneMappingParams.w'
     $conditionMatches = New-Object System.Collections.Generic.List[object]
-    foreach ($directMatch in [regex]::Matches($content, 'if\s*\(\s*_localToneMappingParams\.w\s*>\s*0\.0f\s*\)\s*\{')) {
+    foreach ($directMatch in [regex]::Matches($content, 'if\s*\(\s*' + $toneFlagPattern + '\s*>\s*0\.0f\s*\)\s*\{')) {
         $conditionMatches.Add($directMatch)
     }
 
-    foreach ($flagMatch in [regex]::Matches($content, '(?m)^\s*(?:bool\s+)?(_\d+)\s*=\s*\(\s*_localToneMappingParams\.w\s*>\s*0\.0f\s*\)\s*;')) {
+    foreach ($flagMatch in [regex]::Matches($content, '(?m)^\s*(?:bool\s+)?(_\d+)\s*=\s*\(\s*' + $toneFlagPattern + '\s*>\s*0\.0f\s*\)\s*;')) {
         $escapedFlag = [regex]::Escape($flagMatch.Groups[1].Value)
         foreach ($flagIfMatch in [regex]::Matches($content, "if\s*\(\s*$escapedFlag\s*\)\s*\{")) {
             $conditionMatches.Add($flagIfMatch)
@@ -421,15 +446,15 @@ foreach ($file in $files) {
             $innerIndent = $ifIndent + '  '
 
             # Look for the vanilla final-output suite nested inside the branch.
-            $suiteNeedle = 'if (_etcParams.z == 0.0f) {'
-            $nestedIdx = $content.IndexOf($suiteNeedle, $bodyStart, [System.StringComparison]::Ordinal)
-            if ($nestedIdx -lt 0 -or $nestedIdx -ge $ifBodyEnd) { $nestedIdx = -1 }
+            $suiteRegex = [regex]('if\s*\(\s*' + (Get-FieldReadPattern -Text $content -Field '_etcParams.z') + '\s*==\s*0\.0f\s*\)\s*\{')
+            $suiteMatch = $suiteRegex.Match($content, $bodyStart)
+            $nestedIdx = if ($suiteMatch.Success -and $suiteMatch.Index -lt $ifBodyEnd) { $suiteMatch.Index } else { -1 }
 
             if ($nestedIdx -ge 0) {
                 # Curve outputs = RHS of the suite's else passthrough trio.
                 $curveVars = $null
                 $suiteLhsVars = $null
-                $nestedClose = Find-MatchingBrace $content ($nestedIdx + $suiteNeedle.Length - 1)
+                $nestedClose = Find-MatchingBrace $content ($nestedIdx + $suiteMatch.Length - 1)
                 if ($nestedClose -ge 0 -and $nestedClose -lt $ifBodyEnd) {
                     $nc = $nestedClose + 1
                     while ($nc -lt $content.Length -and [char]::IsWhiteSpace($content[$nc])) { $nc++ }
@@ -464,8 +489,15 @@ foreach ($file in $files) {
                 }
 
                 if ($suiteWiringOk) {
-                    $nestedLineStart = Get-LineStart $content $nestedIdx
+                    $nestedLineStart = Get-AttributedLineStart -Text $content -LineStart (Get-LineStart $content $nestedIdx)
                     $removedSegment = $content.Substring($bodyStart, $nestedLineStart - $bodyStart)
+
+                    # Buffer-read temporaries the curve segment assigned and the code
+                    # after it still reads (the suite condition's own read sits right
+                    # above the suite) stay as native lines after the replacement.
+                    $keptReads = Get-KeptFieldReads -Removed $removedSegment -Tail $content.Substring($nestedLineStart)
+                    $keptLines = ''
+                    foreach ($kr in $keptReads) { $keptLines += "$innerIndent$($kr.Statement)$newline" }
 
                     $emitted =
                         "$newline$innerIndent// RenoDX: >>> [Patch: PostProcessMaterialTonemapReplace] [Version: $patchVersion]$newline" +
@@ -474,7 +506,8 @@ foreach ($file in $files) {
                         "$innerIndent$($curveVars[0]) = _rndx_tonemapped_color.x;$newline" +
                         "$innerIndent$($curveVars[1]) = _rndx_tonemapped_color.y;$newline" +
                         "$innerIndent$($curveVars[2]) = _rndx_tonemapped_color.z;$newline" +
-                        "$innerIndent// RenoDX: <<< [Patch: PostProcessMaterialTonemapReplace]$newline"
+                        "$innerIndent// RenoDX: <<< [Patch: PostProcessMaterialTonemapReplace]$newline" +
+                        $keptLines
 
                     $content = $content.Substring(0, $bodyStart) + $emitted + $content.Substring($nestedLineStart)
                     $tonemapApplied = $true
@@ -488,6 +521,7 @@ foreach ($file in $files) {
                         [void]$removedVars.Add($am.Groups[1].Value)
                     }
                     foreach ($cv in $curveVars) { [void]$removedVars.Remove($cv) }
+                    foreach ($kr in $keptReads) { [void]$removedVars.Remove($kr.Name) }
                     $tailContent = $content.Substring($bodyStart + $emitted.Length)
                     foreach ($rv in $removedVars) {
                         if ([regex]::IsMatch($tailContent, "(?<![\w])$([regex]::Escape($rv))(?![\d])")) {
@@ -527,17 +561,20 @@ foreach ($file in $files) {
     if (-not $isHdr) {
         # Vignette: scale the native strength when this draw owns the visible final.
         if ($content -notmatch '\[Patch: PostProcessMaterialVignette\]') {
-            $vigMatch = [regex]::Match($content, '(?m)^(?<ind>[ \t]*)(?<v>_\d+) = saturate\(1\.0f - \(dot\(float2\((?<a>_\d+), (?<b>_\d+)\), float2\(\k<a>, \k<b>\)\) \* saturate\(_etcParams\.y \+ -1\.0f\)\)\);(?<tail>[^\r\n]*)')
+            # The strength operand is the buffer field or its temporary; the block
+            # reuses whichever the native line read.
+            $vigMatch = [regex]::Match($content, '(?m)^(?<ind>[ \t]*)(?<v>_\d+) = saturate\(1\.0f - \(dot\(float2\((?<a>_\d+), (?<b>_\d+)\), float2\(\k<a>, \k<b>\)\) \* saturate\((?<s>' + (Get-FieldReadPattern -Text $content -Field '_etcParams.y') + ') \+ -1\.0f\)\)\);(?<tail>[^\r\n]*)')
             if ($vigMatch.Success) {
                 $ind = $vigMatch.Groups['ind'].Value
                 $v = $vigMatch.Groups['v'].Value
                 $a = $vigMatch.Groups['a'].Value
                 $b = $vigMatch.Groups['b'].Value
                 $tail = $vigMatch.Groups['tail'].Value
+                $strengthRead = $vigMatch.Groups['s'].Value
                 $vigBlock =
                     "$ind// RenoDX: >>> [Patch: PostProcessMaterialVignette] [Version: $patchVersion]$newline" +
                     "$ind// Description: When this SDR PostProcessMaterial permutation is the visible final output (_etcParams.z == 0, the display target's sRGB view encodes in hardware), scale the shader's native vignette strength by the RenoDX Vignette setting so vignette intensity matches the standalone-final arrangement instead of snapping to full native strength while the effect draws. Intermediate draws (_etcParams.z > 0) keep the native strength.$newline" +
-                    "$ind" + "float _rndx_vignette_strength = saturate(_etcParams.y + -1.0f);$newline" +
+                    "$ind" + "float _rndx_vignette_strength = saturate($strengthRead + -1.0f);$newline" +
                     "$ind" + "if (CUSTOM_BASIC_POSTPROCESS_FINAL == 1.f && !(_etcParams.z > 0.0f)) {$newline" +
                     "$ind  _rndx_vignette_strength *= CUSTOM_VIGNETTE;$newline" +
                     "$ind}$newline" +
@@ -635,9 +672,19 @@ foreach ($file in $files) {
                 # Fresh _uiMainMenuEffect load: existing loads sit in conditional
                 # branches, so their hoisted vars are not assigned on every path.
                 $menuExpr = $null
+                # Older output has the load inside WaveReadLaneFirst(...); current output
+                # loads into a temporary first, so the call is put back around the load.
+                $menuRhs = $null
                 $menuMatch = [regex]::Match($content, '(?m)^[ \t]*_\d+ = (WaveReadLaneFirst\([^\r\n]*\._uiMainMenuEffect\));')
                 if ($menuMatch.Success) {
                     $menuRhs = $menuMatch.Groups[1].Value
+                } else {
+                    $menuLoad = [regex]::Match($content, '(?m)^[ \t]*_\d+ = ([^\r\n]*\._uiMainMenuEffect)[ \t]*;')
+                    if ($menuLoad.Success -and -not $menuLoad.Groups[1].Value.Contains('WaveReadLaneFirst')) {
+                        $menuRhs = 'WaveReadLaneFirst(' + $menuLoad.Groups[1].Value + ')'
+                    }
+                }
+                if ($null -ne $menuRhs) {
                     $guardMatch = [regex]::Match($menuRhs, '\(uint\)(_\d+) <')
                     if ($guardMatch.Success) {
                         $menuExpr = [regex]::Replace($menuRhs, "(?<![\w])$([regex]::Escape($guardMatch.Groups[1].Value))(?![\d])", '_rndx_mi')
@@ -723,11 +770,12 @@ foreach ($file in $files) {
         # 4c. Film grain on the branch output, before the native vignette block.
         if ($content -notmatch '\[Patch: BasicPostProcessFilmGrain\]') {
             if ($null -ne $branchOutVars) {
-                $grainAnchor = 'if (_etcParams.y > 1.0f) {'
-                $grainIdx = $content.IndexOf($grainAnchor, [System.StringComparison]::Ordinal)
+                $grainMatch = [regex]::Match($content, 'if\s*\(\s*' + (Get-FieldReadPattern -Text $content -Field '_etcParams.y') + '\s*>\s*1\.0f\s*\)\s*\{')
+                $grainIdx = if ($grainMatch.Success) { $grainMatch.Index } else { -1 }
                 if ($grainIdx -ge 0) {
                     $grainLineStart = Get-LineStart $content $grainIdx
                     $ind = $content.Substring($grainLineStart, $grainIdx - $grainLineStart)
+                    $grainLineStart = Get-AttributedLineStart -Text $content -LineStart $grainLineStart
                     $o1 = $branchOutVars[0]; $o2 = $branchOutVars[1]; $o3 = $branchOutVars[2]
                     $grainBlock =
                         "$ind// RenoDX: >>> [Patch: BasicPostProcessFilmGrain] [Version: $patchVersion]$newline" +

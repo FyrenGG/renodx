@@ -51,7 +51,7 @@ bool debug = false;
 float renodx_active = 1.f;
 
 // RR Menu Noise Fix (rr_menu_reset.hpp): read on the present thread, off by default.
-float rr_menu_noise_fix = 0.f;
+float rr_menu_noise_fix = 1.f;
 
 // VRS is always disabled — forces full resolution 1x1 shading rate
 // Decomp breaks shaders that use VRS so we hardcode to avoid issues
@@ -2129,7 +2129,7 @@ renodx::utils::settings::Settings settings = {
         .key = "RRMenuNoiseFix",
         .binding = &rr_menu_noise_fix,
         .value_type = renodx::utils::settings::SettingValueType::BOOLEAN,
-        .default_value = 0.f,
+        .default_value = 1.f,
         .can_reset = true,
         .label = "RR Menu Noise Fix",
         .section = "World / Materials",

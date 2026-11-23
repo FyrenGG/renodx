@@ -1740,7 +1740,13 @@ renodx::utils::settings::Settings settings = {
         .packed_values = {0u, CUSTOM_FLAGS__SHARPENING_TYPE},
         .label = "Sharpening Type",
         .section = "Post Processing",
-        .tooltip = "Selects original or RCAS sharpening. (DLAA supports RCAS only)",
+        // Vanilla only scales the game's own sharpener, which lives in the standalone
+        // finals 0x1F3C5534 / 0xCE7E61B9 (SDR) and 0x8EF1F316 / 0xE80E776F (HDR).
+        // With frame generation running the game draws its final through 0xB690521D /
+        // 0xCED7213B (SDR) or 0x3D3715EC / 0x442C4FA8 (HDR) instead, which have no
+        // sharpener and no depth input, and SDR DLAA skips the standalone final, so
+        // Vanilla has nothing to scale in those modes (2.05 debug logs).
+        .tooltip = "Selects Vanilla or RCAS sharpening. (DLAA and frame generation support RCAS only)",
         .labels = {"Vanilla", "RCAS"},
         .tint = effects,
         .is_visible = []() { return current_settings_mode == effects_group; },
@@ -1751,7 +1757,7 @@ renodx::utils::settings::Settings settings = {
         .default_value = 0.f,
         .label = "Sharpening",
         .section = "Post Processing",
-        .tooltip = "Adjusts sharpening strength. 100 = Vanilla. (DLAA requires RCAS type)",
+        .tooltip = "Adjusts sharpening strength. 100 = Vanilla. (DLAA and frame generation require RCAS type)",
         .tint = effects,
         // Typed values above the visible slider range persist across restarts up to
         // 200 (the load clamp uses max, the slider shows slider_max). Values above

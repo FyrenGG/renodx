@@ -132,6 +132,22 @@ inline bool Readable(const void* address, size_t size) {
   return static_cast<const uint8_t*>(address) + size <= end;
 }
 
+// Copies `size` bytes out of memory the game owns; false when the memory is not there. For pointers that are followed
+// every frame. Readable() must not be used for those: to answer, the system walks the pages behind the address, which
+// measured 20 microseconds on a 16 MB block in use, 370 on 256 MB and 1.8 ms on 1 GB, per call. A guarded copy costs
+// nothing while the memory is good.
+inline bool Peek(const void* from, void* to, size_t size) {
+  __try {
+    std::memcpy(to, from, size);
+    return true;
+  } __except (GetExceptionCode() == EXCEPTION_ACCESS_VIOLATION || GetExceptionCode() == EXCEPTION_GUARD_PAGE ||
+                      GetExceptionCode() == EXCEPTION_IN_PAGE_ERROR
+                  ? EXCEPTION_EXECUTE_HANDLER
+                  : EXCEPTION_CONTINUE_SEARCH) {
+    return false;
+  }
+}
+
 // A byte pattern as text: hex bytes separated by spaces, "??" for a byte that may be anything (addresses,
 // displacements, and the bytes a patch of ours changes, so the pattern still matches after a reload).
 using Pattern = const char*;

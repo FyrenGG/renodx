@@ -61,15 +61,14 @@ inline uint8_t* Source() {
   uint32_t index = 0;
   std::memcpy(&array, array_global, sizeof(array));
   std::memcpy(&index, index_global, sizeof(index));
-  if (index > 1u || !Readable(array + static_cast<size_t>(index) * kStructSize, 8)) return nullptr;
+  // Rows ask for the struct several times a frame, so the three pointers on the way are followed with guarded
+  // copies and not checked with the system (see Peek). The struct counts only when it points back at its renderer.
   uint8_t* renderer = nullptr;
-  std::memcpy(&renderer, array + static_cast<size_t>(index) * kStructSize, sizeof(renderer));
-  if (!Readable(renderer + source_at, 8)) return nullptr;
   uint8_t* source = nullptr;
-  std::memcpy(&source, renderer + source_at, sizeof(source));
-  if (!Readable(source, kStructSize)) return nullptr;
   uint8_t* back = nullptr;
-  std::memcpy(&back, source, sizeof(back));
+  if (array == nullptr || index > 1u || !Peek(array + static_cast<size_t>(index) * kStructSize, &renderer, sizeof(renderer))) return nullptr;
+  if (renderer == nullptr || !Peek(renderer + source_at, &source, sizeof(source))) return nullptr;
+  if (source == nullptr || !Peek(source, &back, sizeof(back))) return nullptr;
   return back == renderer ? source : nullptr;
 }
 

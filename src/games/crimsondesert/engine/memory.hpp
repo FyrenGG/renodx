@@ -286,9 +286,10 @@ class CodePatch : public Point {
   }
 
   // Writes `bytes` (same length as the game's). Returns false and writes nothing when the place holds neither the
-  // game's bytes nor the ones written last.
+  // game's bytes nor the ones written last; from then on the place is left alone, so a row that asks every frame
+  // does not log every frame.
   bool Write(const std::vector<uint8_t>& bytes) {
-    if (at_ == nullptr || bytes.size() != game_.size()) return false;
+    if (at_ == nullptr || refused_ || bytes.size() != game_.size()) return false;
     if (std::memcmp(at_, bytes.data(), bytes.size()) == 0) {
       written_ = bytes;
       return true;
@@ -365,9 +366,9 @@ class Constant : public Point {
   }
 
   // Writes the value when it differs. Refuses when the place holds neither the game's value nor the one written
-  // last.
+  // last, and leaves it alone from then on.
   bool Set(T value) {
-    if (at_ == nullptr) return false;
+    if (at_ == nullptr || refused_) return false;
     T now;
     std::memcpy(&now, at_, sizeof(T));
     if (now == value) {

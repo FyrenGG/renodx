@@ -1,14 +1,6 @@
 #ifndef SRC_CRIMSONDESERT_SHARED_H_
 #define SRC_CRIMSONDESERT_SHARED_H_
 
-// Character Shadow Flash Fix: the build also compiles the shadow shader named below with
-// RENODX_SHADOW_FLASH_GUARD=1. That variant reads and writes a per-pixel record buffer the add-on binds, so it is
-// used only when the fix was on at launch (addon.cpp, namespace character_shadow_flash;
-// shadows/character_shadow_flash.hlsli). The plain build of the shader does not declare the buffer.
-// RENODX_PERMUTATIONS shader=SceneShadowTiled_0xD517F0F0 macro=RENODX_SHADOW_FLASH_GUARD
-#define SHADOW_FLASH_GUARD_VARIANT_PLAIN   0  // label="Plain"
-#define SHADOW_FLASH_GUARD_VARIANT_GUARDED 1  // label="Guarded"
-
 #ifdef __cplusplus
 #include <bit>
 #include <cstdint>
@@ -63,13 +55,35 @@
 #define CUSTOM_FLAGS2__SPECTRAL_FIELD                   (CUSTOM_FLAGS2__SPECTRAL_STRENGTH_SUBTLE | CUSTOM_FLAGS2__SPECTRAL_STRENGTH_BALANCED)
 #define CUSTOM_FLAGS2__SHADOW_BAND_FIX                  0b1000u
 #define CUSTOM_FLAGS2__MICRO_SHADOW_FLICKER_FIX         0b10000u
-#define CUSTOM_FLAGS2__SHADOW_DISTANCE_SEAM_FIX         0b1000000u
+// Shadow Map Start: four bits (6, 15, 19, 24) pick where the per-frame shadow maps take over from ray tracing.
+#define CUSTOM_FLAGS2__SHADOW_MAP_START_BIT0            0b1000000u
+#define CUSTOM_FLAGS2__SHADOW_MAP_START_BIT1            0x8000u
+#define CUSTOM_FLAGS2__SHADOW_MAP_START_BIT2            0x80000u
+#define CUSTOM_FLAGS2__SHADOW_MAP_START_BIT3            0x1000000u
 #define CUSTOM_FLAGS2__ATMOSPHERIC_FOLIAGE_FLICKER_FIX   0x100u
 #define CUSTOM_FLAGS2__FOLIAGE_SNOW_PATCH_FIX           0x200u
 #define CUSTOM_FLAGS2__SMOKE_FIX_BIT0                   0x400u
 #define CUSTOM_FLAGS2__SMOKE_FIX_BIT1                   0x800u
 #define CUSTOM_FLAGS2__SMOKE_FIX_FIELD                  (CUSTOM_FLAGS2__SMOKE_FIX_BIT0 | CUSTOM_FLAGS2__SMOKE_FIX_BIT1)
 #define CUSTOM_FLAGS2__FINE_PARTICLE_FIX                0x1000u
+#define CUSTOM_FLAGS2__MICRO_SHADOW_STRENGTH_SUBTLE      0x2000u
+#define CUSTOM_FLAGS2__MICRO_SHADOW_STRENGTH_STRONG      0x4000u
+#define CUSTOM_FLAGS2__LAB_MEDIUM                       0x10000u
+#define CUSTOM_FLAGS2__LAB_CROSSING                     0x20000u
+#define CUSTOM_FLAGS2__LAB_PREVIOUS                     0x40000u
+// Building Shadow Distance: three bits (the third is bit 31) pick the reach of the game's ray tracing scene.
+#define CUSTOM_FLAGS2__RT_RANGE_BIT0                    0x100000u
+#define CUSTOM_FLAGS2__RT_RANGE_BIT1                    0x200000u
+#define CUSTOM_FLAGS2__LAB_MARCH_BIT0                   0x400000u
+#define CUSTOM_FLAGS2__LAB_MARCH_BIT1                   0x800000u
+#define CUSTOM_FLAGS2__LAB_FAR_RT                       0x2000000u
+#define CUSTOM_FLAGS2__LAB_PEOPLE_RANGE_BIT0            0x4000000u
+#define CUSTOM_FLAGS2__LAB_PEOPLE_RANGE_BIT1            0x8000000u
+#define CUSTOM_FLAGS2__LAB_PEOPLE_RANGE_BIT2            0x10000000u
+// Bit 30 stays clear: with it the word could hold every exponent bit, which is not a number when read as a float.
+#define CUSTOM_FLAGS2__LAB_PEOPLE_DARK_BIT0             0x20000000u
+#define CUSTOM_FLAGS2__LAB_PEOPLE_DARK_BIT1             0b100000u
+#define CUSTOM_FLAGS2__RT_RANGE_BIT2                    0x80000000u
 #define CUSTOM_FLAGS2                              shader_injection.custom_flags_2
 
 #ifdef __cplusplus
@@ -99,19 +113,105 @@
 // Master gate for the far-contact shadow banding suppression (the connected-patch envelope and its
 // receiver-plane guard in the SceneShadowTiled far march). Off keeps the guard reject false and the
 // envelope factor at 1.0, so the accumulation resolves to the native expression exactly.
+// Both act from 8 m of view depth on and come in evenly up to 16 m (BandFixSoftStart).
 #define SHADOW_BAND_FIX                        ((CUSTOM_FLAGS2_AS_UINT & CUSTOM_FLAGS2__SHADOW_BAND_FIX) != 0u ? 1.f : 0.f)
-// Master gate for the contact-shadow stability pair. Under it: the evidence weighting in the micro
-// and native contact marches (each hit trusted by its classification margin against the
-// jitter-uncertainty band, isolated micro hits halved), and the jitter-stable SSDM fill-hole depth
-// displacement. Off keeps both paths bit-for-bit vanilla.
-#define MICRO_SHADOW_FLICKER_FIX               ((CUSTOM_FLAGS2_AS_UINT & CUSTOM_FLAGS2__MICRO_SHADOW_FLICKER_FIX) != 0u ? 1.f : 0.f)
-// Gate for dissolving the contact-shadow seam at the 8 m near/far march split. The two-march
-// SceneShadowTiled lanes halve the occluder acceptance window and engage the far-only band-fix
-// attenuation the instant a pixel crosses 8 m, with no feather, which reads as a strength seam at
-// that distance. On raises the far march's window to the near march's full width at the boundary
-// and converges it to the native half width by twice the split depth, and feathers the band-fix
-// onset over the same span. The near march is never touched, so inside 8 m nothing changes.
-#define SHADOW_DISTANCE_SEAM_FIX               ((CUSTOM_FLAGS2_AS_UINT & CUSTOM_FLAGS2__SHADOW_DISTANCE_SEAM_FIX) != 0u ? 1.f : 0.f)
+// Displaced Surface Flicker Fix: the jitter-stable SSDM fill-hole depth displacement (ssdm/FillHoles). Off keeps
+// that pass bit-for-bit vanilla. The flag keeps its old name, MICRO_SHADOW_FLICKER_FIX, with the saved setting.
+#define DISPLACED_DEPTH_FLICKER_FIX            ((CUSTOM_FLAGS2_AS_UINT & CUSTOM_FLAGS2__MICRO_SHADOW_FLICKER_FIX) != 0u ? 1.f : 0.f)
+// Gate for the distant range of the contact micro shadow march (see micro_detail_shadows.hlsli): shadows of people,
+// animals, carts and small overhangs past the distance where the per-frame cascades and the ray traced term end.
+// Retired test switch: its bit now carries Shadow Map Start; the code behind it compiles out.
+#define DISTANT_CASTER_SHADOWS                 0.f
+// Test build selectors for the contact micro shadow models (see micro_detail_shadows.hlsli).
+#define MICRO_SHADOW_LAB_MEDIUM                ((CUSTOM_FLAGS2_AS_UINT & CUSTOM_FLAGS2__LAB_MEDIUM) != 0u ? 1.f : 0.f)
+#define MICRO_SHADOW_LAB_CROSSING              ((CUSTOM_FLAGS2_AS_UINT & CUSTOM_FLAGS2__LAB_CROSSING) != 0u ? 1.f : 0.f)
+#define MICRO_SHADOW_LAB_PREVIOUS              ((CUSTOM_FLAGS2_AS_UINT & CUSTOM_FLAGS2__LAB_PREVIOUS) != 0u ? 1.f : 0.f)
+#define MICRO_SHADOW_LAB_DISTANT_CROSSING      0.f
+// Retired test switches (greener light inside grass; sun-size filter of the cached cascades). Their bits now carry
+// the ray traced range; the code behind them compiles out.
+#define MICRO_SHADOW_LAB_TINT                  0.f
+#define MICRO_SHADOW_LAB_SOFT                  0.f
+// Building Shadow Distance (rt/RaytracingVisibility_0xB615C11E): how far from the ray origin the game's ray tracing
+// scene keeps its instances visible to rays. Step 0 is the game's own 150; step 7 means no limit (0 here).
+#define RT_VISIBILITY_RANGE_STEP               (((CUSTOM_FLAGS2_AS_UINT >> 20u) & 3u) | (((CUSTOM_FLAGS2_AS_UINT >> 31u) & 1u) << 2u))
+#define RT_VISIBILITY_RANGE                    (RT_VISIBILITY_RANGE_STEP == 0u ? 150.0f : RT_VISIBILITY_RANGE_STEP == 1u ? 200.0f : RT_VISIBILITY_RANGE_STEP == 2u ? 300.0f : RT_VISIBILITY_RANGE_STEP == 3u ? 400.0f : RT_VISIBILITY_RANGE_STEP == 4u ? 600.0f : RT_VISIBILITY_RANGE_STEP == 5u ? 800.0f : RT_VISIBILITY_RANGE_STEP == 6u ? 1200.0f : 0.0f)
+// Test build selector for the game's own long contact march: 0 as the game runs it, 1 the previous tuning of it
+// (more samples, gains, fixed direction) without the previous micro shadow code, 2 more samples only as the ray
+// traced shadows run out, 3 the same with a reach sized from the light's height (see SceneShadowTiled_0xD517F0F0).
+#define MICRO_SHADOW_LAB_MARCH                 ((float)((CUSTOM_FLAGS2_AS_UINT >> 22u) & 3u))
+#define MICRO_SHADOW_LAB_OLD_MARCH             ((MICRO_SHADOW_LAB_PREVIOUS != 0.f || MICRO_SHADOW_LAB_MARCH == 1.f) ? 1.f : 0.f)
+#define MICRO_SHADOW_LAB_MARCH_SAMPLES         (MICRO_SHADOW_QUALITY == MICRO_SHADOW_QUALITY_LOW ? 24.0f : 32.0f)
+// Height over the receiver of the tallest caster the reach is sized for: a rider.
+#define MICRO_SHADOW_LAB_CASTER_HEIGHT         2.5f
+// Test build: past the per-frame shadow maps the result is the darker of the cached shadow map and the ray traced
+// sun shadow. That term is empty there unless the ray generation library was replaced at launch (addon.cpp,
+// namespace rt_shadow_range), which the same row asks for.
+#define MICRO_SHADOW_LAB_FAR_RT                ((CUSTOM_FLAGS2_AS_UINT & CUSTOM_FLAGS2__LAB_FAR_RT) != 0u ? 1.f : 0.f)
+// Test build: the long shadows of the distant range begin where the game's own shadows of figures end, not before.
+#define MICRO_SHADOW_LAB_HANDOVER              0.f
+// Shadow Map Start (the four SceneShadowTiled lanes with ray traced sun shadows). With ray tracing on the game still
+// draws every caster into its per-frame shadow maps, but the composite only lets a map texel count when its caster
+// lies outside a box round the middle of the map (half size 4 + 0.85 x min(100, _shadowAOParams.y), fading in over
+// 4): nearer casters are left to ray tracing. People and animals that are not ray traced therefore have no sun
+// shadow inside that box. Step 0 keeps the game's box. Steps 1 to 15 open the box for every pixel that lies further
+// from the camera than the step's distance (view depth, in metres), fading in over a quarter of that distance and
+// never less than 2 m, so the hand-over is a distance on the ground and not a place in the map.
+#define SHADOW_MAP_START_STEP                  ((float)(((CUSTOM_FLAGS2_AS_UINT >> 6u) & 1u) | (((CUSTOM_FLAGS2_AS_UINT >> 15u) & 1u) << 1u) | (((CUSTOM_FLAGS2_AS_UINT >> 19u) & 1u) << 2u) | (((CUSTOM_FLAGS2_AS_UINT >> 24u) & 1u) << 3u)))
+#define SHADOW_MAP_START_DISTANCE               (SHADOW_MAP_START_STEP <= 1.f ? 0.0f : SHADOW_MAP_START_STEP == 2.f ? 2.0f : SHADOW_MAP_START_STEP == 3.f ? 5.0f : SHADOW_MAP_START_STEP == 4.f ? 10.0f : SHADOW_MAP_START_STEP == 5.f ? 15.0f : SHADOW_MAP_START_STEP == 6.f ? 20.0f : SHADOW_MAP_START_STEP == 7.f ? 25.0f : SHADOW_MAP_START_STEP == 8.f ? 30.0f : SHADOW_MAP_START_STEP == 9.f ? 40.0f : SHADOW_MAP_START_STEP == 10.f ? 50.0f : SHADOW_MAP_START_STEP == 11.f ? 60.0f : SHADOW_MAP_START_STEP == 12.f ? 80.0f : SHADOW_MAP_START_STEP == 13.f ? 100.0f : SHADOW_MAP_START_STEP == 14.f ? 120.0f : 150.0f)
+// How open the box is for a pixel at this view depth: 0 the game's box, 1 every caster counts.
+#define SHADOW_MAP_HAND_OVER(view_depth)       saturate(((view_depth) - SHADOW_MAP_START_DISTANCE) / max(2.0f, SHADOW_MAP_START_DISTANCE * 0.25f))
+// Test build: cast shadows of people past the range where the game ray traces them (micro_detail_shadows.hlsli,
+// ApplyFigureCastShadow). Range 0 is off, 1 to 7 pick where the pass ends; Dark 0 to 3 picks how solid the shadow is;
+// Near starts the pass at the camera, not after the ray traced range.
+#define MICRO_SHADOW_LAB_PEOPLE_RANGE          ((float)((CUSTOM_FLAGS2_AS_UINT >> 26u) & 7u))
+#define MICRO_SHADOW_LAB_PEOPLE_DARK           ((float)(((CUSTOM_FLAGS2_AS_UINT >> 29u) & 1u) | (((CUSTOM_FLAGS2_AS_UINT >> 5u) & 1u) << 1u)))
+#define MICRO_SHADOW_LAB_PEOPLE_NEAR           0.f
+// LAB_PREVIOUS_MACROS: tuning of the previous contact micro shadow code, active only when it is selected. The gates of
+// the game's own march also open with the far contact march selector on 1.
+#define MICRO_SHADOW_FLICKER_FIX               (MICRO_SHADOW_LAB_PREVIOUS != 0.f ? (((CUSTOM_FLAGS2_AS_UINT & CUSTOM_FLAGS2__MICRO_SHADOW_FLICKER_FIX) != 0u ? 1.f : 0.f)) : 0.f)
+#define CONTACT_SHADOW_IS_LOW                  (MICRO_SHADOW_QUALITY == MICRO_SHADOW_QUALITY_LOW)
+#define CONTACT_SHADOW_IS_BALANCED             (MICRO_SHADOW_QUALITY == MICRO_SHADOW_QUALITY_BALANCED)
+#define CONTACT_SHADOW_IS_FULL                 (MICRO_SHADOW_QUALITY >= MICRO_SHADOW_QUALITY_FULL)
+#define CONTACT_SHADOW_DETAIL_PATH             (MICRO_SHADOW_LAB_OLD_MARCH != 0.f ? ((MICRO_SHADOW_QUALITY > MICRO_SHADOW_QUALITY_OFF ? 1.f : 0.f)) : 0.f)
+#define CONTACT_SHADOW_MARCH_BLEND             (MICRO_SHADOW_LAB_OLD_MARCH != 0.f ? ((MICRO_SHADOW_QUALITY == MICRO_SHADOW_QUALITY_LOW ? 0.25f : (MICRO_SHADOW_QUALITY == MICRO_SHADOW_QUALITY_BALANCED ? 0.50f : (MICRO_SHADOW_QUALITY >= MICRO_SHADOW_QUALITY_FULL ? 1.00f : 0.f)))) : 0.f)
+#define CONTACT_SHADOW_REACH_BLEND             (MICRO_SHADOW_LAB_OLD_MARCH != 0.f ? ((MICRO_SHADOW_QUALITY == MICRO_SHADOW_QUALITY_LOW ? 0.30f : (MICRO_SHADOW_QUALITY == MICRO_SHADOW_QUALITY_BALANCED ? 0.50f : (MICRO_SHADOW_QUALITY >= MICRO_SHADOW_QUALITY_FULL ? 1.00f : 0.f)))) : 0.f)
+#define CONTACT_SHADOW_START_BLEND             (MICRO_SHADOW_LAB_OLD_MARCH != 0.f ? ((MICRO_SHADOW_QUALITY == MICRO_SHADOW_QUALITY_LOW ? 0.35f : (MICRO_SHADOW_QUALITY == MICRO_SHADOW_QUALITY_BALANCED ? 0.50f : (MICRO_SHADOW_QUALITY >= MICRO_SHADOW_QUALITY_FULL ? 1.00f : 0.f)))) : 0.f)
+#define CONTACT_MICRO_DETAIL_STRENGTH          (MICRO_SHADOW_QUALITY == MICRO_SHADOW_QUALITY_LOW ? 0.45f : (MICRO_SHADOW_QUALITY == MICRO_SHADOW_QUALITY_BALANCED ? 0.65f : (MICRO_SHADOW_QUALITY >= MICRO_SHADOW_QUALITY_FULL ? 1.00f : 0.f)))
+#define CONTACT_MICRO_RANGE_NEAR               (CONTACT_SHADOW_IS_FULL ? 0.10f : 0.12f)
+#define CONTACT_MICRO_RANGE_FAR                (CONTACT_SHADOW_IS_FULL ? 0.90f : 0.80f)
+#define CONTACT_MICRO_THICKNESS_MULTIPLIER     0.50f
+#define CONTACT_MICRO_OCCLUSION_SCALE          2.50f
+#define CONTACT_MICRO_SELF_REJECT_PIXELS       (CONTACT_SHADOW_IS_FULL ? 0.95f : 1.50f)
+#define CONTACT_SHADOW_BASE_TUNING             max(CONTACT_SHADOW_MARCH_BLEND, max(CONTACT_SHADOW_REACH_BLEND, CONTACT_SHADOW_START_BLEND))
+#define CONTACT_SHADOW_STABLE_DIRECTION        (MICRO_SHADOW_LAB_OLD_MARCH != 0.f ? ((max(CONTACT_SHADOW_BASE_TUNING, CONTACT_MICRO_DETAIL_STRENGTH) > 0.f ? 1.f : 0.f)) : 0.f)
+#define CONTACT_SHADOW_RT_TUNING               (MICRO_SHADOW_LAB_OLD_MARCH != 0.f ? ((MICRO_SHADOW_QUALITY > MICRO_SHADOW_QUALITY_OFF ? 1.f : 0.f)) : 0.f)
+#define CONTACT_SHADOW_RT_FULL_MARCH_SAMPLES   24.0f
+#define CONTACT_SHADOW_RT_FULL_REACH_TARGET    0.080f
+#define CONTACT_SHADOW_RT_FULL_START_TARGET    1.00f
+#define CONTACT_SHADOW_RT_FULL_ACCUM_STRENGTH  2.10f
+#define CONTACT_SHADOW_RT_FULL_FINAL_STRENGTH  1.50f
+#define CONTACT_MICRO_DETAIL_STRENGTH_RT_FULL  1.35f
+#define CONTACT_SHADOW_RT_MARCH_SAMPLES        (CONTACT_SHADOW_IS_FULL ? CONTACT_SHADOW_RT_FULL_MARCH_SAMPLES : (CONTACT_SHADOW_IS_BALANCED ? 24.0f : 16.0f))
+#define CONTACT_SHADOW_RT_REACH_TARGET         (CONTACT_SHADOW_IS_FULL ? CONTACT_SHADOW_RT_FULL_REACH_TARGET : (CONTACT_SHADOW_IS_BALANCED ? 0.080f : 0.050f))
+#define CONTACT_SHADOW_RT_START_TARGET         (CONTACT_SHADOW_IS_FULL ? CONTACT_SHADOW_RT_FULL_START_TARGET : (CONTACT_SHADOW_IS_BALANCED ? 1.00f : 2.00f))
+#define CONTACT_SHADOW_RT_ACCUM_STRENGTH       (CONTACT_SHADOW_IS_FULL ? CONTACT_SHADOW_RT_FULL_ACCUM_STRENGTH : (CONTACT_SHADOW_IS_BALANCED ? 1.75f : (CONTACT_SHADOW_IS_LOW ? 1.15f : 1.0f)))
+#define CONTACT_SHADOW_RT_FINAL_STRENGTH       (CONTACT_SHADOW_IS_FULL ? CONTACT_SHADOW_RT_FULL_FINAL_STRENGTH : (CONTACT_SHADOW_IS_BALANCED ? 1.35f : (CONTACT_SHADOW_IS_LOW ? 1.10f : 1.0f)))
+#define CONTACT_MICRO_DETAIL_STRENGTH_RT       (CONTACT_SHADOW_IS_FULL ? CONTACT_MICRO_DETAIL_STRENGTH_RT_FULL : (CONTACT_SHADOW_IS_BALANCED ? 1.00f : (CONTACT_SHADOW_IS_LOW ? 0.65f : 0.f)))
+#define CONTACT_MICRO_RANGE_NEAR_RT            (CONTACT_SHADOW_IS_FULL ? 0.10f : 0.12f)
+#define CONTACT_MICRO_RANGE_FAR_RT_FULL        0.80f
+#define CONTACT_MICRO_FADE_SLOPE_RT_FULL       -0.019f
+#define CONTACT_MICRO_FADE_OFFSET_RT_FULL      3.35f
+#define CONTACT_MICRO_THICKNESS_RT_FULL        0.50f
+#define CONTACT_MICRO_OCCLUSION_RT_FULL        2.50f
+#define CONTACT_MICRO_SELF_REJECT_RT_FULL      1.50f
+#define CONTACT_MICRO_SELF_FADE_PIXELS_RT_FULL 2.00f
+#define CONTACT_MICRO_RANGE_FAR_RT             (CONTACT_SHADOW_IS_FULL ? CONTACT_MICRO_RANGE_FAR_RT_FULL : (CONTACT_SHADOW_IS_BALANCED ? 0.80f : 0.65f))
+#define CONTACT_MICRO_THICKNESS_MULTIPLIER_RT  (CONTACT_SHADOW_IS_FULL ? CONTACT_MICRO_THICKNESS_RT_FULL : 0.50f)
+#define CONTACT_MICRO_OCCLUSION_SCALE_RT       (CONTACT_SHADOW_IS_FULL ? CONTACT_MICRO_OCCLUSION_RT_FULL : (CONTACT_SHADOW_IS_BALANCED ? 2.50f : 2.00f))
+#define CONTACT_MICRO_SELF_REJECT_PIXELS_RT    (CONTACT_SHADOW_IS_FULL ? CONTACT_MICRO_SELF_REJECT_RT_FULL : 1.50f)
+#define CONTACT_MICRO_SELF_FADE_PIXELS_RT      (CONTACT_SHADOW_IS_FULL ? CONTACT_MICRO_SELF_FADE_PIXELS_RT_FULL : 2.00f)
+#define CONTACT_MICRO_FOLIAGE_THICKNESS_BOOST_RT 1.80f
+#define CONTACT_MICRO_FOLIAGE_OCCLUSION_BOOST_RT 1.40f
 
 #define ATMOSPHERIC_FOLIAGE_FLICKER_FIX         ((CUSTOM_FLAGS2_AS_UINT & CUSTOM_FLAGS2__ATMOSPHERIC_FOLIAGE_FLICKER_FIX) != 0u ? 1.f : 0.f)
 // Gate for the foliage snow fix in GlobalAfterSSDMFoliagesSnow. Off keeps the native pass; On softens the
@@ -168,52 +268,14 @@
 #define MICRO_SHADOW_QUALITY_LOW               1.f
 #define MICRO_SHADOW_QUALITY_BALANCED          2.f
 #define MICRO_SHADOW_QUALITY_FULL              3.f
-// Contact Micro Shadows gate all non-RT detail edits; Off keeps the native march.
+// Contact shadow tier (Contact Shadow Reach while Contact Shadows is on): reach and sampling of the screen-space micro shadow march (shadows/micro_detail_shadows.hlsli).
+// Off keeps the game's shader result.
 #define MICRO_SHADOW_QUALITY                   ((float)((((CUSTOM_FLAGS_AS_UINT & CUSTOM_FLAGS__MICRO_SHADOW_QUALITY_BIT0) != 0u) ? 1u : 0u) | (((CUSTOM_FLAGS_AS_UINT & CUSTOM_FLAGS__MICRO_SHADOW_QUALITY_BIT1) != 0u) ? 2u : 0u)))
-#define CONTACT_SHADOW_IS_LOW                  (MICRO_SHADOW_QUALITY == MICRO_SHADOW_QUALITY_LOW)
-#define CONTACT_SHADOW_IS_BALANCED             (MICRO_SHADOW_QUALITY == MICRO_SHADOW_QUALITY_BALANCED)
-#define CONTACT_SHADOW_IS_FULL                 (MICRO_SHADOW_QUALITY >= MICRO_SHADOW_QUALITY_FULL)
-#define CONTACT_SHADOW_DETAIL_PATH             (MICRO_SHADOW_QUALITY > MICRO_SHADOW_QUALITY_OFF ? 1.f : 0.f)
-#define CONTACT_SHADOW_MARCH_BLEND             (MICRO_SHADOW_QUALITY == MICRO_SHADOW_QUALITY_LOW ? 0.25f : (MICRO_SHADOW_QUALITY == MICRO_SHADOW_QUALITY_BALANCED ? 0.50f : (MICRO_SHADOW_QUALITY >= MICRO_SHADOW_QUALITY_FULL ? 1.00f : 0.f)))
-#define CONTACT_SHADOW_REACH_BLEND             (MICRO_SHADOW_QUALITY == MICRO_SHADOW_QUALITY_LOW ? 0.30f : (MICRO_SHADOW_QUALITY == MICRO_SHADOW_QUALITY_BALANCED ? 0.50f : (MICRO_SHADOW_QUALITY >= MICRO_SHADOW_QUALITY_FULL ? 1.00f : 0.f)))
-#define CONTACT_SHADOW_START_BLEND             (MICRO_SHADOW_QUALITY == MICRO_SHADOW_QUALITY_LOW ? 0.35f : (MICRO_SHADOW_QUALITY == MICRO_SHADOW_QUALITY_BALANCED ? 0.50f : (MICRO_SHADOW_QUALITY >= MICRO_SHADOW_QUALITY_FULL ? 1.00f : 0.f)))
-#define CONTACT_MICRO_DETAIL_STRENGTH          (MICRO_SHADOW_QUALITY == MICRO_SHADOW_QUALITY_LOW ? 0.45f : (MICRO_SHADOW_QUALITY == MICRO_SHADOW_QUALITY_BALANCED ? 0.65f : (MICRO_SHADOW_QUALITY >= MICRO_SHADOW_QUALITY_FULL ? 1.00f : 0.f)))
-#define CONTACT_MICRO_RANGE_NEAR               (CONTACT_SHADOW_IS_FULL ? 0.10f : 0.12f)
-#define CONTACT_MICRO_RANGE_FAR                (CONTACT_SHADOW_IS_FULL ? 0.90f : 0.80f)
-#define CONTACT_MICRO_THICKNESS_MULTIPLIER     0.50f
-#define CONTACT_MICRO_OCCLUSION_SCALE          2.50f
-#define CONTACT_MICRO_SELF_REJECT_PIXELS       (CONTACT_SHADOW_IS_FULL ? 0.95f : 1.50f)
-#define CONTACT_SHADOW_BASE_TUNING             max(CONTACT_SHADOW_MARCH_BLEND, max(CONTACT_SHADOW_REACH_BLEND, CONTACT_SHADOW_START_BLEND))
-#define CONTACT_SHADOW_STABLE_DIRECTION        (max(CONTACT_SHADOW_BASE_TUNING, CONTACT_MICRO_DETAIL_STRENGTH) > 0.f ? 1.f : 0.f)
-// RT Sun/Moon contact shadow tuning is separated so RR+SunRT can be stronger without affecting Off.
-#define CONTACT_SHADOW_RT_TUNING               (MICRO_SHADOW_QUALITY > MICRO_SHADOW_QUALITY_OFF ? 1.f : 0.f)
-#define CONTACT_SHADOW_RT_FULL_MARCH_SAMPLES   24.0f
-#define CONTACT_SHADOW_RT_FULL_REACH_TARGET    0.080f
-#define CONTACT_SHADOW_RT_FULL_START_TARGET    1.00f
-#define CONTACT_SHADOW_RT_FULL_ACCUM_STRENGTH  2.10f
-#define CONTACT_SHADOW_RT_FULL_FINAL_STRENGTH  1.50f
-#define CONTACT_MICRO_DETAIL_STRENGTH_RT_FULL  1.35f
-#define CONTACT_SHADOW_RT_MARCH_SAMPLES        (CONTACT_SHADOW_IS_FULL ? CONTACT_SHADOW_RT_FULL_MARCH_SAMPLES : (CONTACT_SHADOW_IS_BALANCED ? 24.0f : 16.0f))
-#define CONTACT_SHADOW_RT_REACH_TARGET         (CONTACT_SHADOW_IS_FULL ? CONTACT_SHADOW_RT_FULL_REACH_TARGET : (CONTACT_SHADOW_IS_BALANCED ? 0.080f : 0.050f))
-#define CONTACT_SHADOW_RT_START_TARGET         (CONTACT_SHADOW_IS_FULL ? CONTACT_SHADOW_RT_FULL_START_TARGET : (CONTACT_SHADOW_IS_BALANCED ? 1.00f : 2.00f))
-#define CONTACT_SHADOW_RT_ACCUM_STRENGTH       (CONTACT_SHADOW_IS_FULL ? CONTACT_SHADOW_RT_FULL_ACCUM_STRENGTH : (CONTACT_SHADOW_IS_BALANCED ? 1.75f : (CONTACT_SHADOW_IS_LOW ? 1.15f : 1.0f)))
-#define CONTACT_SHADOW_RT_FINAL_STRENGTH       (CONTACT_SHADOW_IS_FULL ? CONTACT_SHADOW_RT_FULL_FINAL_STRENGTH : (CONTACT_SHADOW_IS_BALANCED ? 1.35f : (CONTACT_SHADOW_IS_LOW ? 1.10f : 1.0f)))
-#define CONTACT_MICRO_DETAIL_STRENGTH_RT       (CONTACT_SHADOW_IS_FULL ? CONTACT_MICRO_DETAIL_STRENGTH_RT_FULL : (CONTACT_SHADOW_IS_BALANCED ? 1.00f : (CONTACT_SHADOW_IS_LOW ? 0.65f : 0.f)))
-#define CONTACT_MICRO_RANGE_NEAR_RT            (CONTACT_SHADOW_IS_FULL ? 0.10f : 0.12f)
-#define CONTACT_MICRO_RANGE_FAR_RT_FULL        0.80f
-#define CONTACT_MICRO_FADE_SLOPE_RT_FULL       -0.019f
-#define CONTACT_MICRO_FADE_OFFSET_RT_FULL      3.35f
-#define CONTACT_MICRO_THICKNESS_RT_FULL        0.50f
-#define CONTACT_MICRO_OCCLUSION_RT_FULL        2.50f
-#define CONTACT_MICRO_SELF_REJECT_RT_FULL      1.50f
-#define CONTACT_MICRO_SELF_FADE_PIXELS_RT_FULL 2.00f
-#define CONTACT_MICRO_RANGE_FAR_RT             (CONTACT_SHADOW_IS_FULL ? CONTACT_MICRO_RANGE_FAR_RT_FULL : (CONTACT_SHADOW_IS_BALANCED ? 0.80f : 0.65f))
-#define CONTACT_MICRO_THICKNESS_MULTIPLIER_RT  (CONTACT_SHADOW_IS_FULL ? CONTACT_MICRO_THICKNESS_RT_FULL : 0.50f)
-#define CONTACT_MICRO_OCCLUSION_SCALE_RT       (CONTACT_SHADOW_IS_FULL ? CONTACT_MICRO_OCCLUSION_RT_FULL : (CONTACT_SHADOW_IS_BALANCED ? 2.50f : 2.00f))
-#define CONTACT_MICRO_SELF_REJECT_PIXELS_RT    (CONTACT_SHADOW_IS_FULL ? CONTACT_MICRO_SELF_REJECT_RT_FULL : 1.50f)
-#define CONTACT_MICRO_SELF_FADE_PIXELS_RT      (CONTACT_SHADOW_IS_FULL ? CONTACT_MICRO_SELF_FADE_PIXELS_RT_FULL : 2.00f)
-#define CONTACT_MICRO_FOLIAGE_THICKNESS_BOOST_RT 1.80f
-#define CONTACT_MICRO_FOLIAGE_OCCLUSION_BOOST_RT 1.40f
+// Micro shadow strength, separate from quality. The field is 0 for Normal so presets that clear the flag word land on it.
+#define MICRO_SHADOW_STRENGTH_NORMAL           0.f
+#define MICRO_SHADOW_STRENGTH_SUBTLE           1.f
+#define MICRO_SHADOW_STRENGTH_STRONG           2.f
+#define MICRO_SHADOW_STRENGTH                  ((float)((((CUSTOM_FLAGS2_AS_UINT & CUSTOM_FLAGS2__MICRO_SHADOW_STRENGTH_SUBTLE) != 0u) ? 1u : 0u) | (((CUSTOM_FLAGS2_AS_UINT & CUSTOM_FLAGS2__MICRO_SHADOW_STRENGTH_STRONG) != 0u) ? 2u : 0u)))
 // Foliage Improvements read packed UI bits directly; 1.10 SceneAOTiled_CS and RenderDiffuseTiledCS family replacements cover both RR-enabled and RR-disabled settings.
 #define FOLIAGE_IMPROVEMENTS                   ((float)((((CUSTOM_FLAGS_AS_UINT & CUSTOM_FLAGS__FOLIAGE_IMPROVEMENTS) != 0u) ? 1u : 0u) | (((CUSTOM_FLAGS_AS_UINT & CUSTOM_FLAGS__FOLIAGE_IMPROVEMENTS_BIT1) != 0u) ? 2u : 0u)))
 #define FOLIAGE_TRANSMISSION                   (FOLIAGE_IMPROVEMENTS >= 2.f ? 1.0f : 0.0f)

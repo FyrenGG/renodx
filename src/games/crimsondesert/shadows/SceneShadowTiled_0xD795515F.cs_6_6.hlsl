@@ -193,6 +193,7 @@ static const float _global_0[32] = { -7.0f, -8.0f, 0.0f, -7.0f, -4.0f, -6.0f, 3.
 //              declarations above it. The helper returns its input unchanged when Contact Micro
 //              Shadows is Off, so pulling it in adds no behavior on the vanilla path.
 #include "micro_detail_shadows.hlsli"
+#include "micro_detail_shadows_previous.hlsli"
 // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
 [numthreads(8, 8, 1)]
 void main(
@@ -1615,14 +1616,14 @@ void main(
     //              operand, so gating actually restores vanilla for that pixel, where the un-gated form would
     //              have marched with unseeded carriers and could have returned less than 1.0.
     if (_1610 > 0.0f) {
-      _2470 = ApplyContactMicroDetailShadow(
+      _2470 = ApplyContactMicroDetailShadowPrevious(
           _2470,
           float2(_61, _62),
           _116,
           _81,
           float3(_rndxMicroDirX, _rndxMicroDirY, _rndxMicroDirZ),
           float3(_rndxMicroWorldPosX, _rndxMicroWorldPosY, _rndxMicroWorldPosZ),
-          CONTACT_MICRO_DETAIL_STRENGTH,
+          (MICRO_SHADOW_LAB_PREVIOUS != 0.f ? CONTACT_MICRO_DETAIL_STRENGTH : 0.f),
           (CONTACT_SHADOW_IS_FULL ? -0.022f : -0.025f),
           (CONTACT_SHADOW_IS_FULL ? 3.10f : 3.0f),
           CONTACT_MICRO_RANGE_NEAR,
@@ -1651,10 +1652,20 @@ void main(
       }
     }
     // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
+    // RenoDX: >>> [Patch: ContactMicroShadowsLab]
+    // Description: The previous code above runs when it is selected; otherwise its tuning is off
+    //              and the rebuilt helper adds its shadow here, per colour channel.
+    float3 _labMicro = _2470;
+    if (MICRO_SHADOW_LAB_PREVIOUS == 0.f && _1610 > 0.0f) {
+      float4 _labColor = ApplyContactMicroDetailShadowColor(_2470, _1610, float2(_61, _62), _116, _81);
+      _labMicro = _labColor.rgb;
+      _2470 = _labColor.a;
+    }
+    // RenoDX: <<< [Patch: ContactMicroShadowsLab]
     _2471 = min(_1610, _2470);
-    _2488 = float(saturate((half)(half(_2471 * float(_1264)))));
-    _2489 = float(saturate((half)(half(_2471 * float(_1265)))));
-    _2490 = float(saturate((half)(half(_2471 * float(_1266)))));
+    _2488 = float(saturate((half)(half(min(_1610, _labMicro.r) * float(_1264)))));
+    _2489 = float(saturate((half)(half(min(_1610, _labMicro.g) * float(_1265)))));
+    _2490 = float(saturate((half)(half(min(_1610, _labMicro.b) * float(_1266)))));
     _2491 = saturate((1.0f - _555) + (exp2(log2(saturate(_1597)) * 0.45454544f) * _555));  // [sem: expr_sat]
   }
   __3__38__0__1__g_shadowColorResultUAV[int2(_59, _60)] = float4((half)(half(_2488)), (half)(half(_2489)), (half)(half(_2490)), (half)(half(_2491)));

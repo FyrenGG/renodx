@@ -195,6 +195,7 @@ static const int _global_0[16] = { 1, -3, -1, 3, 5, 1, -3, -5, -5, 5, -7, -1, 3,
 //              declarations above it. The helper returns its input unchanged when Contact Micro
 //              Shadows is Off, so pulling it in adds no behavior on the vanilla path.
 #include "micro_detail_shadows.hlsli"
+#include "micro_detail_shadows_previous.hlsli"
 // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
 [numthreads(8, 8, 1)]
 void main(
@@ -1794,6 +1795,15 @@ void main(
       _997 = _989 * 1.1920929e-07f;
       _999 = _990 * 1.1920929e-07f;
       _1006 = min(100.0f, _shadowAOParams.y) * 0.85f;
+      // RenoDX: >>> [Patch: ShadowMapStart] [Version: 2.05.01]
+      // Description: Where the per-frame shadow maps take over from ray tracing. The game leaves every caster inside
+      //              a box of this size to ray tracing alone, so bodies that are not ray traced cast nothing there.
+      //              Past the row's distance from the camera (_115 is the pixel's view depth) the box closes to
+      //              nothing and every caster in the maps counts; at Vanilla the game's own value is kept.
+      if (SHADOW_MAP_START_STEP != 0.f) {
+        _1006 = lerp(_1006, -12.0f, SHADOW_MAP_HAND_OVER(_115));
+      }
+      // RenoDX: <<< [Patch: ShadowMapStart]
       _1007 = ((((float)((uint)((uint)(((int)((uint)((uint)(_987)) * (uint)(48271))) & 16777215)))) * _997) - _989) + _970;
       _1008 = ((((float)((uint)((uint)(((int)((uint)((uint)(_987)) * (uint)(-1964877855))) & 16777215)))) * _999) - _990) + _971;
       _1011 = (_1007 * __3__35__0__0__ShadowConstantBuffer_view._dynmaicShadowSizeAndInvSize.x) + -0.5f;
@@ -3304,17 +3314,15 @@ void main(
             _rndxSiReject = (SHADOW_BAND_FIX != 0.f) && isfinite(_rndxSiPlaneZ) && (_rndxSiPlaneZ >= 0.0f) && (_rndxSiPlaneZ <= 1.0f) && (_rndxSiFront <= _rndxSiEps);
           }
           // RenoDX: <<< [Patch: ContactSelfIntersectionGuard]
-          // RenoDX: >>> [Patch: ShadowDistanceSeamFix] [Version: 1.18.00]
-          // Description: The self-intersection guard exists only in the far march, so its
-          //              reclassification engages as a hard step the instant a pixel crosses the
-          //              8 m split. It is held inert across the same span the window scale
-          //              converges over and becomes native beyond it: the banding it suppresses
-          //              scales with distance and is negligible inside that span, and the near
-          //              march it hands over from runs no guard at all.
-          if ((SHADOW_DISTANCE_SEAM_FIX != 0.f) && (((_115 - 8.0f) * 0.125f) < 1.0f)) {
+          // RenoDX: >>> [Patch: BandFixSoftStart] [Version: 2.05.01]
+          // Description: The guard above acts from 8 m of view depth on, the range the band fix was
+          //              written for. So that it does not come in as a step there, it stays off up
+          //              to 16 m: the banding it removes grows with distance and is negligible
+          //              that close.
+          if (((_115 - 8.0f) * 0.125f) < 1.0f) {
             _rndxSiReject = false;
           }
-          // RenoDX: <<< [Patch: ShadowDistanceSeamFix]
+          // RenoDX: <<< [Patch: BandFixSoftStart]
           // RenoDX: >>> [Patch: ConnectedPatchEnvelope] [Version: 1.16.00]
           // Description: Suppresses far contact hits finer than the receiver surface's own measured relief.
           // E is the maximum nearer-side deviation, in unorm24 depth codes, of the depth-continuous
@@ -3449,18 +3457,13 @@ void main(
               }
             }
           }
-          // RenoDX: >>> [Patch: ShadowDistanceSeamFix] [Version: 1.18.00]
-          // Description: The band-fix envelope exists only in the far march, so its attenuation
-          //              engages at full strength the instant a pixel crosses the 8 m split and
-          //              contributes a second step to the near/far seam. Its effect is feathered in
-          //              across the same span the window scale converges over: no attenuation at the
-          //              boundary, full native band-fix behaviour by twice the split depth. Applied
-          //              before the full-suppression test so a feathered sample can never be rejected
-          //              harder than an unfeathered one.
-          if (SHADOW_DISTANCE_SEAM_FIX != 0.f) {
-            _rndxCpeFactor = lerp(1.0f, _rndxCpeFactor, saturate((_115 - 8.0f) * 0.125f));
-          }
-          // RenoDX: <<< [Patch: ShadowDistanceSeamFix]
+          // RenoDX: >>> [Patch: BandFixSoftStart] [Version: 2.05.01]
+          // Description: The envelope acts from 8 m of view depth on. Its effect comes in evenly
+          //              between 8 and 16 m instead of at full strength at 8 m. Applied before the
+          //              full-suppression test, so a faded sample is never rejected harder than an
+          //              unfaded one.
+          _rndxCpeFactor = lerp(1.0f, _rndxCpeFactor, saturate((_115 - 8.0f) * 0.125f));
+          // RenoDX: <<< [Patch: BandFixSoftStart]
           if (_rndxCpeFactor <= 0.0f) {
             _rndxSiReject = true;
           }
@@ -3754,14 +3757,14 @@ void main(
     //              skip explicit instead of marching with unseeded carriers.
     if (_5273 > 0.0f) {
       float _rndxMicroBaseContact = _6133;
-      _6133 = ApplyContactMicroDetailShadow(
+      _6133 = ApplyContactMicroDetailShadowPrevious(
           _6133,
           float2(_60, _61),
           _115,
           _80,
           float3(_rndxMicroDirX, _rndxMicroDirY, _rndxMicroDirZ),
           float3(_152, _153, _154),
-          CONTACT_MICRO_DETAIL_STRENGTH_RT,
+          (MICRO_SHADOW_LAB_PREVIOUS != 0.f ? CONTACT_MICRO_DETAIL_STRENGTH_RT : 0.f),
           (CONTACT_SHADOW_IS_FULL ? CONTACT_MICRO_FADE_SLOPE_RT_FULL : -0.025f),
           (CONTACT_SHADOW_IS_FULL ? CONTACT_MICRO_FADE_OFFSET_RT_FULL : 3.0f),
           CONTACT_MICRO_RANGE_NEAR_RT,
@@ -3805,10 +3808,20 @@ void main(
       }
     }
     // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
+    // RenoDX: >>> [Patch: ContactMicroShadowsLab]
+    // Description: The previous code above runs when it is selected; otherwise its tuning is off
+    //              and the rebuilt helper adds its shadow here, per colour channel.
+    float3 _labMicro = _6133;
+    if (MICRO_SHADOW_LAB_PREVIOUS == 0.f && _5273 > 0.0f) {
+      float4 _labColor = ApplyContactMicroDetailShadowColor(_6133, _5273, float2(_60, _61), _115, _80);
+      _labMicro = _labColor.rgb;
+      _6133 = _labColor.a;
+    }
+    // RenoDX: <<< [Patch: ContactMicroShadowsLab]
     _6134 = min(_5273, _6133);
-    _6151 = float(saturate((half)(half(_6134 * float(_5249)))));
-    _6152 = float(saturate((half)(half(_6134 * float(_5250)))));
-    _6153 = float(saturate((half)(half(_6134 * float(_5251)))));
+    _6151 = float(saturate((half)(half(min(_5273, _labMicro.r) * float(_5249)))));
+    _6152 = float(saturate((half)(half(min(_5273, _labMicro.g) * float(_5250)))));
+    _6153 = float(saturate((half)(half(min(_5273, _labMicro.b) * float(_5251)))));
     _6154 = saturate((1.0f - _554) + (exp2(log2(saturate(select(_170, (_5258 + 0.98f), _5258))) * 0.45454544f) * _554));  // [sem: expr_sat]
   }
   __3__38__0__1__g_shadowColorResultUAV[int2(_58, _59)] = float4((half)(half(_6151)), (half)(half(_6152)), (half)(half(_6153)), (half)(half(_6154)));

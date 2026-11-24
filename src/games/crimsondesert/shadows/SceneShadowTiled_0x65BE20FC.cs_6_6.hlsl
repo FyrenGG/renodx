@@ -183,6 +183,7 @@ uint firstbithigh_msb(uint value) { return (value == 0) ? 0xFFFFFFFF : (31u - fi
 //              declarations above it. The helper returns its input unchanged when Contact Micro
 //              Shadows is Off, so pulling it in adds no behavior on the vanilla path.
 #include "micro_detail_shadows.hlsli"
+#include "micro_detail_shadows_previous.hlsli"
 // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
 [numthreads(8, 8, 1)]
 void main(
@@ -1404,14 +1405,14 @@ void main(
     //              marched with unseeded carriers and could have returned less than 1.0. The gate makes the
     //              skip explicit instead of marching with unseeded carriers.
     if (_1183 > 0.0f) {
-      _1881 = ApplyContactMicroDetailShadow(
+      _1881 = ApplyContactMicroDetailShadowPrevious(
           _1881,
           float2(_58, _59),
           _113,
           _78,
           float3(_rndxMicroDirX, _rndxMicroDirY, _rndxMicroDirZ),
           float3(_rndxMicroWorldPosX, _rndxMicroWorldPosY, _rndxMicroWorldPosZ),
-          CONTACT_MICRO_DETAIL_STRENGTH,
+          (MICRO_SHADOW_LAB_PREVIOUS != 0.f ? CONTACT_MICRO_DETAIL_STRENGTH : 0.f),
           (CONTACT_SHADOW_IS_FULL ? -0.022f : -0.025f),
           (CONTACT_SHADOW_IS_FULL ? 3.10f : 3.0f),
           CONTACT_MICRO_RANGE_NEAR,
@@ -1440,10 +1441,20 @@ void main(
       }
     }
     // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
+    // RenoDX: >>> [Patch: ContactMicroShadowsLab]
+    // Description: The previous code above runs when it is selected; otherwise its tuning is off
+    //              and the rebuilt helper adds its shadow here, per colour channel.
+    float3 _labMicro = _1881;
+    if (MICRO_SHADOW_LAB_PREVIOUS == 0.f && _1183 > 0.0f) {
+      float4 _labColor = ApplyContactMicroDetailShadowColor(_1881, _1183, float2(_58, _59), _113, _78);
+      _labMicro = _labColor.rgb;
+      _1881 = _labColor.a;
+    }
+    // RenoDX: <<< [Patch: ContactMicroShadowsLab]
     _1882 = min(_1183, _1881);
-    _1899 = float(saturate((half)(half(_1882 * float(_1159)))));
-    _1900 = float(saturate((half)(half(_1882 * float(_1160)))));
-    _1901 = float(saturate((half)(half(_1882 * float(_1161)))));
+    _1899 = float(saturate((half)(half(min(_1183, _labMicro.r) * float(_1159)))));
+    _1900 = float(saturate((half)(half(min(_1183, _labMicro.g) * float(_1160)))));
+    _1901 = float(saturate((half)(half(min(_1183, _labMicro.b) * float(_1161)))));
     _1902 = saturate((1.0f - _552) + (exp2(log2(saturate(select(_168, (_1168 + 0.98f), _1168))) * 0.45454544f) * _552));  // [sem: expr_sat]
   }
   __3__38__0__1__g_shadowColorResultUAV[int2(_56, _57)] = float4((half)(half(_1899)), (half)(half(_1900)), (half)(half(_1901)), (half)(half(_1902)));

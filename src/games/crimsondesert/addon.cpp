@@ -33,7 +33,9 @@
 #include "./position_trail.hpp"
 #include "./rr_detector_hashes.h"
 #include "./rr_menu_reset.hpp"
+#include "./engine/engine.hpp"
 #include "./shader_activity.hpp"
+#include "./shadows/rt_shadow_range_payload.h"
 #include "./sky_sun_observer.hpp"
 #include "./shared.h"
 
@@ -220,10 +222,14 @@ const std::unordered_map<std::string, float> VANILLA_VALUES = {
     {"MoonAdjustments", 0.f},
     {"MoonDiskSize", 1.f},
     {"StylizedLunarPhase", 0.f},
-    {"ContactShadowQuality", 0.f},
+    {"ContactShadows", 0.f},
+    {"ContactShadowReach", 1.f},
+    {"MicroShadowStrength", 1.f},
     {"ShadowBandFix", 0.f},
     {"MicroShadowFlickerFix", 0.f},
-    {"ShadowDistanceSeamFix", 0.f},
+    {"CharacterShadowFlashFix", 0.f},
+    {"CharacterShadowBoxFix", 0.f},
+    {"DistantTerrainFlashFix", 0.f},
     {"FoliageImprovements", 0.f},
     {"MaterialImprovements", 0.f},
     {"FoliageSpeedTreeWindCoherence", 0.f},
@@ -389,82 +395,6 @@ void AttachReplacementMasterGate(renodx::mods::shader::CustomShaders& shaders) {
     };
   }
 }
-
-// Character Shadow Flash Fix. On the frame a character's detail level switches, the game's ray traced sun shadow
-// comes back dark over most of the body. The guarded variant of the shadow shader recognises that from what it
-// showed the frame before (shadows/character_shadow_flash.hlsli), which takes memory the game does not provide: one
-// 32-bit record per pixel, kept here in a buffer and bound to that shader by address at u0, space50.
-// The row is read once, when the add-on loads: binding the buffer adds a parameter to the pipeline layouts, and the
-// plain shader variant must be used wherever that parameter is absent. Off leaves layouts and shaders as they were.
-namespace character_shadow_flash {
-
-constexpr uint32_t kShaderHash = 0xD517F0F0u;
-// Records in the buffer (44 MB): enough for a 5120 x 2160 picture. The shader uses the same number.
-constexpr uint32_t kRecords = 5120u * 2160u;
-
-float launch_value = 0.f;
-bool enabled = false;
-
-struct DeviceBuffer {
-  reshade::api::resource buffer = {0u};
-  reshade::api::resource_view view = {0u};
-};
-std::mutex mutex;
-std::unordered_map<reshade::api::device*, DeviceBuffer> buffers;
-
-// Called when the guarded shader is about to run. The buffer is made on first use and starts as zeros, which the
-// shader reads as "no memory".
-reshade::api::resource_view GetView(reshade::api::command_list* cmd_list) {
-  auto* device = cmd_list->get_device();
-  const std::scoped_lock lock(mutex);
-  auto [it, inserted] = buffers.try_emplace(device);
-  if (inserted) {
-    const uint64_t elements = kRecords;
-    const reshade::api::resource_desc desc(
-        elements * sizeof(uint32_t), reshade::api::memory_heap::gpu_only, reshade::api::resource_usage::unordered_access);
-    bool ok = device->create_resource(desc, nullptr, reshade::api::resource_usage::unordered_access, &it->second.buffer);
-    if (ok) {
-      ok = device->create_resource_view(
-          it->second.buffer, reshade::api::resource_usage::unordered_access,
-          reshade::api::resource_view_desc(reshade::api::format::r32_uint, 0u, elements), &it->second.view);
-    }
-    reshade::log::message(
-        ok ? reshade::log::level::info : reshade::log::level::error,
-        ok ? "character_shadow_flash: record buffer created" : "character_shadow_flash: record buffer could not be created");
-  }
-  return it->second.view;
-}
-
-void OnDestroyDevice(reshade::api::device* device) {
-  const std::scoped_lock lock(mutex);
-  const auto it = buffers.find(device);
-  if (it == buffers.end()) return;
-  if (it->second.view.handle != 0u) device->destroy_resource_view(it->second.view);
-  if (it->second.buffer.handle != 0u) device->destroy_resource(it->second.buffer);
-  buffers.erase(it);
-}
-
-// At load, before the shaders are registered.
-void Configure(renodx::mods::shader::CustomShaders& shaders) {
-  int value = 0;
-  enabled = reshade::get_config_value(nullptr, "renodx", "CharacterShadowFlashFix", value) && value != 0;
-  reshade::log::message(
-      reshade::log::level::info,
-      enabled ? "character_shadow_flash: on for this launch" : "character_shadow_flash: off for this launch");
-  if (!enabled) return;
-  const auto it = shaders.find(kShaderHash);
-  if (it == shaders.end()) return;
-  const std::span<const uint8_t> variants[] = {__SHADER_VARIANTS_0xD517F0F0};
-  it->second.code = variants[SHADOW_FLASH_GUARD_VARIANT_GUARDED];
-  it->second.views.push_back({
-      .type = reshade::api::descriptor_type::buffer_unordered_access_view,
-      .slot = 0u,
-      .space = 50u,
-      .get_view = &GetView,
-  });
-}
-
-}  // namespace character_shadow_flash
 
 renodx::mods::shader::CustomShaders custom_shaders = [] {
   auto shaders = renodx::mods::shader::CustomShaders{__ALL_CUSTOM_SHADERS};
@@ -976,6 +906,214 @@ bool IsPresetBrightnessSetting(const std::string& key) {
   return key == "ToneMapPeakNits" || key == "ToneMapGameNits";
 }
 
+// Grey for the notes and group headers of the Shadows section.
+const ImVec4 kMenuDimText(0.55f, 0.55f, 0.55f, 1.0f);
+// Orange for a note that says its row needs a game restart.
+const ImVec4 kMenuRestartText(1.0f, 0.6f, 0.2f, 1.0f);
+
+// One wrapped note line under a Shadows row: orange when it asks for a game restart, grey otherwise.
+bool DrawShadowNote(const char* text, bool restart) {
+  ImGui::PushStyleColor(ImGuiCol_Text, restart ? kMenuRestartText : kMenuDimText);
+  ImGui::TextWrapped("%s", text);
+  ImGui::PopStyleColor();
+  return false;
+}
+
+// Translate the shadow settings into shader flags once per frame. The matching engine controls
+// are in engine/shadows.hpp. Contact Shadows V1 uses the selected reach. V2 traces each pixel,
+// treats grass as a partially transparent volume, and keeps thin occluders narrow.
+// Buildings and characters beyond the near shadow maps need ray-traced sun shadows. Extend
+// the ray-tracing scene's range to cover the selected shadow distance.
+namespace shadow_rows {
+
+// Contact Shadows: 0 Vanilla (the game's own), 1 V1 (the contact shadows of the releases up to 2.05), 2 V2 (rebuilt).
+float contact = 1.f;
+// Contact Shadow Reach: 0 Short, 1 Medium, 2 Long. With Contact Shadows on it selects the shaders' quality tier 1 to 3.
+float reach = 1.f;
+// Shadow Map Start: 0 the game's own; 1 to 15 where the per-frame shadow maps take over from ray tracing (the
+// shaders' SHADOW_MAP_START_STEP). Only the lanes with ray traced sun shadows read it.
+float map_start = 0.f;
+// DEV BUILD ONLY (rows not in the menu, set through the control file): -1 follows the rows; 0 to 3 force the
+// micro shadow code (0 rebuilt, 1 released, 2 deep grass) or the far contact march (0 game,
+// 1 previous tuning, 2 dense, 3 sun reach), to compare them in one frozen frame.
+float dev_model = -1.f;
+float dev_march = -1.f;
+// Read at launch (rt_shadow_range): the library can only be replaced when the game creates its pipeline.
+// 0 = the game's own; 1 to 8 = far ray tracing with the scene's range at 150, 200, 300, 400, 600, 800, 1200 m, no limit.
+float rt_distance = 0.f;
+// Set once the sun shadow ray library has been replaced in this launch. Until then the far path must not read the
+// ray traced term past the per-frame shadow maps: the game leaves it untraced there.
+std::atomic<bool> far_rt_ready = false;
+// What the launch row was when this launch read it: 0 not read yet, 1 off, 2 on.
+std::atomic<int> far_rt_read = 0;
+
+constexpr uint32_t kOwnedBits =
+    CUSTOM_FLAGS2__SHADOW_MAP_START_BIT0 | CUSTOM_FLAGS2__SHADOW_MAP_START_BIT1 | CUSTOM_FLAGS2__SHADOW_MAP_START_BIT2 |
+    CUSTOM_FLAGS2__SHADOW_MAP_START_BIT3 | CUSTOM_FLAGS2__LAB_MEDIUM | CUSTOM_FLAGS2__LAB_CROSSING |
+    CUSTOM_FLAGS2__LAB_PREVIOUS | CUSTOM_FLAGS2__RT_RANGE_BIT0 |
+    CUSTOM_FLAGS2__RT_RANGE_BIT1 | CUSTOM_FLAGS2__LAB_MARCH_BIT0 | CUSTOM_FLAGS2__LAB_MARCH_BIT1 |
+    CUSTOM_FLAGS2__LAB_FAR_RT | CUSTOM_FLAGS2__LAB_PEOPLE_RANGE_BIT0 |
+    CUSTOM_FLAGS2__LAB_PEOPLE_RANGE_BIT1 | CUSTOM_FLAGS2__LAB_PEOPLE_RANGE_BIT2 |
+    CUSTOM_FLAGS2__LAB_PEOPLE_DARK_BIT0 | CUSTOM_FLAGS2__LAB_PEOPLE_DARK_BIT1 | CUSTOM_FLAGS2__RT_RANGE_BIT2;
+
+// True when Character Shadow Distance is above the game's own range.
+bool CharactersWantFar() { return renodx::games::crimsondesert::engine::shadows::CharacterDistance() > 20.5f; }
+
+// True when this launch started without the longer ray tracing, so a distance row that asks for it waits for a restart.
+bool FarRtNeedsRestart() { return !far_rt_ready.load() && far_rt_read.load() == 1; }
+
+// The restart line for right under each of the two distance rows; null while the row is not waiting for one.
+const char* BuildingDistanceNote() {
+  return rt_distance != 0.f && FarRtNeedsRestart() ? "Restart the game to turn this on." : nullptr;
+}
+const char* CharacterDistanceNote() {
+  return CharactersWantFar() && FarRtNeedsRestart() ? "Restart the game for distances above 20 m." : nullptr;
+}
+
+// A line for under the two distance rows about what this launch runs; null otherwise. `restart` is set when the
+// line is about a game restart.
+const char* FarRtNote(bool& restart) {
+  restart = false;
+  const bool on = rt_distance != 0.f || CharactersWantFar();
+  if (far_rt_ready.load()) {
+#if RENODX_CRIMSONDESERT_DEV_TOOLS
+    return nullptr;  // test builds keep it ready at every launch
+#else
+    restart = !on;
+    return on ? nullptr : "Both distances at Vanilla now. Their frame rate cost stays until the game is restarted.";
+#endif
+  }
+  if (on && far_rt_read.load() == 2) {
+    return "Not running. It starts with ray traced sun shadows; if it stays off in the world, this game"
+           " version is not supported yet.";
+  }
+  return nullptr;
+}
+
+// A line for under the box fix row when this launch does not match it; null otherwise. `restart` is set when the
+// line is about a game restart.
+const char* BoxFixNote(bool& restart) {
+  const bool on = renodx::games::crimsondesert::engine::shadows::box_fix != 0.f;
+  restart = renodx::games::crimsondesert::engine::shadows::BoxFixAtLaunch() != 3;
+  switch (renodx::games::crimsondesert::engine::shadows::BoxFixAtLaunch()) {
+    case 1: return on ? "Restart the game to turn the fix on." : nullptr;
+    case 2: return on ? nullptr : "Still on. It goes off when the game is restarted.";
+    case 3: return on ? "Not running: this game version is not supported yet, or something else has already changed it." : nullptr;
+    default: return nullptr;
+  }
+}
+
+// A line for under the two character rows while something else keeps writing the values they set; null otherwise.
+const char* CharacterRowsNote() {
+  return renodx::games::crimsondesert::engine::shadows::OthersSetCharacterValues()
+             ? "Something else is also setting these values and has the last word. Leave one of the two at vanilla."
+             : nullptr;
+}
+
+// Where the per-frame shadow maps take over, in metres from the camera: the steps of the row as the shaders read
+// them (shared.h, SHADOW_MAP_START_DISTANCE). At Vanilla the game leaves about the reach of its own maps to ray
+// tracing, so that is what the bar shows.
+constexpr float kMapStartSteps[] = {-1.f, 0.f, 2.f, 5.f, 10.f, 15.f, 20.f, 25.f, 30.f, 40.f, 50.f, 60.f, 80.f, 100.f, 120.f, 150.f};
+float MapStartDistance() {
+  const int step = std::clamp(static_cast<int>(map_start + 0.5f), 0, 15);
+  return step == 0 ? renodx::games::crimsondesert::engine::shadows::kGameMapReach : kMapStartSteps[step];
+}
+
+// One bar from the camera outward, 0 to 200 m, for the sun shadows of people and animals: where they are ray traced,
+// where the shadow maps draw them, where both do and where neither does. It shows the rows under it and takes no
+// input. The shadow maps end at Shadow Map Reach.
+bool DrawRangeBar() {
+  constexpr float kEnd = 200.f;
+  const float maps_end = (std::min)(renodx::games::crimsondesert::engine::shadows::MapReach(), kEnd);
+  const float traced = (std::min)(renodx::games::crimsondesert::engine::shadows::TracedPeopleDistance(), kEnd);
+  const float maps = (std::min)(MapStartDistance(), maps_end);
+  const float width = (std::max)(160.f, ImGui::GetContentRegionAvail().x);
+  const float height = ImGui::GetFrameHeight() * 0.8f;
+  const ImVec2 at = ImGui::GetCursorScreenPos();
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  const auto x = [&](float metres) { return at.x + width * std::clamp(metres / kEnd, 0.f, 1.f); };
+  const auto span = [&](float from, float to, ImU32 color) {
+    if (to > from) draw->AddRectFilled(ImVec2(x(from), at.y), ImVec2(x(to), at.y + height), color);
+  };
+  constexpr ImU32 kNeither = IM_COL32(70, 70, 70, 255);
+  constexpr ImU32 kTraced = IM_COL32(226, 148, 52, 255);
+  constexpr ImU32 kMaps = IM_COL32(72, 132, 208, 255);
+  constexpr ImU32 kBoth = IM_COL32(140, 190, 120, 255);
+  span(0.f, kEnd, kNeither);
+  span(0.f, (std::min)(traced, maps), kTraced);
+  span(maps, (std::min)(traced, maps_end), kBoth);
+  span((std::max)(traced, maps), maps_end, kMaps);
+  span(maps_end, traced, kTraced);  // nothing unless tracing reaches past the maps' end
+  for (float mark = 50.f; mark < kEnd; mark += 50.f) {
+    draw->AddLine(ImVec2(x(mark), at.y), ImVec2(x(mark), at.y + height), IM_COL32(20, 20, 20, 160));
+  }
+  ImGui::Dummy(ImVec2(width, height));
+  ImGui::PushStyleColor(ImGuiCol_Text, kMenuDimText);
+  ImGui::TextWrapped("People and animals, 0 to 200 m from the camera. Orange: ray traced. Blue: shadow maps. "
+                     "Green: both. Grey: no sun shadow. Marks every 50 m.");
+  ImGui::PopStyleColor();
+  return false;
+}
+
+// Once per present.
+void Tick() {
+  uint32_t bits = 0u;
+  uint32_t tier = 0u;
+  if (renodx::utils::settings::preset_index != 0) {  // the Off profile runs the game's own shadows
+    const int kind = static_cast<int>(contact + 0.5f);
+    if (kind > 0) tier = static_cast<uint32_t>(std::clamp(static_cast<int>(reach + 0.5f), 0, 2)) + 1u;
+    if (kind <= 1) {
+      bits |= CUSTOM_FLAGS2__LAB_PREVIOUS;
+    } else {
+      bits |= CUSTOM_FLAGS2__LAB_MEDIUM | CUSTOM_FLAGS2__LAB_CROSSING | CUSTOM_FLAGS2__LAB_MARCH_BIT0;
+    }
+    const int rt = static_cast<int>(rt_distance + 0.5f);
+    if ((rt > 0 || CharactersWantFar()) && far_rt_ready.load()) {
+      bits |= CUSTOM_FLAGS2__LAB_FAR_RT;
+      // The scene is traced at least as far as the people in it: 150 m covers the character row up to there, 200 m
+      // the rest of its range.
+      const int people = renodx::games::crimsondesert::engine::shadows::CharacterDistance() > 150.5f ? 1 : 0;
+      const int step = std::max(std::clamp(rt - 1, 0, 7), CharactersWantFar() ? people : 0);
+      if ((step & 1) != 0) bits |= CUSTOM_FLAGS2__RT_RANGE_BIT0;
+      if ((step & 2) != 0) bits |= CUSTOM_FLAGS2__RT_RANGE_BIT1;
+      if ((step & 4) != 0) bits |= CUSTOM_FLAGS2__RT_RANGE_BIT2;
+    }
+    const int start = std::clamp(static_cast<int>(map_start + 0.5f), 0, 15);
+    if ((start & 1) != 0) bits |= CUSTOM_FLAGS2__SHADOW_MAP_START_BIT0;
+    if ((start & 2) != 0) bits |= CUSTOM_FLAGS2__SHADOW_MAP_START_BIT1;
+    if ((start & 4) != 0) bits |= CUSTOM_FLAGS2__SHADOW_MAP_START_BIT2;
+    if ((start & 8) != 0) bits |= CUSTOM_FLAGS2__SHADOW_MAP_START_BIT3;
+    if (dev_model >= 0.f) {
+      bits &= ~(CUSTOM_FLAGS2__LAB_PREVIOUS | CUSTOM_FLAGS2__LAB_MEDIUM | CUSTOM_FLAGS2__LAB_CROSSING);
+      const int model = static_cast<int>(dev_model + 0.5f);
+      if (model == 1) bits |= CUSTOM_FLAGS2__LAB_PREVIOUS;
+      if (model >= 2) bits |= CUSTOM_FLAGS2__LAB_MEDIUM | CUSTOM_FLAGS2__LAB_CROSSING;
+    }
+    if (dev_march >= 0.f) {
+      bits &= ~(CUSTOM_FLAGS2__LAB_MARCH_BIT0 | CUSTOM_FLAGS2__LAB_MARCH_BIT1);
+      const int march = static_cast<int>(dev_march + 0.5f);
+      if ((march & 1) != 0) bits |= CUSTOM_FLAGS2__LAB_MARCH_BIT0;
+      if ((march & 2) != 0) bits |= CUSTOM_FLAGS2__LAB_MARCH_BIT1;
+    }
+  }
+  const uint32_t word = CUSTOM_FLAGS2_AS_UINT;
+  const uint32_t next = (word & ~kOwnedBits) | bits;
+  if (next != word) shader_injection.custom_flags_2 = std::bit_cast<float>(next);
+  constexpr uint32_t kTierBits = CUSTOM_FLAGS__MICRO_SHADOW_QUALITY_BIT0 | CUSTOM_FLAGS__MICRO_SHADOW_QUALITY_BIT1;
+  const uint32_t tier_bits = ((tier & 1u) != 0u ? CUSTOM_FLAGS__MICRO_SHADOW_QUALITY_BIT0 : 0u) |
+                             ((tier & 2u) != 0u ? CUSTOM_FLAGS__MICRO_SHADOW_QUALITY_BIT1 : 0u);
+  const uint32_t flags = CUSTOM_FLAGS_AS_UINT;
+  const uint32_t next_flags = (flags & ~kTierBits) | tier_bits;
+  if (next_flags != flags) shader_injection.custom_flags = std::bit_cast<float>(next_flags);
+}
+
+// The preset buttons of the Shadows section: 0 Vanilla, 1 V1 (Recommended), 2 V2 (WIP), 3 Max. The menu's own
+// Recommended and Vanilla buttons use 1 and 0 for this section, so they give the same rows as the buttons here.
+// Defined after the settings list, which it walks.
+void ApplyPreset(int preset);
+
+}  // namespace shadow_rows
+
 renodx::utils::settings::Settings settings = {
     new renodx::utils::settings::Setting{
         .key = "SettingsMode",
@@ -1000,7 +1138,8 @@ renodx::utils::settings::Settings settings = {
             if (!setting->can_reset) continue;
             if (IsPresetBrightnessSetting(setting->key)) continue;
             renodx::utils::settings::UpdateSetting(setting->key, setting->default_value);
-          } },
+          }
+          shadow_rows::ApplyPreset(1); },
         .is_visible = []() { return current_settings_mode == basic_group; },
     },
     new renodx::utils::settings::Setting{
@@ -1019,7 +1158,8 @@ renodx::utils::settings::Settings settings = {
               continue;
             }
             renodx::utils::settings::UpdateSetting(setting->key, setting->default_value);
-          } },
+          }
+          shadow_rows::ApplyPreset(0); },
         .is_visible = []() { return current_settings_mode == basic_group; },
     },
     // ------------------------End Basic Presets--------------------------------
@@ -1330,7 +1470,8 @@ renodx::utils::settings::Settings settings = {
                 && setting->is_visible != nullptr
                 && !setting->is_visible()) continue;
             renodx::utils::settings::UpdateSetting(setting->key, setting->default_value);
-          } },
+          }
+          shadow_rows::ApplyPreset(1); },
         .is_visible = []() { return current_settings_mode == 2.f; },
     },
     new renodx::utils::settings::Setting{
@@ -1352,7 +1493,8 @@ renodx::utils::settings::Settings settings = {
               continue;
             }
             renodx::utils::settings::UpdateSetting(setting->key, setting->default_value);
-          } },
+          }
+          shadow_rows::ApplyPreset(0); },
         .is_visible = []() { return current_settings_mode == 2.f; },
     },
     new renodx::utils::settings::Setting{
@@ -2141,6 +2283,361 @@ renodx::utils::settings::Settings settings = {
         .is_enabled = []() { return RR_ENABLED; },
         .is_visible = []() { return current_settings_mode == rendering_group; },
     },
+    // Four presets of this section, one click each (shadow_rows::ApplyPreset).
+    new renodx::utils::settings::Setting{
+        .value_type = renodx::utils::settings::SettingValueType::BUTTON,
+        .label = "Vanilla",
+        .section = "Shadows",
+        .group = "shadow-presets",
+        .tooltip = "The game's own shadows: every row of this section at vanilla and every fix off.",
+        .on_change = []() { shadow_rows::ApplyPreset(0); },
+        .is_visible = []() { return current_settings_mode == rendering_group; },
+    },
+    new renodx::utils::settings::Setting{
+        .value_type = renodx::utils::settings::SettingValueType::BUTTON,
+        .label = "V1 (Recommended)",
+        .section = "Shadows",
+        .group = "shadow-presets",
+        .tooltip = "The contact shadows of the last release with every fix on. Ray traced shadows as the game has them.",
+        .on_change = []() { shadow_rows::ApplyPreset(1); },
+        .is_visible = []() { return current_settings_mode == rendering_group; },
+    },
+    new renodx::utils::settings::Setting{
+        .value_type = renodx::utils::settings::SettingValueType::BUTTON,
+        .label = "V2 (WIP)",
+        .section = "Shadows",
+        .group = "shadow-presets",
+        .tooltip = "The rebuilt contact shadows (Short reach, Light) with every fix on, ray traced shadows of\n"
+                   "buildings to 800 m, and of up to 180 people and animals to 160 m, shadow maps from 20 to 60 m.\n"
+                   "Still being tuned. The two distance rows need a game restart.",
+        .on_change = []() { shadow_rows::ApplyPreset(2); },
+        .is_visible = []() { return current_settings_mode == rendering_group; },
+    },
+    new renodx::utils::settings::Setting{
+        .value_type = renodx::utils::settings::SettingValueType::BUTTON,
+        .label = "Max",
+        .section = "Shadows",
+        .group = "shadow-presets",
+        .tooltip = "Everything at its highest: rebuilt contact shadows at long reach and dark, ray traced shadows\n"
+                   "without a limit, up to 240 people and animals to 200 m, every fix on.\n"
+                   "The two distance rows need a game restart.",
+        .on_change = []() { shadow_rows::ApplyPreset(3); },
+        .is_visible = []() { return current_settings_mode == rendering_group; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "ContactShadows",
+        .binding = &shadow_rows::contact,
+        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
+        .default_value = 1.f,
+        .can_reset = true,
+        .label = "Contact Shadows",
+        .section = "Shadows",
+        .tooltip = "The small shadows where things touch: stone and ground relief, props, grass.\n"
+                   "Vanilla = the game's own only.\n"
+                   "V1 = adds the ones the game leaves out.\n"
+                   "V2 = rebuilt: thin objects cast thin shadows, deeper shade in grass and stone joints.",
+        .labels = {"Vanilla", "V1", "V2"},
+        .tint = rendering,
+        .is_visible = []() { return current_settings_mode == rendering_group; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "ContactShadowReach",
+        .binding = &shadow_rows::reach,
+        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
+        .default_value = 1.f,
+        .can_reset = true,
+        .label = "Contact Shadow Reach",
+        .section = "Shadows",
+        .tooltip = "How far a contact shadow reaches from what casts it, near the camera. Longer costs a little more.\n"
+                   "With V1 a longer reach is also darker.",
+        .labels = {"Short", "Medium", "Long"},
+        .tint = rendering,
+        .is_enabled = []() { return shadow_rows::contact >= 0.5f; },
+        .is_visible = []() { return current_settings_mode == rendering_group; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "MicroShadowStrength",
+        .binding = &shader_injection.custom_flags_2,
+        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
+        .default_value = 1.f,
+        .packed_values = {CUSTOM_FLAGS2__MICRO_SHADOW_STRENGTH_SUBTLE, 0u, CUSTOM_FLAGS2__MICRO_SHADOW_STRENGTH_STRONG},
+        .can_reset = true,
+        .label = "Contact Shadow Darkness",
+        .section = "Shadows",
+        .tooltip = "How dark the contact shadows are. Works with V2.\n"
+                   "Dark = fuller and darker, with a little more shimmer in grass.",
+        .labels = {"Light", "Normal", "Dark"},
+        .tint = rendering,
+        .is_enabled = []() { return shadow_rows::contact >= 1.5f; },
+        .is_visible = []() { return current_settings_mode == rendering_group; },
+    },
+    new renodx::utils::settings::Setting{
+        .value_type = renodx::utils::settings::SettingValueType::CUSTOM,
+        .section = "Shadows",
+        .on_draw = []() {
+          ImGui::PushStyleColor(ImGuiCol_Text, kMenuDimText);
+          ImGui::TextWrapped("Not drawn now: the game's shadow settings are too low for them. Raise its shadow quality.");
+          ImGui::PopStyleColor();
+          return false; },
+        .is_visible = []() { return current_settings_mode == rendering_group && MICRO_SHADOW_QUALITY > MICRO_SHADOW_QUALITY_OFF &&
+                                    !renodx::games::crimsondesert::engine::shadows::MicroShadowsDrawn(); },
+    },
+    new renodx::utils::settings::Setting{
+        .value_type = renodx::utils::settings::SettingValueType::CUSTOM,
+        .label = "Ray Traced Shadows",
+        .section = "Shadows",
+        .on_draw = []() {
+          ImGui::PushStyleColor(ImGuiCol_Text, kMenuDimText);
+          ImGui::SeparatorText("Ray Traced Shadows (requires Sun RT)");
+          if (!renodx::games::crimsondesert::engine::shadows::TracedSunShadowsOn()) {
+            ImGui::TextWrapped("Off now: the game's Raytraced Sun/Moon Light Shadows setting is off.");
+          }
+          ImGui::PopStyleColor();
+          return false; },
+        .is_visible = []() { return current_settings_mode == rendering_group; },
+    },
+    new renodx::utils::settings::Setting{
+        .value_type = renodx::utils::settings::SettingValueType::CUSTOM,
+        .section = "Shadows",
+        .on_draw = []() { return shadow_rows::DrawRangeBar(); },
+        .is_visible = []() { return current_settings_mode == rendering_group &&
+                                    renodx::games::crimsondesert::engine::shadows::TracedSunShadowsOn(); },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "RayTracedShadowDistance",
+        .binding = &shadow_rows::rt_distance,
+        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
+        .default_value = 0.f,
+        .can_reset = true,
+        .label = "Building Shadow Distance",
+        .section = "Shadows",
+        .tooltip = "How far ray traced sun shadows of buildings, trees and terrain reach.\n"
+                   "Vanilla = only near the camera. The values trace further out; the game keeps little loaded past\n"
+                   "about 250 m. Costs frame rate.\n"
+                   "Turning it on needs a game restart.\n"
+                   "Needs ray traced sun shadows with Ray Reconstruction.",
+        .labels = {"Vanilla", "150 m", "200 m", "300 m", "400 m", "600 m", "800 m", "1200 m", "No Limit"},
+        .tint = rendering,
+        .is_enabled = []() { return renodx::games::crimsondesert::engine::shadows::TracedSunShadowsOn(); },
+        .is_global = true,
+        .is_visible = []() { return current_settings_mode == rendering_group; },
+    },
+    new renodx::utils::settings::Setting{
+        .value_type = renodx::utils::settings::SettingValueType::CUSTOM,
+        .section = "Shadows",
+        .on_draw = []() { return DrawShadowNote(shadow_rows::BuildingDistanceNote(), true); },
+        .is_visible = []() { return current_settings_mode == rendering_group && shadow_rows::BuildingDistanceNote() != nullptr; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "CharacterShadowRange",
+        .binding = &renodx::games::crimsondesert::engine::shadows::character_distance,
+        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
+        .default_value = 0.f,
+        .can_reset = true,
+        .label = "Character Shadow Distance",
+        .section = "Shadows",
+        .tooltip = "How far from the camera people and animals cast ray traced shadows, with what they carry.\n"
+                   "Vanilla = about 50 m for people and animals, 20 m for what they carry.\n"
+                   "0 m to 10 m are for looking at the other shadow layers without ray traced people.\n"
+                   "Above 20 m, buildings and terrain are traced at least as far.\n"
+                   "Going above 20 m needs a game restart.\n"
+                   "Needs ray traced sun shadows with Ray Reconstruction.",
+        .labels = {"Vanilla", "0 m", "1 m", "5 m", "10 m", "20 m", "30 m", "50 m", "75 m", "100 m", "140 m", "160 m", "200 m"},
+        .tint = rendering,
+        .is_enabled = []() { return renodx::games::crimsondesert::engine::shadows::CharacterDistanceAvailable() &&
+                                    renodx::games::crimsondesert::engine::shadows::TracedSunShadowsOn(); },
+        .is_global = true,
+        .is_visible = []() { return current_settings_mode == rendering_group; },
+    },
+    new renodx::utils::settings::Setting{
+        .value_type = renodx::utils::settings::SettingValueType::CUSTOM,
+        .section = "Shadows",
+        .on_draw = []() { return DrawShadowNote(shadow_rows::CharacterDistanceNote(), true); },
+        .is_visible = []() { return current_settings_mode == rendering_group && shadow_rows::CharacterDistanceNote() != nullptr; },
+    },
+    new renodx::utils::settings::Setting{
+        .value_type = renodx::utils::settings::SettingValueType::CUSTOM,
+        .section = "Shadows",
+        .on_draw = []() {
+          bool restart = false;
+          const char* note = shadow_rows::FarRtNote(restart);
+          return DrawShadowNote(note, restart); },
+        .is_visible = []() {
+          bool restart = false;
+          return current_settings_mode == rendering_group && shadow_rows::FarRtNote(restart) != nullptr; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "CharacterShadowCount",
+        .binding = &renodx::games::crimsondesert::engine::shadows::character_count,
+        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
+        .default_value = 0.f,
+        .can_reset = true,
+        .label = "Character Shadow Count",
+        .section = "Shadows",
+        .tooltip = "How many people and animals cast ray traced shadows at once, nearest first.\n"
+                   "Vanilla is 30, which leaves people in a crowd without them. Higher can cost frame rate in crowds.\n"
+                   "Needs ray traced sun shadows.",
+        .labels = {"Vanilla", "60", "90", "120", "180", "240"},
+        .tint = rendering,
+        .is_enabled = []() { return renodx::games::crimsondesert::engine::shadows::CharacterCountAvailable() &&
+                                    renodx::games::crimsondesert::engine::shadows::TracedSunShadowsOn(); },
+        .is_global = true,
+        .is_visible = []() { return current_settings_mode == rendering_group; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "ShadowMapStart",
+        .binding = &shadow_rows::map_start,
+        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
+        .default_value = 0.f,
+        .can_reset = true,
+        .label = "Shadow Map Start",
+        .section = "Shadows",
+        .tooltip = "How far from the camera the game's shadow maps start to count.\n"
+                   "The game leaves everything nearer to ray tracing, so people and animals that are not ray\n"
+                   "traced have no sun shadow there. Lower fills them in with softer shadow map shadows;\n"
+                   "fixed objects in that range take theirs too.\n"
+                   "Vanilla = about as far as the shadow maps reach. Needs ray traced sun shadows.",
+        .labels = {"Vanilla", "0 m", "2 m", "5 m", "10 m", "15 m", "20 m", "25 m", "30 m", "40 m", "50 m", "60 m",
+                   "80 m", "100 m", "120 m", "150 m"},
+        .tint = rendering,
+        .is_enabled = []() { return renodx::games::crimsondesert::engine::shadows::TracedSunShadowsOn(); },
+        .is_visible = []() { return current_settings_mode == rendering_group; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "ShadowMapReach",
+        .binding = &renodx::games::crimsondesert::engine::shadows::map_reach,
+        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
+        .default_value = 0.f,
+        .can_reset = true,
+        .label = "Shadow Map Reach",
+        .section = "Shadows",
+        .tooltip = "How far from the camera the game's shadow maps for moving things reach.\n"
+                   "Vanilla = 30 m, more when zoomed in. Further gives more people, animals and props a shadow\n"
+                   "map shadow; the maps keep their size, so every shadow in them gets softer.",
+        .labels = {"Vanilla", "45 m", "60 m", "90 m", "120 m", "180 m", "250 m"},
+        .tint = rendering,
+        .is_enabled = []() { return renodx::games::crimsondesert::engine::shadows::MapReachAvailable() &&
+                                    renodx::games::crimsondesert::engine::shadows::TracedSunShadowsOn(); },
+        .is_global = true,
+        .is_visible = []() { return current_settings_mode == rendering_group; },
+    },
+    new renodx::utils::settings::Setting{
+        .value_type = renodx::utils::settings::SettingValueType::CUSTOM,
+        .section = "Shadows",
+        .on_draw = []() {
+          ImGui::PushStyleColor(ImGuiCol_Text, kMenuDimText);
+          ImGui::TextWrapped("The greyed rows are not available on this game version yet.");
+          ImGui::PopStyleColor();
+          return false; },
+        .is_visible = []() { return current_settings_mode == rendering_group &&
+                                    (!renodx::games::crimsondesert::engine::shadows::CharacterDistanceAvailable() ||
+                                     !renodx::games::crimsondesert::engine::shadows::CharacterCountAvailable()); },
+    },
+    new renodx::utils::settings::Setting{
+        .value_type = renodx::utils::settings::SettingValueType::CUSTOM,
+        .section = "Shadows",
+        .on_draw = []() {
+          ImGui::PushStyleColor(ImGuiCol_Text, kMenuDimText);
+          ImGui::TextWrapped("%s", shadow_rows::CharacterRowsNote());
+          ImGui::PopStyleColor();
+          return false; },
+        .is_visible = []() { return current_settings_mode == rendering_group && shadow_rows::CharacterRowsNote() != nullptr; },
+    },
+    new renodx::utils::settings::Setting{
+        .value_type = renodx::utils::settings::SettingValueType::CUSTOM,
+        .label = "Fixes",
+        .section = "Shadows",
+        .on_draw = []() {
+          ImGui::PushStyleColor(ImGuiCol_Text, kMenuDimText);
+          ImGui::SeparatorText("Fixes");
+          ImGui::PopStyleColor();
+          return false; },
+        .is_visible = []() { return current_settings_mode == rendering_group; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "CharacterShadowFlashFix",
+        .binding = &renodx::games::crimsondesert::engine::shadows::flash_fix,
+        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
+        .default_value = 1.f,
+        .can_reset = true,
+        .label = "Character Shadow Flash Fix",
+        .section = "Shadows",
+        .tooltip = "Stops people and animals from flashing dark for a moment when the game swaps their detail level.\n"
+                   "Needs ray traced sun shadows.",
+        .labels = {"Off", "On"},
+        .tint = rendering,
+        .is_enabled = []() { return renodx::games::crimsondesert::engine::shadows::FlashFixAvailable(); },
+        .is_global = true,
+        .is_visible = []() { return current_settings_mode == rendering_group; },
+    },
+    new renodx::utils::settings::Setting{
+        .value_type = renodx::utils::settings::SettingValueType::CUSTOM,
+        .section = "Shadows",
+        .on_draw = []() {
+          ImGui::PushStyleColor(ImGuiCol_Text, kMenuDimText);
+          ImGui::TextWrapped("The greyed row is not available on this game version yet.");
+          ImGui::PopStyleColor();
+          return false; },
+        .is_visible = []() { return current_settings_mode == rendering_group &&
+                                    !renodx::games::crimsondesert::engine::shadows::FlashFixAvailable(); },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "CharacterShadowBoxFix",
+        .binding = &renodx::games::crimsondesert::engine::shadows::box_fix,
+        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
+        .default_value = 1.f,
+        .can_reset = true,
+        .label = "Character Shadow Box Fix",
+        .section = "Shadows",
+        .tooltip = "Stops black box shadows around people and animals when far more of them are loaded than the game ships with.\n"
+                   "Needs ray traced sun shadows. Takes effect at the next game start.",
+        .labels = {"Off", "On"},
+        .tint = rendering,
+        .is_global = true,
+        .is_visible = []() { return current_settings_mode == rendering_group; },
+    },
+    new renodx::utils::settings::Setting{
+        .value_type = renodx::utils::settings::SettingValueType::CUSTOM,
+        .section = "Shadows",
+        .on_draw = []() {
+          bool restart = false;
+          const char* note = shadow_rows::BoxFixNote(restart);
+          return DrawShadowNote(note, restart); },
+        .is_visible = []() {
+          bool restart = false;
+          return current_settings_mode == rendering_group && shadow_rows::BoxFixNote(restart) != nullptr; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "MicroShadowFlickerFix",
+        .binding = &shader_injection.custom_flags_2,
+        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
+        .default_value = 1.f,
+        .packed_values = {0u, CUSTOM_FLAGS2__MICRO_SHADOW_FLICKER_FIX},
+        .can_reset = true,
+        .label = "Displaced Surface Flicker Fix",
+        .section = "Shadows",
+        .tooltip = "Steadies the frame-to-frame flicker of displaced stone and ground.\n"
+                   "With V1 the contact shadows also get a little lighter.",
+        .labels = {"Off", "On"},
+        .tint = rendering,
+        .is_visible = []() { return current_settings_mode == rendering_group; },
+    },
+    // The two distant terrain fixes sit together: one engine setting, one shader fix.
+    new renodx::utils::settings::Setting{
+        .key = "DistantTerrainFlashFix",
+        .binding = &renodx::games::crimsondesert::engine::culling::terrain_flash_fix,
+        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
+        .default_value = 1.f,
+        .can_reset = true,
+        .label = "Distant Terrain Flash Fix",
+        .section = "Shadows",
+        .tooltip = "Stops pieces of distant terrain and cliffs from flashing dark for a moment while the camera moves.",
+        .labels = {"Off", "On"},
+        .tint = rendering,
+        .is_enabled = []() { return renodx::games::crimsondesert::engine::culling::TerrainFlashFixAvailable(); },
+        .is_global = true,
+        .is_visible = []() { return current_settings_mode == rendering_group; },
+    },
     new renodx::utils::settings::Setting{
         .key = "ShadowBandFix",
         .binding = &shader_injection.custom_flags_2,
@@ -2148,69 +2645,11 @@ renodx::utils::settings::Settings settings = {
         .default_value = 1.f,
         .packed_values = {0u, CUSTOM_FLAGS2__SHADOW_BAND_FIX},
         .can_reset = true,
-        .label = "Distant Shadow Band Fix",
+        .label = "Distant Terrain Band Fix",
         .section = "Shadows",
-        .tooltip = "Removes stair-step banding in contact shadows on distant terrain.\n"
-                   "Off = vanilla banding.\n"
-                   "On = bands smoothed out; shadow depth and foliage self-shadow preserved.",
+        .tooltip = "Removes the stair-step bands distant terrain casts onto itself in contact shadows.\n"
+                   "It fades in between 8 and 16 m.",
         .labels = {"Off", "On"},
-        .tint = rendering,
-        .is_visible = []() { return current_settings_mode == rendering_group; },
-    },
-    new renodx::utils::settings::Setting{
-        .key = "MicroShadowFlickerFix",
-        .binding = &shader_injection.custom_flags_2,
-        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
-        .default_value = 0.f,
-        .packed_values = {0u, CUSTOM_FLAGS2__MICRO_SHADOW_FLICKER_FIX},
-        .can_reset = true,
-        .label = "Micro Shadow Flicker Fix",
-        .section = "Shadows",
-        .tooltip = "Stabilises the frame-to-frame flicker in fine contact shadows on stairs, foliage and\n"
-                   "displaced ground. Shadow samples are trusted in proportion to how firmly they survive the\n"
-                   "upscaler's sub-pixel jitter, and the depth written into displaced-surface holes is steadied\n"
-                   "at its source.\n"
-                   "Off = vanilla shadows.\n"
-                   "On = same shadow strength, steadier between frames.",
-        .labels = {"Off", "On"},
-        .tint = rendering,
-        .is_visible = []() { return current_settings_mode == rendering_group; },
-    },
-    new renodx::utils::settings::Setting{
-        .key = "ShadowDistanceSeamFix",
-        .binding = &shader_injection.custom_flags_2,
-        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
-        .default_value = 1.f,
-        .packed_values = {0u, CUSTOM_FLAGS2__SHADOW_DISTANCE_SEAM_FIX},
-        .can_reset = true,
-        .label = "Shadow Distance Seam Fix",
-        .section = "Shadows",
-        .tooltip = "Dissolves the visible seam where near and far contact shadows meet at a fixed distance\n"
-                   "from the camera on lighting settings that split the shadow march in two. The far side is\n"
-                   "raised to match the near side at the boundary and eased back over distance, so close-range\n"
-                   "shadows are untouched and the transition band gains detail instead of losing it.\n"
-                   "Off = vanilla hard hand-over.\n"
-                   "On = continuous hand-over.",
-        .labels = {"Off", "On"},
-        .tint = rendering,
-        .is_visible = []() { return current_settings_mode == rendering_group; },
-    },
-    new renodx::utils::settings::Setting{
-        .key = "ContactShadowQuality",
-        .binding = &shader_injection.custom_flags,
-        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
-        .default_value = MICRO_SHADOW_QUALITY_BALANCED,
-        .packed_values = {0u, CUSTOM_FLAGS__MICRO_SHADOW_QUALITY_BIT0, CUSTOM_FLAGS__MICRO_SHADOW_QUALITY_BIT1, CUSTOM_FLAGS__MICRO_SHADOW_QUALITY_BIT0 | CUSTOM_FLAGS__MICRO_SHADOW_QUALITY_BIT1},
-        .can_reset = true,
-        .label = "Contact Micro Shadows",
-        .section = "Shadows",
-        .tooltip = "Controls contact micro shadow detail.\n"
-                   "Off = stock contact shadows.\n"
-                   "Low = subtle contact detail with conservative reach and strength.\n"
-                   "Balanced = recommended contact micro shadow tuning.\n"
-                   "Full = strongest contact micro shadow tuning.\n"
-                   "Tuned for Lighting: Max; other lighting quality settings may have reduced coverage or visual artifacts.",
-        .labels = {"Off", "Low", "Balanced", "Full"},
         .tint = rendering,
         .is_visible = []() { return current_settings_mode == rendering_group; },
     },
@@ -2218,31 +2657,175 @@ renodx::utils::settings::Settings settings = {
         .key = "ShadowEdgeNoiseFix",
         .binding = &shader_injection.custom_flags,
         .value_type = renodx::utils::settings::SettingValueType::BOOLEAN,
-        .default_value = 0.f,
+        .default_value = 1.f,
         .packed_values = {0u, CUSTOM_FLAGS__SHADOW_EDGE_NOISE_FIX},
         .can_reset = true,
-        .label = "Screen Edge Flicker",
+        .label = "Screen Edge Flicker Fix",
         .section = "Shadows",
         .tooltip = "Reduces stretched or flickering contact shadows along the left and right edges of the screen, especially while turning the camera.",
         .tint = rendering,
         .is_visible = []() { return current_settings_mode == rendering_group; },
     },
+#if RENODX_CRIMSONDESERT_DEV_TOOLS
+    // DEV TOOLS: never shown; the control file sets them.
     new renodx::utils::settings::Setting{
-        .key = "CharacterShadowFlashFix",
-        .binding = &character_shadow_flash::launch_value,
-        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
-        .default_value = 0.f,
-        .can_reset = true,
-        .label = "Character Shadow Flash Fix",
+        .key = "DevMicroShadowModel",
+        .binding = &shadow_rows::dev_model,
+        .value_type = renodx::utils::settings::SettingValueType::FLOAT,
+        .default_value = -1.f,
+        .label = "Dev: Micro Shadow Model",
         .section = "Shadows",
-        .tooltip = "Stops people and animals from flashing dark for a moment when the game swaps their detail level.\n"
-                   "Takes effect after the game is restarted.\n"
-                   "Needs ray traced sun shadows with Ray Reconstruction.",
-        .labels = {"Off", "On"},
-        .tint = rendering,
+        .min = -1.f,
+        .max = 3.f,
         .is_global = true,
-        .is_visible = []() { return current_settings_mode == rendering_group; },
+        .is_visible = []() { return false; },
     },
+    new renodx::utils::settings::Setting{
+        .key = "DevFarContactMarch",
+        .binding = &shadow_rows::dev_march,
+        .value_type = renodx::utils::settings::SettingValueType::FLOAT,
+        .default_value = -1.f,
+        .label = "Dev: Far Contact March",
+        .section = "Shadows",
+        .min = -1.f,
+        .max = 3.f,
+        .is_global = true,
+        .is_visible = []() { return false; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "DevGatherProbe",
+        .binding = &renodx::games::crimsondesert::engine::probe::row_value,
+        .value_type = renodx::utils::settings::SettingValueType::FLOAT,
+        .default_value = 0.f,
+        .label = "Dev: Body Walk Probe",
+        .section = "Shadows",
+        .min = 0.f,
+        .max = 1.f,
+        .is_global = true,
+        .is_visible = []() { return false; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "DevDetailDistance",
+        .binding = &renodx::games::crimsondesert::engine::world::dev_detail_distance,
+        .value_type = renodx::utils::settings::SettingValueType::FLOAT,
+        .default_value = -1.f,
+        .label = "Dev: Detail Distance",
+        .section = "Shadows",
+        .min = -1.f,
+        .max = 300.f,
+        .is_global = true,
+        .is_visible = []() { return false; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "DevBuildingDistance",
+        .binding = &renodx::games::crimsondesert::engine::world::dev_building_distance,
+        .value_type = renodx::utils::settings::SettingValueType::FLOAT,
+        .default_value = -1.f,
+        .label = "Dev: Building Distance",
+        .section = "Shadows",
+        .min = -1.f,
+        .max = 2.f,
+        .is_global = true,
+        .is_visible = []() { return false; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "DevBodies",
+        .binding = &renodx::games::crimsondesert::engine::shadows::dev_bodies,
+        .value_type = renodx::utils::settings::SettingValueType::FLOAT,
+        .default_value = -1.f,
+        .label = "Dev: Body Limit",
+        .section = "Shadows",
+        .min = -1.f,
+        .max = 4000.f,
+        .is_global = true,
+        .is_visible = []() { return false; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "DevBudgetSteps",
+        .binding = &renodx::games::crimsondesert::engine::shadows::dev_budget_steps,
+        .value_type = renodx::utils::settings::SettingValueType::FLOAT,
+        .default_value = -1.f,
+        .label = "Dev: Budget Steps",
+        .section = "Shadows",
+        .min = -1.f,
+        .max = 6.f,
+        .is_global = true,
+        .is_visible = []() { return false; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "DevFieldAt",
+        .binding = &renodx::games::crimsondesert::engine::settings::dev::at,
+        .value_type = renodx::utils::settings::SettingValueType::FLOAT,
+        .default_value = -1.f,
+        .label = "Dev: Settings Field Offset",
+        .section = "Shadows",
+        .min = -1.f,
+        .max = 840.f,
+        .is_global = true,
+        .is_visible = []() { return false; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "DevFieldByte",
+        .binding = &renodx::games::crimsondesert::engine::settings::dev::byte_value,
+        .value_type = renodx::utils::settings::SettingValueType::FLOAT,
+        .default_value = -1.f,
+        .label = "Dev: Settings Field Byte",
+        .section = "Shadows",
+        .min = -1.f,
+        .max = 255.f,
+        .is_global = true,
+        .is_visible = []() { return false; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "DevFieldFloat",
+        .binding = &renodx::games::crimsondesert::engine::settings::dev::float_value,
+        .value_type = renodx::utils::settings::SettingValueType::FLOAT,
+        .default_value = -9999.f,
+        .label = "Dev: Settings Field Float",
+        .section = "Shadows",
+        .min = -9999.f,
+        .max = 100000.f,
+        .is_global = true,
+        .is_visible = []() { return false; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "DevCharacterRange",
+        .binding = &renodx::games::crimsondesert::engine::shadows::dev_class1_range,
+        .value_type = renodx::utils::settings::SettingValueType::FLOAT,
+        .default_value = -1.f,
+        .label = "Dev: Character Range",
+        .section = "Shadows",
+        .min = -1.f,
+        .max = 400.f,
+        .is_global = true,
+        .is_visible = []() { return false; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "DevSunMapReach",
+        .binding = &renodx::games::crimsondesert::engine::shadows::dev_sun_map_reach,
+        .value_type = renodx::utils::settings::SettingValueType::FLOAT,
+        .default_value = -1.f,
+        .label = "Dev: Sun Shadow Map Reach",
+        .section = "Shadows",
+        .min = -1.f,
+        .max = 500.f,
+        .is_global = true,
+        .is_visible = []() { return false; },
+    },
+    // Read at the next launch (OnInitDevice): the game sizes its animated mesh buffers once.
+    new renodx::utils::settings::Setting{
+        .key = "DevCharacterBufferScale",
+        .binding = &renodx::games::crimsondesert::engine::launch::dev_character_buffer_scale,
+        .value_type = renodx::utils::settings::SettingValueType::FLOAT,
+        .default_value = 1.f,
+        .label = "Dev: Character Buffer Scale (next launch)",
+        .section = "Shadows",
+        .min = 1.f,
+        .max = 4.f,
+        .is_global = true,
+        .is_visible = []() { return false; },
+    },
+#endif
     new renodx::utils::settings::Setting{
         .value_type = renodx::utils::settings::SettingValueType::TEXT,
         .label = "Experimental settings may change, break, or be removed at any time.\n",
@@ -2664,10 +3247,11 @@ void OnPresetOff() {
       {"MoonAdjustments", 0.f},
       {"MoonDiskSize", 1.f},
       {"StylizedLunarPhase", 0.f},
-      {"ContactShadowQuality", 0.f},
+      {"ContactShadows", 0.f},
+      {"ContactShadowReach", 1.f},
+      {"MicroShadowStrength", 1.f},
       {"ShadowBandFix", 0.f},
       {"MicroShadowFlickerFix", 0.f},
-      {"ShadowDistanceSeamFix", 0.f},
       {"FoliageImprovements", 0.f},
       {"SPMISQuality", 0.f},
       {"MaterialImprovements", 0.f},
@@ -2731,6 +3315,11 @@ void OnPresent(reshade::api::command_queue* /*queue*/,
                const reshade::api::rect* /*dest_rect*/,
                uint32_t /*dirty_rect_count*/,
                const reshade::api::rect* /*dirty_rects*/) {
+  renodx::games::crimsondesert::engine::shadows::flicker_fix =
+      MICRO_SHADOW_QUALITY > MICRO_SHADOW_QUALITY_OFF && (CUSTOM_FLAGS2_AS_UINT & CUSTOM_FLAGS2__MICRO_SHADOW_FLICKER_FIX) != 0u;
+  renodx::games::crimsondesert::engine::Tick(renodx::utils::settings::preset_index == 0);
+  shadow_rows::Tick();
+
   // Basic postprocess final-output detector. The flag marks that the SDR material
   // composite render path is active; the final-vs-intermediate decision happens per draw
   // inside the PostProcessMaterial composite shader via the game's own _etcParams.z constant
@@ -2859,13 +3448,30 @@ void OnInitSwapchain(reshade::api::swapchain* swapchain, bool resize) {
 }
 
 void OnInitDevice(reshade::api::device* device) {
+  {
+    // Before the game creates its character tables: the box fix row as it was saved before this launch; On, the
+    // row's default, when it was never saved.
+    int box_fix = 1;
+    reshade::get_config_value(nullptr, "renodx", "CharacterShadowBoxFix", box_fix);
+    renodx::games::crimsondesert::engine::shadows::ApplyAtLaunch(box_fix != 0);
+  }
+#if RENODX_CRIMSONDESERT_DEV_TOOLS
+  // Before the game creates its animated mesh buffers: the scale saved by the hidden row in an earlier session.
+  static bool launch_applied = false;
+  if (!launch_applied) {
+    launch_applied = true;
+    float scale = 1.f;
+    reshade::get_config_value(nullptr, "renodx", "DevCharacterBufferScale", scale);
+    renodx::games::crimsondesert::engine::launch::Apply(scale);
+    renodx::games::crimsondesert::engine::console::Launch();
+  }
+#endif
   // Stored even while Debug Logging is off, so a later Start can write it.
   debug_log::LogDevice(device);
 }
 
 void OnDestroyDevice(reshade::api::device* device) {
   debug_log::OnDestroyDevice(device);
-  character_shadow_flash::OnDestroyDevice(device);
 }
 
 }  // namespace
@@ -2881,11 +3487,158 @@ extern "C" __declspec(dllexport) bool AddonInit(HMODULE /*addon_module*/, HMODUL
   return true;
 }
 
+// Releases up to 2.05 saved one row, ContactShadowQuality (0 off, 1 to 3 its tiers); test builds also saved
+// MicroShadowMethod. A profile that has those and not the rows that replaced them gets the same picture from the new
+// ones, once.
+static void CarryOverContactShadowRows() {
+  const std::string profile = renodx::utils::settings::GetCurrentPresetName();
+  if (profile.empty()) return;
+  float saved = 0.f;
+  if (reshade::get_config_value(nullptr, profile.c_str(), "ContactShadows", saved)) return;
+  float tier = 0.f;
+  if (!reshade::get_config_value(nullptr, profile.c_str(), "ContactShadowQuality", tier)) return;
+  float method = 0.f;
+  reshade::get_config_value(nullptr, profile.c_str(), "MicroShadowMethod", method);
+  const float contact = tier < 0.5f ? 0.f : (method > 0.5f ? 2.f : 1.f);
+  const float reach = tier < 0.5f ? 1.f : std::clamp(tier - 1.f, 0.f, 2.f);
+  renodx::utils::settings::UpdateSetting("ContactShadows", contact);
+  renodx::utils::settings::UpdateSetting("ContactShadowReach", reach);
+  reshade::set_config_value(nullptr, profile.c_str(), "ContactShadows", contact);
+  reshade::set_config_value(nullptr, profile.c_str(), "ContactShadowReach", reach);
+}
+
 // Runs before ReShade unloads the add-on (the game let go of its last device), outside the loader
 // lock: the Debug Logging position thread is stopped and waited for here, since DllMain must not wait.
 extern "C" __declspec(dllexport) void AddonUninit(HMODULE /*addon_module*/, HMODULE /*reshade_module*/) {
   position_trail::Shutdown();
 }
+
+namespace {
+namespace shadow_rows {
+
+// Every row of the Shadows section gets a value. Vanilla is every row at the game's own and every fix off. The
+// other three turn every fix on: V1 is the contact shadows of the last release with the ray traced rows at vanilla,
+// V2 the rebuilt ones with shadow maps from 20 to 60 m, Max every row at its
+// highest. The two shadow map rows stay at vanilla in the other three.
+void ApplyPreset(int preset) {
+  static const std::unordered_map<std::string, float> fixes = {
+      {"CharacterShadowFlashFix", 1.f},
+      {"CharacterShadowBoxFix", 1.f},
+      {"DistantTerrainFlashFix", 1.f},
+      {"ShadowBandFix", 1.f},
+      {"MicroShadowFlickerFix", 1.f},
+      {"ShadowEdgeNoiseFix", 1.f},
+  };
+  static const std::unordered_map<std::string, float> rows[4] = {
+      {{"ContactShadows", 0.f}, {"ContactShadowReach", 1.f}, {"MicroShadowStrength", 1.f}},
+      {{"ContactShadows", 1.f}, {"ContactShadowReach", 1.f}, {"MicroShadowStrength", 1.f}},
+      {{"ContactShadows", 2.f},
+       {"ContactShadowReach", 0.f},
+       {"MicroShadowStrength", 0.f},
+       {"RayTracedShadowDistance", 6.f},
+       {"CharacterShadowRange", 11.f},
+       {"CharacterShadowCount", 4.f},
+       {"ShadowMapStart", 6.f},
+       {"ShadowMapReach", 2.f}},
+      {{"ContactShadows", 2.f},
+       {"ContactShadowReach", 2.f},
+       {"MicroShadowStrength", 2.f},
+       {"RayTracedShadowDistance", 8.f},
+       {"CharacterShadowRange", 12.f},
+       {"CharacterShadowCount", 5.f}},
+  };
+  const auto& table = rows[std::clamp(preset, 0, 3)];
+  for (auto* setting : settings) {
+    if (setting->section != "Shadows" || setting->key.empty() || !setting->can_reset) continue;
+    float value = 0.f;  // every row of the section has the game's own at 0
+    if (table.contains(setting->key)) {
+      value = table.at(setting->key);
+    } else if (preset != 0 && fixes.contains(setting->key)) {
+      value = fixes.at(setting->key);
+    } else if (setting->key.starts_with("Dev")) {
+      continue;  // hidden development rows keep what they have
+    }
+    renodx::utils::settings::UpdateSetting(setting->key, value);
+  }
+}
+
+}  // namespace shadow_rows
+}  // namespace
+
+// Far ray traced sun shadows (test row). The game's sun shadow ray generation shader only traces pixels that lie
+// inside its per-frame shadow cascades (128 units), although the ray tracing world reaches further (about 200 units).
+// A copy of that library with the one branch operand changed (shadows/rt_shadow_range_payload.h) is written over the
+// game's copy in memory when the ray tracing pipeline is created, so the pipeline is built from the game's own
+// description and nothing else in it differs. Shaders are matched by hash: after a game update that changes the
+// library nothing is replaced. The row is read once, when the pipeline is created, so it takes a restart.
+namespace rt_shadow_range {
+
+std::once_flag wanted_once;
+// The ray's instance mask is left as the game has it. Copies with the mask of the game's other rays (571) and with
+// every low mask bit (767) were tried on 2.04.08 and 2.05.00: animated bodies past about 24 m from the camera got no
+// shadow from either, so they are not in the acceleration structure there and no mask can reach them.
+bool wanted = false;
+
+// Past the cascades the ray tracing world holds simpler models than the ones drawn. With the game's own ray start
+// (2 mm off the surface) rays on distant roofs began inside those models and hit them: false shadows in stripes along
+// the tile rows. The copies therefore lift a ray that starts outside the cascades off the surface by a share of the
+// pixel's view depth, 1 mm per metre; inside the cascades the start is the game's. Half and twice that lift, the
+// game's own start and a sweep were compared on 2.04.08 and 2.05.00; only this copy is kept.
+
+void Log(const char* text, uint32_t hash, size_t size) {
+  char line[192];
+  snprintf(line, sizeof(line), "rt_shadow_range: %s (0x%08X, %zu bytes)", text, hash, size);
+  reshade::log::message(reshade::log::level::info, line);
+}
+
+void ReadWanted() {
+  int value = 0;
+  float characters = 0.f;
+  // The distance row is saved as its step: 6 and up are the steps above 20 m.
+  wanted = (reshade::get_config_value(nullptr, "renodx", "RayTracedShadowDistance", value) && value != 0) ||
+           (reshade::get_config_value(nullptr, "renodx", "CharacterShadowRange", characters) && characters >= 5.5f);
+#if RENODX_CRIMSONDESERT_DEV_TOOLS
+  // Test builds make it ready at every launch, so both distance rows can be switched without a restart.
+  wanted = true;
+#endif
+  shadow_rows::far_rt_read = wanted ? 2 : 1;
+  Log(wanted ? "on for this launch" : "off for this launch", PAYLOAD_NATIVE_HASH, sizeof(PAYLOAD));
+}
+
+void Visit(const reshade::api::shader_desc& desc) {
+  if (desc.code == nullptr || desc.code_size != sizeof(PAYLOAD)) return;
+  const uint32_t hash = renodx::utils::hash::ComputeCRC32(static_cast<const uint8_t*>(desc.code), desc.code_size);
+  if (hash != PAYLOAD_NATIVE_HASH) return;
+  void* target = const_cast<void*>(desc.code);
+  DWORD old_protect = 0;
+  if (VirtualProtect(target, desc.code_size, PAGE_READWRITE, &old_protect) == 0) {
+    Log("memory could not be written, left alone", hash, desc.code_size);
+    return;
+  }
+  memcpy(target, PAYLOAD, sizeof(PAYLOAD));
+  VirtualProtect(target, desc.code_size, old_protect, &old_protect);
+  shadow_rows::far_rt_ready = true;
+  Log("library replaced in place", hash, desc.code_size);
+}
+
+bool OnCreatePipeline(
+    reshade::api::device* device,
+    reshade::api::pipeline_layout layout,
+    uint32_t subobject_count,
+    const reshade::api::pipeline_subobject* subobjects) {
+  for (uint32_t i = 0; i < subobject_count; ++i) {
+    const auto& subobject = subobjects[i];
+    if (subobject.type != reshade::api::pipeline_subobject_type::raygen_shader) continue;
+    std::call_once(wanted_once, ReadWanted);
+    if (!wanted) return false;
+    for (uint32_t j = 0; j < subobject.count; ++j) {
+      Visit(static_cast<const reshade::api::shader_desc*>(subobject.data)[j]);
+    }
+  }
+  return false;  // nothing in the description itself is changed
+}
+
+}  // namespace rt_shadow_range
 
 BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
   switch (fdw_reason) {
@@ -2894,6 +3647,7 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
       DisableWineWorldLoadingReplacements();
       // while (IsDebuggerPresent() == 0) Sleep(100);
 
+      reshade::register_event<reshade::addon_event::create_pipeline>(rt_shadow_range::OnCreatePipeline);
       reshade::register_event<reshade::addon_event::init_device>(OnInitDevice);  // Vendor detection
       reshade::register_event<reshade::addon_event::destroy_device>(OnDestroyDevice);
 
@@ -2922,6 +3676,26 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
           .on_start = &position_trail::Start,
           .on_stop = &position_trail::Stop,
       });
+      // The engine side (engine/) writes to the same log: its lines as they come, and each time the log comes on
+      // one line per point and the state of far ray tracing, so a report shows which rows could work. On the
+      // present thread, where the points are switched.
+      renodx::games::crimsondesert::engine::log_sink = [](const char* text) { debug_log::Write("engine: %s", text); };
+      debug_log::AddPart({
+          .on_present = []() {
+            static bool was_on = false;
+            const bool on = debug_log::Enabled();
+            if (on && !was_on) {
+              for (const std::string& line : renodx::games::crimsondesert::engine::StatusLines()) {
+                debug_log::Write("engine: %s", line.c_str());
+              }
+              const int read = shadow_rows::far_rt_read.load();
+              debug_log::Write("engine: far ray traced shadows: %s at launch, library %s",
+                               read == 2 ? "asked for" : read == 1 ? "not asked for" : "not decided yet",
+                               shadow_rows::far_rt_ready.load() ? "replaced" : "not replaced");
+            }
+            was_on = on;
+          },
+      });
 
       // Register VRS override hooks BEFORE mods::shader registers its draw hooks,
       // so our pre draw injection fires first
@@ -2945,18 +3719,20 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
       // setting it here — before either runs — is what actually takes effect.
       renodx::utils::shader::use_replace_on_bind = false;
 
-      character_shadow_flash::Configure(custom_shaders);
+      renodx::utils::settings::on_preset_changed_callbacks.emplace_back(&CarryOverContactShadowRows);
 
       break;
     case DLL_PROCESS_DETACH:
       // The clean-exit line the next session's previous session check looks for.
       debug_log::Shutdown();
       rr_menu_reset::Remove();
+      reshade::unregister_event<reshade::addon_event::create_pipeline>(rt_shadow_range::OnCreatePipeline);
       reshade::unregister_event<reshade::addon_event::init_device>(OnInitDevice);
       reshade::unregister_event<reshade::addon_event::destroy_device>(OnDestroyDevice);
       reshade::unregister_event<reshade::addon_event::init_swapchain>(OnInitSwapchain);
       reshade::unregister_event<reshade::addon_event::present>(OnPresent);
       reshade::unregister_event<reshade::addon_event::bind_pipeline>(shader_activity::OnBindPipeline);
+      renodx::games::crimsondesert::engine::Unload();
       reshade::unregister_event<reshade::addon_event::destroy_command_list>(OnVRSDestroyCommandList);
       reshade::unregister_event<reshade::addon_event::draw>(OnVRSDraw);
       reshade::unregister_event<reshade::addon_event::draw_indexed>(OnVRSDrawIndexed);

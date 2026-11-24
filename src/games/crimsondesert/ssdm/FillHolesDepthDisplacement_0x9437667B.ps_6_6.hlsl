@@ -298,7 +298,7 @@ OutputSignature main(
     int _rndxStableY = (int)(_17);
     float _rndxRateByte = (float)((uint)((uint)(_52.z & 255)));
     float _rndxFadeLinearZ = _35;
-    if (MICRO_SHADOW_FLICKER_FIX != 0.f) {
+    if (DISPLACED_DEPTH_FLICKER_FIX != 0.f) {
       _rndxStableX = clamp((int)((((float)((uint)((uint)(_16)))) - _temporalAAJitter.x) + 0.5f), 0, (int)(_bufferSizeAndInvSize.x) - 1);
       _rndxStableY = clamp((int)((((float)((uint)((uint)(_17)))) - _temporalAAJitter.y) + 0.5f), 0, (int)(_bufferSizeAndInvSize.y) - 1);
       float4 _rndxNormalIn = __3__36__0__0__g_normal.Load(int3(_rndxStableX, _rndxStableY, 0));
@@ -418,7 +418,7 @@ OutputSignature main(
     //              length 1 - so smooth surfaces reproduce the native value and no new threshold is
     //              introduced. The fade and rate factors use the jitter-stable inputs prepared
     //              above. Off keeps the native single-texel division directly above this block.
-    if (MICRO_SHADOW_FLICKER_FIX != 0.f) {
+    if (DISPLACED_DEPTH_FLICKER_FIX != 0.f) {
       const int2 _rndxTapOffsets[4] = { int2(1, 0), int2(-1, 0), int2(0, 1), int2(0, -1) };
       float3 _rndxNormalSum = float3(_84, _85, _86);
       [unroll]

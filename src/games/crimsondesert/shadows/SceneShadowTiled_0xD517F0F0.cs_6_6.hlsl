@@ -193,19 +193,8 @@ uint firstbithigh_msb(uint value) { return (value == 0) ? 0xFFFFFFFF : (31u - fi
 //              declarations above it. The helper returns its input unchanged when Contact Micro
 //              Shadows is Off, so pulling it in adds no behavior on the vanilla path.
 #include "micro_detail_shadows.hlsli"
+#include "micro_detail_shadows_previous.hlsli"
 // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
-// RenoDX: >>> [Patch: CharacterShadowFlash]
-// Description: Character Shadow Flash Fix. Only the variant built with RENODX_SHADOW_FLASH_GUARD=1 pulls in the
-//              guard that holds a character's lit ray traced sun shadow through the frame its detail level
-//              switches. It needs a buffer the add-on binds, so the plain variant must not declare it.
-#ifndef RENODX_SHADOW_FLASH_GUARD
-#define RENODX_SHADOW_FLASH_GUARD 0
-#endif
-#if RENODX_SHADOW_FLASH_GUARD
-#define RNDX_SHADOW_FLASH_RAY_TRACED(px) (__3__36__0__0__g_raytracedShadow.Load(int3((px), 0)).x)
-#include "character_shadow_flash.hlsli"
-#endif
-// RenoDX: <<< [Patch: CharacterShadowFlash]
 [numthreads(8, 8, 1)]
 void main(
   uint3 SV_DispatchThreadID : SV_DispatchThreadID,
@@ -1739,9 +1728,99 @@ void main(
       _5084 = ((((float)((uint)((uint)(((int)((uint)((uint)(_5021)) * (uint)(902075297))) & 16777215)))) * _5032) - _5023) + _5009;
       _5105 = ((((float)((uint)((uint)(((int)((uint)((uint)(_5021)) * (uint)(1698214639))) & 16777215)))) * _5030) - _5022) + _5008;
       _5106 = ((((float)((uint)((uint)(((int)((uint)((uint)(_5021)) * (uint)(773027713))) & 16777215)))) * _5032) - _5023) + _5009;
-      _5117 = (((saturate(1.0f - ((__3__36__0__0__g_shadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_5061, _5062, _5038), _5045)).x)) + saturate(1.0f - ((__3__36__0__0__g_shadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_5036, _5037, _5038), _5045)).x))) + saturate(1.0f - ((__3__36__0__0__g_shadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_5083, _5084, _5038), _5045)).x))) + saturate(1.0f - ((__3__36__0__0__g_shadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_5105, _5106, _5038), _5045)).x))) * 0.25f;
+      // RenoDX: >>> [Patch: PcssSoftShadows] [Version: 2.04.08]
+      // Description: Contact-hardening penumbra (PCSS) for the static-cascade PCF. The native path
+      //              filters with a fixed 2-texel kernel, so every static-cascade shadow edge has one
+      //              softness. On, a golden-angle blocker search estimates the receiver-blocker gap
+      //              along the light - cascade depth is orthographic, so a stored-depth delta
+      //              converts to meters through the z column of the slice's bound inverse matrix -
+      //              and the sun's angular diameter (0.533 deg, tan(theta/2) = 0.004651) casts that
+      //              gap into a penumbra radius through the same slice's bound texture transform, so
+      //              the width is continuous across cascade boundaries by construction. Every tap's
+      //              comparison depth is lifted toward the light along the sun cone through the
+      //              receiver (same angle; capped at a quarter of the estimated gap in the filter),
+      //              which is what lets wide kernels avoid both acne and peter-panning with no bias
+      //              table; the search's cone lift also keeps occluders outside the sun cone from
+      //              entering the average. The kernel is floored at the native 2-texel radius so
+      //              shadows only ever soften outward, occluders farther than 64 m along the light
+      //              contribute no penumbra, the rotation seeds from the stabilised sampling phase
+      //              (spatial-only while the flicker fix pins the phase), and the 4-tap
+      //              blocker-delta export beside this site keeps its native taps untouched. Off
+      //              search that finds no blocker leaves the native average exactly in place, and the
+      //              kernel may also narrow toward one texel where the geometry is genuinely a
+      //              contact, which is the hardening half of the effect. Off keeps the site
+      //              bit-identical to vanilla.
+      if (MICRO_SHADOW_LAB_SOFT != 0.f) {
+        const float _pcssTanHalf = 0.004651f;
+        uint _pcssSlice = min((uint)(_827), 1u);
+        float _pcssUvPerMeterU = length((__3__35__0__0__ShadowConstantBuffer_view._shadowProjRelativeTexScale[_pcssSlice][0]).xyz);
+        float _pcssUvPerMeterV = length((__3__35__0__0__ShadowConstantBuffer_view._shadowProjRelativeTexScale[_pcssSlice][1]).xyz);
+        float _pcssMetersPerCode = length(float3(
+            (__3__35__0__0__ShadowConstantBuffer_view._invShadowViewProj[_pcssSlice][0]).z,
+            (__3__35__0__0__ShadowConstantBuffer_view._invShadowViewProj[_pcssSlice][1]).z,
+            (__3__35__0__0__ShadowConstantBuffer_view._invShadowViewProj[_pcssSlice][2]).z));
+        float _pcssDistToLightM = _5010 * _pcssMetersPerCode;
+        float _pcssSearchRm = _pcssTanHalf * min(_pcssDistToLightM, 64.0f);
+        float _pcssMaxGapCode = min(_pcssDistToLightM, 64.0f) / max(_pcssMetersPerCode, 1e-12f);
+        // Taps stay inside the slice's valid region; the native 2-texel radius floor is applied
+        // after the border cap so the kernel never drops below vanilla's own excursion.
+        float _pcssBorderU = max(0.0f, min(_5008, 1.0f - _5008) - _5022);
+        float _pcssBorderV = max(0.0f, min(_5009, 1.0f - _5009) - _5023);
+        float _pcssSearchRu = max(min(_pcssSearchRm * _pcssUvPerMeterU, _pcssBorderU), _5022);
+        float _pcssSearchRv = max(min(_pcssSearchRm * _pcssUvPerMeterV, _pcssBorderV), _5023);
+        float _pcssRot = 6.2831853f * frac(frac(52.9829189f * frac((0.06711056f * ((float)(_60))) + (0.00583715f * ((float)(_61))))) + (((float)((uint)(_frameNumber.x) & 63u)) * 0.3819660f));
+        float _pcssBlockerSum = 0.0f;
+        float _pcssBlockerCount = 0.0f;
+        [unroll]
+        for (int _pcssK = 0; _pcssK < 24; _pcssK++) {
+          float _pcssFrac = ((float)(_pcssK)) * 0.041666668f;
+          float _pcssAng = _pcssRot + (((float)(_pcssK)) * 2.3999632f);
+          float _pcssTapU = _5008 + (cos(_pcssAng) * (_pcssSearchRu * _pcssFrac));
+          float _pcssTapV = _5009 + (sin(_pcssAng) * (_pcssSearchRv * _pcssFrac));
+          float _pcssLift = min((((_pcssSearchRu * _pcssFrac) / max(_pcssUvPerMeterU, 1e-12f)) / _pcssTanHalf) / max(_pcssMetersPerCode, 1e-12f), _pcssMaxGapCode);
+          float _pcssDepth = (((float4)(__3__36__0__0__g_shadowDepthArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_pcssTapU, _pcssTapV, _5038), 0.0f))).x);
+          if (_pcssDepth < (_5045 - _pcssLift)) {
+            _pcssBlockerSum += _pcssDepth;
+            _pcssBlockerCount += 1.0f;
+          }
+        }
+        if (_pcssBlockerCount <= 0.0f) {
+          _5117 = (((saturate(1.0f - ((__3__36__0__0__g_shadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_5061, _5062, _5038), _5045)).x)) + saturate(1.0f - ((__3__36__0__0__g_shadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_5036, _5037, _5038), _5045)).x))) + saturate(1.0f - ((__3__36__0__0__g_shadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_5083, _5084, _5038), _5045)).x))) + saturate(1.0f - ((__3__36__0__0__g_shadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_5105, _5106, _5038), _5045)).x))) * 0.25f;
+        } else {
+          float _pcssGapCode = max(0.0f, _5045 - (_pcssBlockerSum / _pcssBlockerCount));
+          float _pcssFilterRm = _pcssTanHalf * min(_pcssGapCode * _pcssMetersPerCode, 64.0f);
+          float _pcssFilterRu = max(min(min(_pcssFilterRm * _pcssUvPerMeterU, _pcssSearchRu), _pcssBorderU), _5022 * 0.5f);
+          float _pcssFilterRv = max(min(min(_pcssFilterRm * _pcssUvPerMeterV, _pcssSearchRv), _pcssBorderV), _5023 * 0.5f);
+          float _pcssLiftCap = 0.25f * _pcssGapCode;
+          float _pcssVisSum = 0.0f;
+          [unroll]
+          for (int _pcssJ = 0; _pcssJ < 16; _pcssJ++) {
+            float _pcssFr = sqrt((((float)(_pcssJ)) + 0.5f) * 0.0625f);
+            float _pcssAn = _pcssRot + (((float)(_pcssJ)) * 2.3999632f);
+            float _pcssU = _5008 + (cos(_pcssAn) * (_pcssFilterRu * _pcssFr));
+            float _pcssV = _5009 + (sin(_pcssAn) * (_pcssFilterRv * _pcssFr));
+            float _pcssTapLift = min((((_pcssFilterRu * _pcssFr) / max(_pcssUvPerMeterU, 1e-12f)) / _pcssTanHalf) / max(_pcssMetersPerCode, 1e-12f), _pcssLiftCap);
+            _pcssVisSum += saturate(1.0f - ((__3__36__0__0__g_shadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_pcssU, _pcssV, _5038), (_5045 - _pcssTapLift))).x));
+          }
+          _5117 = _pcssVisSum * 0.0625f;
+        }
+      } else {
+        _5117 = (((saturate(1.0f - ((__3__36__0__0__g_shadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_5061, _5062, _5038), _5045)).x)) + saturate(1.0f - ((__3__36__0__0__g_shadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_5036, _5037, _5038), _5045)).x))) + saturate(1.0f - ((__3__36__0__0__g_shadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_5083, _5084, _5038), _5045)).x))) + saturate(1.0f - ((__3__36__0__0__g_shadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_5105, _5106, _5038), _5045)).x))) * 0.25f;
+      }
+      // RenoDX: <<< [Patch: PcssSoftShadows]
       _5118 = (((max(0.0f, (_5010 - (((float4)(__3__36__0__0__g_shadowDepthArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_5061, _5062, _5038), 0.0f))).x))) + max(0.0f, (_5010 - (((float4)(__3__36__0__0__g_shadowDepthArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_5036, _5037, _5038), 0.0f))).x)))) + max(0.0f, (_5010 - (((float4)(__3__36__0__0__g_shadowDepthArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_5083, _5084, _5038), 0.0f))).x)))) + max(0.0f, (_5010 - (((float4)(__3__36__0__0__g_shadowDepthArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_5105, _5106, _5038), 0.0f))).x)))) * 0.25f;
       _5124 = saturate(_5117 * _5117);  // [sem: expr_sat]
+      // RenoDX: >>> [Patch: FarRayTracedShadowLab]
+      // Description: Past the per-frame shadow maps the game uses its cached shadow maps alone: coarse,
+      //              and without anything that moves. The ray traced sun shadow is combined in here as the near
+      //              branch combines it with its own maps. The game's ray generation shader leaves this term
+      //              lit past the per-frame cascades; with the row on, the add-on replaces that shader at launch
+      //              so it traces every pixel, and the term then holds shadows as far as the ray tracing world
+      //              reaches (about 200 units, measured).
+      if (MICRO_SHADOW_LAB_FAR_RT != 0.f) {
+        _5124 = min(_5124, (__3__36__0__0__g_raytracedShadow.Load(int3(_58, _59, 0))).x);
+      }
+      // RenoDX: <<< [Patch: FarRayTracedShadowLab]
       _5125 = saturate(_5118 * _5118);  // [sem: expr_sat]
       _5126 = 1.0h;
       _5127 = 1.0h;
@@ -1762,6 +1841,15 @@ void main(
       _997 = _989 * 1.1920929e-07f;
       _999 = _990 * 1.1920929e-07f;
       _1006 = min(100.0f, _shadowAOParams.y) * 0.85f;
+      // RenoDX: >>> [Patch: ShadowMapStart] [Version: 2.05.01]
+      // Description: Where the per-frame shadow maps take over from ray tracing. The game leaves every caster inside
+      //              a box of this size to ray tracing alone, so bodies that are not ray traced cast nothing there.
+      //              Past the row's distance from the camera (_115 is the pixel's view depth) the box closes to
+      //              nothing and every caster in the maps counts; at Vanilla the game's own value is kept.
+      if (SHADOW_MAP_START_STEP != 0.f) {
+        _1006 = lerp(_1006, -12.0f, SHADOW_MAP_HAND_OVER(_115));
+      }
+      // RenoDX: <<< [Patch: ShadowMapStart]
       _1007 = ((((float)((uint)((uint)(((int)((uint)((uint)(_987)) * (uint)(48271))) & 16777215)))) * _997) - _989) + _970;
       _1008 = ((((float)((uint)((uint)(((int)((uint)((uint)(_987)) * (uint)(-1964877855))) & 16777215)))) * _999) - _990) + _971;
       _1011 = (_1007 * __3__35__0__0__ShadowConstantBuffer_view._dynmaicShadowSizeAndInvSize.x) + -0.5f;
@@ -2925,14 +3013,7 @@ void main(
         _4997 = _4975;
         _4998 = _4976;
       }
-      // RenoDX: >>> [Patch: CharacterShadowFlash]
-      // Description: in the guarded variant the ray traced sun shadow passes through the flash guard.
-#if RENODX_SHADOW_FLASH_GUARD
-      _5124 = min(_554, min((_4960 * _4956), GuardCharacterShadowFlash(((__3__36__0__0__g_raytracedShadow.Load(int3(_58, _59, 0))).x), int2(_58, _59), (uint)_80, _79)));
-#else
       _5124 = min(_554, min((_4960 * _4956), ((__3__36__0__0__g_raytracedShadow.Load(int3(_58, _59, 0))).x)));  // [sem: expr_sat]
-#endif
-      // RenoDX: <<< [Patch: CharacterShadowFlash]
       _5125 = (_4960 * _4957);  // [sem: expr_sat]
       _5126 = _4996;
       _5127 = _4997;
@@ -3020,6 +3101,18 @@ void main(
         _5274 = (int)(lerp(float(_5274), CONTACT_SHADOW_RT_MARCH_SAMPLES, CONTACT_SHADOW_RT_TUNING) + 0.5f);
       }
       // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
+      // RenoDX: >>> [Patch: FarContactMarchLab]
+      // Description: The game's long contact march takes 8 or 10 samples over a reach of 3% of the
+      //              view depth, about 50 pixels at any distance, so a caster a few pixels wide is stepped over
+      //              in most frames. Inside the ray traced range that costs little: the trace and the per-frame
+      //              shadow maps hold what the march misses. Past it (128 units) the march is the only layer
+      //              that sees people, animals and carts. From half that range outward the sample count rises
+      //              to the count the previous tuning used everywhere; the near field stays the game's own.
+      float _labFarMarch = (MICRO_SHADOW_LAB_MARCH >= 2.f) ? smoothstep(64.0f, 128.0f, 1.0f / _156) : 0.0f;
+      if (_labFarMarch > 0.0f) {
+        _5274 = (int)(lerp(float(_5274), max(float(_5274), MICRO_SHADOW_LAB_MARCH_SAMPLES), _labFarMarch) + 0.5f);
+      }
+      // RenoDX: <<< [Patch: FarContactMarchLab]
       if (!_170) {
         _5280 = min(0.5f, ((_115 * 0.0025f) + 0.25f));
       } else {
@@ -3038,6 +3131,19 @@ void main(
       } else {
         _5296 = _5286;
       }
+      // RenoDX: >>> [Patch: FarContactMarchLab]
+      // Description: How far along the light a caster lies is its height over the receiver divided
+      //              by the sine of the light's elevation; the game's reach knows only the view depth. With a
+      //              low sun it ends at a figure's feet. Over the same distance band the reach grows to what a
+      //              rider needs, and the sample count with it so the step, and with it the depth window, stay
+      //              as they were. Receivers that are figures keep the game's short reach.
+      if (MICRO_SHADOW_LAB_MARCH >= 3.f && _labFarMarch > 0.0f && !_170) {
+        float _labNativeReach = _5296;
+        float _labSunReach = MICRO_SHADOW_LAB_CASTER_HEIGHT / max(abs(_5181), 0.12f);
+        _5296 = lerp(_labNativeReach, max(_labNativeReach, _labSunReach), _labFarMarch);
+        _5274 = min((int)(float(_5274) * _5296 / max(_labNativeReach, 1e-4f) + 0.5f), 48);
+      }
+      // RenoDX: <<< [Patch: FarContactMarchLab]
       _5309 = (_terrainNormalParams.z > 0.0f);
       if (_5309) {
         _5313 = (float)((uint)((uint)(((int)((uint)((uint)(_frameNumber.x)) * (uint)(73))) & 255)));
@@ -3241,17 +3347,15 @@ void main(
             _rndxSiReject = (SHADOW_BAND_FIX != 0.f) && isfinite(_rndxSiPlaneZ) && (_rndxSiPlaneZ >= 0.0f) && (_rndxSiPlaneZ <= 1.0f) && (_rndxSiFront <= _rndxSiEps);
           }
           // RenoDX: <<< [Patch: ContactSelfIntersectionGuard]
-          // RenoDX: >>> [Patch: ShadowDistanceSeamFix] [Version: 1.18.00]
-          // Description: The self-intersection guard exists only in the far march, so its
-          //              reclassification engages as a hard step the instant a pixel crosses the
-          //              8 m split. It is held inert across the same span the window scale
-          //              converges over and becomes native beyond it: the banding it suppresses
-          //              scales with distance and is negligible inside that span, and the near
-          //              march it hands over from runs no guard at all.
-          if ((SHADOW_DISTANCE_SEAM_FIX != 0.f) && (((_115 - 8.0f) * 0.125f) < 1.0f)) {
+          // RenoDX: >>> [Patch: BandFixSoftStart] [Version: 2.05.01]
+          // Description: The guard above acts from 8 m of view depth on, the range the band fix was
+          //              written for. So that it does not come in as a step there, it stays off up
+          //              to 16 m: the banding it removes grows with distance and is negligible
+          //              that close.
+          if (((_115 - 8.0f) * 0.125f) < 1.0f) {
             _rndxSiReject = false;
           }
-          // RenoDX: <<< [Patch: ShadowDistanceSeamFix]
+          // RenoDX: <<< [Patch: BandFixSoftStart]
           // RenoDX: >>> [Patch: ConnectedPatchEnvelope] [Version: 1.16.00]
           // Description: Suppresses far contact hits finer than the receiver surface's own measured relief.
           // E is the maximum nearer-side deviation, in unorm24 depth codes, of the depth-continuous
@@ -3386,18 +3490,13 @@ void main(
               }
             }
           }
-          // RenoDX: >>> [Patch: ShadowDistanceSeamFix] [Version: 1.18.00]
-          // Description: The band-fix envelope exists only in the far march, so its attenuation
-          //              engages at full strength the instant a pixel crosses the 8 m split and
-          //              contributes a second step to the near/far seam. Its effect is feathered in
-          //              across the same span the window scale converges over: no attenuation at the
-          //              boundary, full native band-fix behaviour by twice the split depth. Applied
-          //              before the full-suppression test so a feathered sample can never be rejected
-          //              harder than an unfeathered one.
-          if (SHADOW_DISTANCE_SEAM_FIX != 0.f) {
-            _rndxCpeFactor = lerp(1.0f, _rndxCpeFactor, saturate((_115 - 8.0f) * 0.125f));
-          }
-          // RenoDX: <<< [Patch: ShadowDistanceSeamFix]
+          // RenoDX: >>> [Patch: BandFixSoftStart] [Version: 2.05.01]
+          // Description: The envelope acts from 8 m of view depth on. Its effect comes in evenly
+          //              between 8 and 16 m instead of at full strength at 8 m. Applied before the
+          //              full-suppression test, so a faded sample is never rejected harder than an
+          //              unfaded one.
+          _rndxCpeFactor = lerp(1.0f, _rndxCpeFactor, saturate((_115 - 8.0f) * 0.125f));
+          // RenoDX: <<< [Patch: BandFixSoftStart]
           if (_rndxCpeFactor <= 0.0f) {
             _rndxSiReject = true;
           }
@@ -3690,14 +3789,14 @@ void main(
     //              unseeded carriers and could have returned less than 1.0.
     if (_5150 > 0.0f) {
       float _rndxMicroBaseContact = _5848;
-      _5848 = ApplyContactMicroDetailShadow(
+      _5848 = ApplyContactMicroDetailShadowPrevious(
           _5848,
           float2(_60, _61),
           _115,
           _80,
           float3(_rndxMicroDirX, _rndxMicroDirY, _rndxMicroDirZ),
           float3(_rndxMicroWorldPosX, _rndxMicroWorldPosY, _rndxMicroWorldPosZ),
-          CONTACT_MICRO_DETAIL_STRENGTH_RT,
+          (MICRO_SHADOW_LAB_PREVIOUS != 0.f ? CONTACT_MICRO_DETAIL_STRENGTH_RT : 0.f),
           (CONTACT_SHADOW_IS_FULL ? CONTACT_MICRO_FADE_SLOPE_RT_FULL : -0.025f),
           (CONTACT_SHADOW_IS_FULL ? CONTACT_MICRO_FADE_OFFSET_RT_FULL : 3.0f),
           CONTACT_MICRO_RANGE_NEAR_RT,
@@ -3741,10 +3840,28 @@ void main(
       }
     }
     // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
+    // RenoDX: >>> [Patch: ContactMicroShadowsLab]
+    // Description: The previous code above runs when it is selected; otherwise its tuning is off
+    //              and the rebuilt helper adds its shadow here, per colour channel.
+    float3 _labMicro = _5848;
+    if (MICRO_SHADOW_LAB_PREVIOUS == 0.f && _5150 > 0.0f) {
+      float4 _labColor = ApplyContactMicroDetailShadowColor(_5848, _5150, float2(_60, _61), _115, _80);
+      _labMicro = _labColor.rgb;
+      _5848 = _labColor.a;
+    }
+    // RenoDX: <<< [Patch: ContactMicroShadowsLab]
+    // RenoDX: >>> [Patch: PeopleCastShadowsLab]
+    // Description: Cast shadows of people past the range where the game ray traces them.
+    if (MICRO_SHADOW_LAB_PEOPLE_RANGE != 0.f && _5150 > 0.0f) {
+      float _labFigure = ApplyFigureCastShadow(1.0f, _5150, float2(_60, _61), _80);
+      _labMicro = min(_labMicro, _labFigure);
+      _5848 = min(_5848, _labFigure);
+    }
+    // RenoDX: <<< [Patch: PeopleCastShadowsLab]
     _5849 = min(_5150, _5848);
-    _5866 = float(saturate((half)(half(_5849 * float(_5126)))));
-    _5867 = float(saturate((half)(half(_5849 * float(_5127)))));
-    _5868 = float(saturate((half)(half(_5849 * float(_5128)))));
+    _5866 = float(saturate((half)(half(min(_5150, _labMicro.r) * float(_5126)))));
+    _5867 = float(saturate((half)(half(min(_5150, _labMicro.g) * float(_5127)))));
+    _5868 = float(saturate((half)(half(min(_5150, _labMicro.b) * float(_5128)))));
     _5869 = saturate((1.0f - _554) + (exp2(log2(saturate(select(_170, (_5135 + 0.98f), _5135))) * 0.45454544f) * _554));  // [sem: expr_sat]
   }
   __3__38__0__1__g_shadowColorResultUAV[int2(_58, _59)] = float4((half)(half(_5866)), (half)(half(_5867)), (half)(half(_5868)), (half)(half(_5869)));

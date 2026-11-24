@@ -193,6 +193,7 @@ static const float _global_0[32] = { -7.0f, -8.0f, 0.0f, -7.0f, -4.0f, -6.0f, 3.
 //              declarations above it. The helper returns its input unchanged when Contact Micro
 //              Shadows is Off, so pulling it in adds no behavior on the vanilla path.
 #include "micro_detail_shadows.hlsli"
+#include "micro_detail_shadows_previous.hlsli"
 // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
 [numthreads(8, 8, 1)]
 void main(
@@ -1480,17 +1481,15 @@ void main(
             _rndxSiReject = (SHADOW_BAND_FIX != 0.f) && isfinite(_rndxSiPlaneZ) && (_rndxSiPlaneZ >= 0.0f) && (_rndxSiPlaneZ <= 1.0f) && (_rndxSiFront <= _rndxSiEps);
           }
           // RenoDX: <<< [Patch: ContactSelfIntersectionGuard]
-          // RenoDX: >>> [Patch: ShadowDistanceSeamFix] [Version: 1.18.00]
-          // Description: The self-intersection guard exists only in the far march, so its
-          //              reclassification engages as a hard step the instant a pixel crosses the
-          //              8 m split. It is held inert across the same span the window scale
-          //              converges over and becomes native beyond it: the banding it suppresses
-          //              scales with distance and is negligible inside that span, and the near
-          //              march it hands over from runs no guard at all.
-          if ((SHADOW_DISTANCE_SEAM_FIX != 0.f) && (((_116 - 8.0f) * 0.125f) < 1.0f)) {
+          // RenoDX: >>> [Patch: BandFixSoftStart] [Version: 2.05.01]
+          // Description: The guard above acts from 8 m of view depth on, the range the band fix was
+          //              written for. So that it does not come in as a step there, it stays off up
+          //              to 16 m: the banding it removes grows with distance and is negligible
+          //              that close.
+          if (((_116 - 8.0f) * 0.125f) < 1.0f) {
             _rndxSiReject = false;
           }
-          // RenoDX: <<< [Patch: ShadowDistanceSeamFix]
+          // RenoDX: <<< [Patch: BandFixSoftStart]
           // RenoDX: >>> [Patch: ConnectedPatchEnvelope] [Version: 1.16.00]
           // Description: Suppresses far contact hits finer than the receiver surface's own measured relief.
           // E is the maximum nearer-side deviation, in unorm24 depth codes, of the depth-continuous
@@ -1625,18 +1624,13 @@ void main(
               }
             }
           }
-          // RenoDX: >>> [Patch: ShadowDistanceSeamFix] [Version: 1.18.00]
-          // Description: The band-fix envelope exists only in the far march, so its attenuation
-          //              engages at full strength the instant a pixel crosses the 8 m split and
-          //              contributes a second step to the near/far seam. Its effect is feathered in
-          //              across the same span the window scale converges over: no attenuation at the
-          //              boundary, full native band-fix behaviour by twice the split depth. Applied
-          //              before the full-suppression test so a feathered sample can never be rejected
-          //              harder than an unfeathered one.
-          if (SHADOW_DISTANCE_SEAM_FIX != 0.f) {
-            _rndxCpeFactor = lerp(1.0f, _rndxCpeFactor, saturate((_116 - 8.0f) * 0.125f));
-          }
-          // RenoDX: <<< [Patch: ShadowDistanceSeamFix]
+          // RenoDX: >>> [Patch: BandFixSoftStart] [Version: 2.05.01]
+          // Description: The envelope acts from 8 m of view depth on. Its effect comes in evenly
+          //              between 8 and 16 m instead of at full strength at 8 m. Applied before the
+          //              full-suppression test, so a faded sample is never rejected harder than an
+          //              unfaded one.
+          _rndxCpeFactor = lerp(1.0f, _rndxCpeFactor, saturate((_116 - 8.0f) * 0.125f));
+          // RenoDX: <<< [Patch: BandFixSoftStart]
           if (_rndxCpeFactor <= 0.0f) {
             _rndxSiReject = true;
           }
@@ -1928,14 +1922,14 @@ void main(
     //              operand, so gating actually restores vanilla for that pixel, where the un-gated form would
     //              have marched with unseeded carriers and could have returned less than 1.0.
     if (_1958 > 0.0f) {
-      _2818 = ApplyContactMicroDetailShadow(
+      _2818 = ApplyContactMicroDetailShadowPrevious(
           _2818,
           float2(_61, _62),
           _116,
           _81,
           float3(_rndxMicroDirX, _rndxMicroDirY, _rndxMicroDirZ),
           float3(_153, _154, _155),
-          CONTACT_MICRO_DETAIL_STRENGTH,
+          (MICRO_SHADOW_LAB_PREVIOUS != 0.f ? CONTACT_MICRO_DETAIL_STRENGTH : 0.f),
           (CONTACT_SHADOW_IS_FULL ? -0.022f : -0.025f),
           (CONTACT_SHADOW_IS_FULL ? 3.10f : 3.0f),
           CONTACT_MICRO_RANGE_NEAR,
@@ -1964,10 +1958,20 @@ void main(
       }
     }
     // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
+    // RenoDX: >>> [Patch: ContactMicroShadowsLab]
+    // Description: The previous code above runs when it is selected; otherwise its tuning is off
+    //              and the rebuilt helper adds its shadow here, per colour channel.
+    float3 _labMicro = _2818;
+    if (MICRO_SHADOW_LAB_PREVIOUS == 0.f && _1958 > 0.0f) {
+      float4 _labColor = ApplyContactMicroDetailShadowColor(_2818, _1958, float2(_61, _62), _116, _81);
+      _labMicro = _labColor.rgb;
+      _2818 = _labColor.a;
+    }
+    // RenoDX: <<< [Patch: ContactMicroShadowsLab]
     _2819 = min(_1958, _2818);
-    _2836 = float(saturate((half)(half(_2819 * float(_1612)))));
-    _2837 = float(saturate((half)(half(_2819 * float(_1613)))));
-    _2838 = float(saturate((half)(half(_2819 * float(_1614)))));
+    _2836 = float(saturate((half)(half(min(_1958, _labMicro.r) * float(_1612)))));
+    _2837 = float(saturate((half)(half(min(_1958, _labMicro.g) * float(_1613)))));
+    _2838 = float(saturate((half)(half(min(_1958, _labMicro.b) * float(_1614)))));
     _2839 = saturate((1.0f - _555) + (exp2(log2(saturate(_1945)) * 0.45454544f) * _555));  // [sem: expr_sat]
   }
   __3__38__0__1__g_shadowColorResultUAV[int2(_59, _60)] = float4((half)(half(_2836)), (half)(half(_2837)), (half)(half(_2838)), (half)(half(_2839)));

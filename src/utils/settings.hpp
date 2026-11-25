@@ -84,6 +84,10 @@ struct Setting {
   float max = 100.f;
   std::optional<float> slider_max = std::nullopt;
   std::string format = "%.0f";
+  // A FLOAT row can name one of its numbers: at `named_value` the slider shows `named_format`. That is still a
+  // number format, so a value typed into the slider is read the same way.
+  std::optional<float> named_value = std::nullopt;
+  std::string named_format;
 
   std::function<bool()> is_enabled = [] {
     return true;
@@ -814,15 +818,17 @@ static void OnRegisterOverlay(reshade::api::effect_runtime* runtime) {
         slider_flags |= ImGuiSliderFlags_Logarithmic;
       }
       switch (setting->value_type) {
-        case SettingValueType::FLOAT:
+        case SettingValueType::FLOAT: {
+          const bool is_named = setting->named_value.has_value() && setting->value == setting->named_value.value();
           changed |= ImGui::SliderFloat(
               setting->label.c_str(),
               &setting->value,
               setting->min,
               setting->GetSliderMax(),
-              setting->format.c_str(),
+              is_named ? setting->named_format.c_str() : setting->format.c_str(),
               slider_flags);
           break;
+        }
         case SettingValueType::INTEGER:
           changed |= ImGui::SliderInt(
               setting->label.c_str(),

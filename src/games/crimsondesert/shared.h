@@ -55,11 +55,13 @@
 #define CUSTOM_FLAGS2__SPECTRAL_FIELD                   (CUSTOM_FLAGS2__SPECTRAL_STRENGTH_SUBTLE | CUSTOM_FLAGS2__SPECTRAL_STRENGTH_BALANCED)
 #define CUSTOM_FLAGS2__SHADOW_BAND_FIX                  0b1000u
 #define CUSTOM_FLAGS2__MICRO_SHADOW_FLICKER_FIX         0b10000u
-// Shadow Map Start: four bits (6, 15, 19, 24) pick where the per-frame shadow maps take over from ray tracing.
+// Shadow Map Start: eight bits (6, 15, 19, 24 and 26 to 29) hold where the per-frame shadow maps take over from
+// ray tracing: 0 is the game's own, 1 to 255 are 0 to 254 m.
 #define CUSTOM_FLAGS2__SHADOW_MAP_START_BIT0            0b1000000u
 #define CUSTOM_FLAGS2__SHADOW_MAP_START_BIT1            0x8000u
 #define CUSTOM_FLAGS2__SHADOW_MAP_START_BIT2            0x80000u
 #define CUSTOM_FLAGS2__SHADOW_MAP_START_BIT3            0x1000000u
+#define CUSTOM_FLAGS2__SHADOW_MAP_START_HIGH            0x3C000000u
 #define CUSTOM_FLAGS2__ATMOSPHERIC_FOLIAGE_FLICKER_FIX   0x100u
 #define CUSTOM_FLAGS2__FOLIAGE_SNOW_PATCH_FIX           0x200u
 #define CUSTOM_FLAGS2__SMOKE_FIX_BIT0                   0x400u
@@ -77,12 +79,8 @@
 #define CUSTOM_FLAGS2__LAB_MARCH_BIT0                   0x400000u
 #define CUSTOM_FLAGS2__LAB_MARCH_BIT1                   0x800000u
 #define CUSTOM_FLAGS2__LAB_FAR_RT                       0x2000000u
-#define CUSTOM_FLAGS2__LAB_PEOPLE_RANGE_BIT0            0x4000000u
-#define CUSTOM_FLAGS2__LAB_PEOPLE_RANGE_BIT1            0x8000000u
-#define CUSTOM_FLAGS2__LAB_PEOPLE_RANGE_BIT2            0x10000000u
 // Bit 30 stays clear: with it the word could hold every exponent bit, which is not a number when read as a float.
-#define CUSTOM_FLAGS2__LAB_PEOPLE_DARK_BIT0             0x20000000u
-#define CUSTOM_FLAGS2__LAB_PEOPLE_DARK_BIT1             0b100000u
+// Bit 5 is free.
 #define CUSTOM_FLAGS2__RT_RANGE_BIT2                    0x80000000u
 #define CUSTOM_FLAGS2                              shader_injection.custom_flags_2
 
@@ -153,18 +151,19 @@
 // draws every caster into its per-frame shadow maps, but the composite only lets a map texel count when its caster
 // lies outside a box round the middle of the map (half size 4 + 0.85 x min(100, _shadowAOParams.y), fading in over
 // 4): nearer casters are left to ray tracing. People and animals that are not ray traced therefore have no sun
-// shadow inside that box. Step 0 keeps the game's box. Steps 1 to 15 open the box for every pixel that lies further
-// from the camera than the step's distance (view depth, in metres), fading in over a quarter of that distance and
-// never less than 2 m, so the hand-over is a distance on the ground and not a place in the map.
-#define SHADOW_MAP_START_STEP                  ((float)(((CUSTOM_FLAGS2_AS_UINT >> 6u) & 1u) | (((CUSTOM_FLAGS2_AS_UINT >> 15u) & 1u) << 1u) | (((CUSTOM_FLAGS2_AS_UINT >> 19u) & 1u) << 2u) | (((CUSTOM_FLAGS2_AS_UINT >> 24u) & 1u) << 3u)))
-#define SHADOW_MAP_START_DISTANCE               (SHADOW_MAP_START_STEP <= 1.f ? 0.0f : SHADOW_MAP_START_STEP == 2.f ? 2.0f : SHADOW_MAP_START_STEP == 3.f ? 5.0f : SHADOW_MAP_START_STEP == 4.f ? 10.0f : SHADOW_MAP_START_STEP == 5.f ? 15.0f : SHADOW_MAP_START_STEP == 6.f ? 20.0f : SHADOW_MAP_START_STEP == 7.f ? 25.0f : SHADOW_MAP_START_STEP == 8.f ? 30.0f : SHADOW_MAP_START_STEP == 9.f ? 40.0f : SHADOW_MAP_START_STEP == 10.f ? 50.0f : SHADOW_MAP_START_STEP == 11.f ? 60.0f : SHADOW_MAP_START_STEP == 12.f ? 80.0f : SHADOW_MAP_START_STEP == 13.f ? 100.0f : SHADOW_MAP_START_STEP == 14.f ? 120.0f : 150.0f)
+// shadow inside that box. Step 0 keeps the game's box. Steps 1 to 255 open the box for every pixel that lies further
+// from the camera than the step's distance (view depth: step 1 is 0 m, each further step one metre more), fading in
+// over a quarter of that distance and never less than 2 m, so the hand-over is a distance on the ground and not a
+// place in the map.
+#define SHADOW_MAP_START_STEP                  ((float)(((CUSTOM_FLAGS2_AS_UINT >> 6u) & 1u) | (((CUSTOM_FLAGS2_AS_UINT >> 15u) & 1u) << 1u) | (((CUSTOM_FLAGS2_AS_UINT >> 19u) & 1u) << 2u) | (((CUSTOM_FLAGS2_AS_UINT >> 24u) & 1u) << 3u) | (((CUSTOM_FLAGS2_AS_UINT >> 26u) & 15u) << 4u)))
+#define SHADOW_MAP_START_DISTANCE               max(0.0f, SHADOW_MAP_START_STEP - 1.0f)
 // How open the box is for a pixel at this view depth: 0 the game's box, 1 every caster counts.
 #define SHADOW_MAP_HAND_OVER(view_depth)       saturate(((view_depth) - SHADOW_MAP_START_DISTANCE) / max(2.0f, SHADOW_MAP_START_DISTANCE * 0.25f))
-// Test build: cast shadows of people past the range where the game ray traces them (micro_detail_shadows.hlsli,
-// ApplyFigureCastShadow). Range 0 is off, 1 to 7 pick where the pass ends; Dark 0 to 3 picks how solid the shadow is;
-// Near starts the pass at the camera, not after the ray traced range.
-#define MICRO_SHADOW_LAB_PEOPLE_RANGE          ((float)((CUSTOM_FLAGS2_AS_UINT >> 26u) & 7u))
-#define MICRO_SHADOW_LAB_PEOPLE_DARK           ((float)(((CUSTOM_FLAGS2_AS_UINT >> 29u) & 1u) | (((CUSTOM_FLAGS2_AS_UINT >> 5u) & 1u) << 1u)))
+// Retired test switches: cast shadows of people past the range where the game ray traces them
+// (micro_detail_shadows.hlsli, ApplyFigureCastShadow). No row ever set them; four of their bits now carry Shadow Map
+// Start, and the code behind them compiles out.
+#define MICRO_SHADOW_LAB_PEOPLE_RANGE          0.f
+#define MICRO_SHADOW_LAB_PEOPLE_DARK           0.f
 #define MICRO_SHADOW_LAB_PEOPLE_NEAR           0.f
 // LAB_PREVIOUS_MACROS: tuning of the previous contact micro shadow code, active only when it is selected. The gates of
 // the game's own march also open with the far contact march selector on 1.

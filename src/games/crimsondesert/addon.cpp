@@ -944,9 +944,17 @@ namespace shadow_rows {
 float contact = 1.f;
 // Contact Shadow Reach: 0 Short, 1 Medium, 2 Long. With Contact Shadows on it selects the shaders' quality tier 1 to 3.
 float reach = 1.f;
-// Shadow Map Start: 0 the game's own; 1 to 15 where the per-frame shadow maps take over from ray tracing (the
-// shaders' SHADOW_MAP_START_STEP). Only the lanes with ray traced sun shadows read it.
-float map_start = 0.f;
+// Shadow Map Start: 0 to 254 are metres from the camera, where the two per-frame shadow maps start to count next
+// to ray tracing (the shaders' SHADOW_MAP_START_STEP); -1, the left end of the row, is Vanilla: the game's own
+// rule. Vanilla sits on the left like on the other Shadows rows, although 0 m right next to it is the strongest
+// setting and higher numbers lead back toward the game. That rule is not a distance. The game lets a map texel count only when its caster, placed with the map's own
+// matrix (_invDynamicShadowViewProj), lies outside a cube of half size 4 + 0.85 x min(100, _shadowAOParams.y) = 89
+// (a game option of 100). At the game's own map reach nothing passes, so people
+// and animals get no shadow map shadow; with the reach at 60 or 120 m a flock 15 to 45 m away passed. Only the
+// lanes with ray traced sun shadows read the row.
+constexpr float kMapStartVanilla = -1.f;
+constexpr float kMaxMapStart = 254.f;
+float map_start = kMapStartVanilla;
 // DEV BUILD ONLY (rows not in the menu, set through the control file): -1 follows the rows; 0 to 3 force the
 // micro shadow code (0 rebuilt, 1 released, 2 deep grass) or the far contact march (0 game,
 // 1 previous tuning, 2 dense, 3 sun reach), to compare them in one frozen frame.
@@ -966,9 +974,7 @@ constexpr uint32_t kOwnedBits =
     CUSTOM_FLAGS2__SHADOW_MAP_START_BIT3 | CUSTOM_FLAGS2__LAB_MEDIUM | CUSTOM_FLAGS2__LAB_CROSSING |
     CUSTOM_FLAGS2__LAB_PREVIOUS | CUSTOM_FLAGS2__RT_RANGE_BIT0 |
     CUSTOM_FLAGS2__RT_RANGE_BIT1 | CUSTOM_FLAGS2__LAB_MARCH_BIT0 | CUSTOM_FLAGS2__LAB_MARCH_BIT1 |
-    CUSTOM_FLAGS2__LAB_FAR_RT | CUSTOM_FLAGS2__LAB_PEOPLE_RANGE_BIT0 |
-    CUSTOM_FLAGS2__LAB_PEOPLE_RANGE_BIT1 | CUSTOM_FLAGS2__LAB_PEOPLE_RANGE_BIT2 |
-    CUSTOM_FLAGS2__LAB_PEOPLE_DARK_BIT0 | CUSTOM_FLAGS2__LAB_PEOPLE_DARK_BIT1 | CUSTOM_FLAGS2__RT_RANGE_BIT2;
+    CUSTOM_FLAGS2__LAB_FAR_RT | CUSTOM_FLAGS2__SHADOW_MAP_START_HIGH | CUSTOM_FLAGS2__RT_RANGE_BIT2;
 
 // True when Character Shadow Distance is above the game's own range.
 bool CharactersWantFar() { return renodx::games::crimsondesert::engine::shadows::CharacterDistance() > 20.5f; }
@@ -981,7 +987,7 @@ const char* BuildingDistanceNote() {
   return rt_distance != 0.f && FarRtNeedsRestart() ? "Restart the game to turn this on." : nullptr;
 }
 const char* CharacterDistanceNote() {
-  return CharactersWantFar() && FarRtNeedsRestart() ? "Restart the game for distances above 20 m." : nullptr;
+  return CharactersWantFar() && FarRtNeedsRestart() ? "Restart the game to turn this distance on." : nullptr;
 }
 
 // A line for under the two distance rows about what this launch runs; null otherwise. `restart` is set when the
@@ -1024,13 +1030,48 @@ const char* CharacterRowsNote() {
              : nullptr;
 }
 
-// Where the per-frame shadow maps take over, in metres from the camera: the steps of the row as the shaders read
-// them (shared.h, SHADOW_MAP_START_DISTANCE). At Vanilla the game leaves about the reach of its own maps to ray
-// tracing, so that is what the bar shows.
-constexpr float kMapStartSteps[] = {-1.f, 0.f, 2.f, 5.f, 10.f, 15.f, 20.f, 25.f, 30.f, 40.f, 50.f, 60.f, 80.f, 100.f, 120.f, 150.f};
-float MapStartDistance() {
-  const int step = std::clamp(static_cast<int>(map_start + 0.5f), 0, 15);
-  return step == 0 ? renodx::games::crimsondesert::engine::shadows::kGameMapReach : kMapStartSteps[step];
+// True at the left end of the row: the game's own rule stays.
+bool MapStartIsVanilla() { return std::round(map_start) < 0.f; }
+// Where the per-frame shadow maps take over, in metres from the camera (shared.h, SHADOW_MAP_START_DISTANCE).
+float MapStartDistance() { return std::clamp(std::round(map_start), 0.f, kMaxMapStart); }
+
+// A number row after a change: a typed value is rounded to a whole number and held to the row's limits before it
+// is written. Dragging stays inside the slider; typing into it (Ctrl+Click) may go up to the row's `max`.
+void TidyNumber(const char* key) {
+  auto* setting = renodx::utils::settings::FindSetting(key);
+  if (setting == nullptr) return;
+  setting->Set(std::clamp(std::round(setting->value), setting->min, setting->max));
+}
+
+// Four legacy rows stored a list index. They are numbers now and saved under new names; a
+// saved step is carried over once, while the new name has nothing yet. The step that was the game's own number as
+// a distance of ours (people at 50 m) moves one metre up: that number is Vanilla now.
+void CarryOverSavedSteps() {
+  struct Row {
+    const char* old_key;
+    const char* key;
+    std::vector<float> steps;
+    bool is_global;
+  };
+  static const Row rows[] = {
+      {"CharacterShadowRange", "CharacterShadowDistance", {50.f, 0.f, 1.f, 5.f, 10.f, 20.f, 30.f, 51.f, 75.f, 100.f, 140.f, 160.f, 200.f}, true},
+      {"CharacterShadowCount", "CharacterShadowBodies", {30.f, 60.f, 90.f, 120.f, 180.f, 240.f}, true},
+      {"ShadowMapStart", "ShadowMapStartDistance", {kMapStartVanilla, 0.f, 2.f, 5.f, 10.f, 15.f, 20.f, 25.f, 30.f, 40.f, 50.f, 60.f, 80.f, 100.f, 120.f, 150.f}, false},
+      {"ShadowMapReach", "ShadowMapReachDistance", {30.f, 45.f, 60.f, 90.f, 120.f, 180.f, 250.f}, true},
+  };
+  for (const auto& row : rows) {
+    const int first = row.is_global ? 0 : 1;
+    const int last = row.is_global ? 0 : 9;
+    for (int profile = first; profile <= last; ++profile) {
+      const std::string section = profile == 0 ? renodx::utils::settings::global_name : renodx::utils::settings::GetPresetName(profile);
+      float number = 0.f;
+      int step = 0;
+      if (reshade::get_config_value(nullptr, section.c_str(), row.key, number)) continue;
+      if (!reshade::get_config_value(nullptr, section.c_str(), row.old_key, step)) continue;
+      step = std::clamp(step, 0, static_cast<int>(row.steps.size()) - 1);
+      reshade::set_config_value(nullptr, section.c_str(), row.key, row.steps[step]);
+    }
+  }
 }
 
 // One bar from the camera outward, 0 to 200 m, for the sun shadows of people and animals: where they are ray traced,
@@ -1040,7 +1081,8 @@ bool DrawRangeBar() {
   constexpr float kEnd = 200.f;
   const float maps_end = (std::min)(renodx::games::crimsondesert::engine::shadows::MapReach(), kEnd);
   const float traced = (std::min)(renodx::games::crimsondesert::engine::shadows::TracedPeopleDistance(), kEnd);
-  const float maps = (std::min)(MapStartDistance(), maps_end);
+  // At Vanilla the bar shows no shadow map range: at the game's own reach its rule lets nothing through.
+  const float maps = MapStartIsVanilla() ? maps_end : (std::min)(MapStartDistance(), maps_end);
   const float width = (std::max)(160.f, ImGui::GetContentRegionAvail().x);
   const float height = ImGui::GetFrameHeight() * 0.8f;
   const ImVec2 at = ImGui::GetCursorScreenPos();
@@ -1084,19 +1126,22 @@ void Tick() {
     const int rt = static_cast<int>(rt_distance + 0.5f);
     if ((rt > 0 || CharactersWantFar()) && far_rt_ready.load()) {
       bits |= CUSTOM_FLAGS2__LAB_FAR_RT;
-      // The scene is traced at least as far as the people in it: 150 m covers the character row up to there, 200 m
-      // the rest of its range.
-      const int people = renodx::games::crimsondesert::engine::shadows::CharacterDistance() > 150.5f ? 1 : 0;
+      // The scene is traced at least as far as the people in it: the first range step (150, 200, 300, 400 m) that
+      // covers the character row.
+      const float people_distance = renodx::games::crimsondesert::engine::shadows::CharacterDistance();
+      const int people = people_distance > 300.5f ? 3 : people_distance > 200.5f ? 2 : people_distance > 150.5f ? 1 : 0;  // NOLINT(readability-avoid-nested-conditional-operator)
       const int step = std::max(std::clamp(rt - 1, 0, 7), CharactersWantFar() ? people : 0);
       if ((step & 1) != 0) bits |= CUSTOM_FLAGS2__RT_RANGE_BIT0;
       if ((step & 2) != 0) bits |= CUSTOM_FLAGS2__RT_RANGE_BIT1;
       if ((step & 4) != 0) bits |= CUSTOM_FLAGS2__RT_RANGE_BIT2;
     }
-    const int start = std::clamp(static_cast<int>(map_start + 0.5f), 0, 15);
-    if ((start & 1) != 0) bits |= CUSTOM_FLAGS2__SHADOW_MAP_START_BIT0;
-    if ((start & 2) != 0) bits |= CUSTOM_FLAGS2__SHADOW_MAP_START_BIT1;
-    if ((start & 4) != 0) bits |= CUSTOM_FLAGS2__SHADOW_MAP_START_BIT2;
-    if ((start & 8) != 0) bits |= CUSTOM_FLAGS2__SHADOW_MAP_START_BIT3;
+    // 0 keeps the game's own hand-over; 1 to 255 are 0 to 254 m.
+    const uint32_t start = MapStartIsVanilla() ? 0u : static_cast<uint32_t>(MapStartDistance()) + 1u;
+    if ((start & 1u) != 0u) bits |= CUSTOM_FLAGS2__SHADOW_MAP_START_BIT0;
+    if ((start & 2u) != 0u) bits |= CUSTOM_FLAGS2__SHADOW_MAP_START_BIT1;
+    if ((start & 4u) != 0u) bits |= CUSTOM_FLAGS2__SHADOW_MAP_START_BIT2;
+    if ((start & 8u) != 0u) bits |= CUSTOM_FLAGS2__SHADOW_MAP_START_BIT3;
+    bits |= ((start >> 4u) & 15u) << 26u;  // CUSTOM_FLAGS2__SHADOW_MAP_START_HIGH
     if (dev_model >= 0.f) {
       bits &= ~(CUSTOM_FLAGS2__LAB_PREVIOUS | CUSTOM_FLAGS2__LAB_MEDIUM | CUSTOM_FLAGS2__LAB_CROSSING);
       const int model = static_cast<int>(dev_model + 0.5f);
@@ -2339,7 +2384,8 @@ renodx::utils::settings::Settings settings = {
         .section = "Shadows",
         .group = "shadow-presets",
         .tooltip = "Everything at its highest: rebuilt contact shadows at long reach and dark, ray traced shadows\n"
-                   "without a limit, up to 240 people and animals to 200 m, every fix on.\n"
+                   "without a limit, up to 240 people and animals to 200 m, shadow maps from the camera to 250 m,\n"
+                   "every fix on.\n"
                    "The two distance rows need a game restart.",
         .on_change = []() { shadow_rows::ApplyPreset(3); },
         .is_visible = []() { return current_settings_mode == rendering_group; },
@@ -2448,24 +2494,33 @@ renodx::utils::settings::Settings settings = {
         .on_draw = []() { return DrawShadowNote(shadow_rows::BuildingDistanceNote(), true); },
         .is_visible = []() { return current_settings_mode == rendering_group && shadow_rows::BuildingDistanceNote() != nullptr; },
     },
+    // The four rows from here to Shadow Map Reach are numbers in the game's own units, and the game's own number is
+    // named Vanilla on the slider. The slider covers the usual range; a value typed into it (Ctrl+Click) may go up
+    // to `max` (shadow_rows::TidyNumber). Shadow Map Start has no vanilla number (the game's rule there is not a
+    // distance): the left end of its slider is Vanilla.
     new renodx::utils::settings::Setting{
-        .key = "CharacterShadowRange",
+        .key = "CharacterShadowDistance",
         .binding = &renodx::games::crimsondesert::engine::shadows::character_distance,
-        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
-        .default_value = 0.f,
+        .default_value = renodx::games::crimsondesert::engine::shadows::kGamePeopleDistance,
         .can_reset = true,
         .label = "Character Shadow Distance",
         .section = "Shadows",
-        .tooltip = "How far from the camera people and animals cast ray traced shadows, with what they carry.\n"
+        .tooltip = "How far from the camera people and animals cast ray traced shadows, with what they carry, in metres.\n"
                    "Vanilla = about 50 m for people and animals, 20 m for what they carry.\n"
                    "0 m to 10 m are for looking at the other shadow layers without ray traced people.\n"
                    "Above 20 m, buildings and terrain are traced at least as far.\n"
-                   "Going above 20 m needs a game restart.\n"
+                   "Any distance above 20 m other than Vanilla needs a game restart.\n"
                    "Needs ray traced sun shadows with Ray Reconstruction.",
-        .labels = {"Vanilla", "0 m", "1 m", "5 m", "10 m", "20 m", "30 m", "50 m", "75 m", "100 m", "140 m", "160 m", "200 m"},
         .tint = rendering,
+        .min = 0.f,
+        .max = renodx::games::crimsondesert::engine::shadows::kMaxPeopleDistance,
+        .slider_max = 200.f,
+        .format = "%.0f m",
+        .named_value = renodx::games::crimsondesert::engine::shadows::kGamePeopleDistance,
+        .named_format = "%.0f m (Vanilla)",
         .is_enabled = []() { return renodx::games::crimsondesert::engine::shadows::CharacterDistanceAvailable() &&
                                     renodx::games::crimsondesert::engine::shadows::TracedSunShadowsOn(); },
+        .on_change = []() { shadow_rows::TidyNumber("CharacterShadowDistance"); },
         .is_global = true,
         .is_visible = []() { return current_settings_mode == rendering_group; },
     },
@@ -2487,57 +2542,70 @@ renodx::utils::settings::Settings settings = {
           return current_settings_mode == rendering_group && shadow_rows::FarRtNote(restart) != nullptr; },
     },
     new renodx::utils::settings::Setting{
-        .key = "CharacterShadowCount",
+        .key = "CharacterShadowBodies",
         .binding = &renodx::games::crimsondesert::engine::shadows::character_count,
-        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
-        .default_value = 0.f,
+        .default_value = static_cast<float>(renodx::games::crimsondesert::engine::shadows::kGameBodies),
         .can_reset = true,
         .label = "Character Shadow Count",
         .section = "Shadows",
         .tooltip = "How many people and animals cast ray traced shadows at once, nearest first.\n"
-                   "Vanilla is 30, which leaves people in a crowd without them. Higher can cost frame rate in crowds.\n"
+                   "Vanilla = 30, which leaves people in a crowd without them. Higher can cost frame rate in crowds.\n"
                    "Needs ray traced sun shadows.",
-        .labels = {"Vanilla", "60", "90", "120", "180", "240"},
         .tint = rendering,
+        .min = 1.f,
+        .max = static_cast<float>(renodx::games::crimsondesert::engine::shadows::kMaxBodies),
+        .slider_max = 240.f,
+        .format = "%.0f",
+        .named_value = static_cast<float>(renodx::games::crimsondesert::engine::shadows::kGameBodies),
+        .named_format = "%.0f (Vanilla)",
         .is_enabled = []() { return renodx::games::crimsondesert::engine::shadows::CharacterCountAvailable() &&
                                     renodx::games::crimsondesert::engine::shadows::TracedSunShadowsOn(); },
+        .on_change = []() { shadow_rows::TidyNumber("CharacterShadowBodies"); },
         .is_global = true,
         .is_visible = []() { return current_settings_mode == rendering_group; },
     },
     new renodx::utils::settings::Setting{
-        .key = "ShadowMapStart",
+        .key = "ShadowMapStartDistance",
         .binding = &shadow_rows::map_start,
-        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
-        .default_value = 0.f,
+        .default_value = shadow_rows::kMapStartVanilla,
         .can_reset = true,
         .label = "Shadow Map Start",
         .section = "Shadows",
-        .tooltip = "How far from the camera the game's shadow maps start to count.\n"
-                   "The game leaves everything nearer to ray tracing, so people and animals that are not ray\n"
-                   "traced have no sun shadow there. Lower fills them in with softer shadow map shadows;\n"
-                   "fixed objects in that range take theirs too.\n"
-                   "Vanilla = about as far as the shadow maps reach. Needs ray traced sun shadows.",
-        .labels = {"Vanilla", "0 m", "2 m", "5 m", "10 m", "15 m", "20 m", "25 m", "30 m", "40 m", "50 m", "60 m",
-                   "80 m", "100 m", "120 m", "150 m"},
+        .tooltip = "How far from the camera the game's shadow maps for people, animals and props start to count,\n"
+                   "in metres. With ray tracing on the game leaves them out, so people and animals that are not\n"
+                   "ray traced have no sun shadow. A distance fills them in from there on with softer shadow map\n"
+                   "shadows; fixed objects in that range take theirs too.\n"
+                   "Vanilla (the left end) = the game's own rule. Needs ray traced sun shadows.",
         .tint = rendering,
+        .min = shadow_rows::kMapStartVanilla,
+        .max = shadow_rows::kMaxMapStart,
+        .format = "%.0f m",
+        .named_value = shadow_rows::kMapStartVanilla,
+        .named_format = "Vanilla",
         .is_enabled = []() { return renodx::games::crimsondesert::engine::shadows::TracedSunShadowsOn(); },
+        .on_change = []() { shadow_rows::TidyNumber("ShadowMapStartDistance"); },
         .is_visible = []() { return current_settings_mode == rendering_group; },
     },
     new renodx::utils::settings::Setting{
-        .key = "ShadowMapReach",
+        .key = "ShadowMapReachDistance",
         .binding = &renodx::games::crimsondesert::engine::shadows::map_reach,
-        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
-        .default_value = 0.f,
+        .default_value = renodx::games::crimsondesert::engine::shadows::kGameMapReach,
         .can_reset = true,
         .label = "Shadow Map Reach",
         .section = "Shadows",
-        .tooltip = "How far from the camera the game's shadow maps for moving things reach.\n"
+        .tooltip = "How far from the camera the game's shadow maps for moving things reach, in metres.\n"
                    "Vanilla = 30 m, more when zoomed in. Further gives more people, animals and props a shadow\n"
                    "map shadow; the maps keep their size, so every shadow in them gets softer.",
-        .labels = {"Vanilla", "45 m", "60 m", "90 m", "120 m", "180 m", "250 m"},
         .tint = rendering,
+        .min = renodx::games::crimsondesert::engine::shadows::kMinMapReach,
+        .max = renodx::games::crimsondesert::engine::shadows::kMaxMapReach,
+        .slider_max = 250.f,
+        .format = "%.0f m",
+        .named_value = renodx::games::crimsondesert::engine::shadows::kGameMapReach,
+        .named_format = "%.0f m (Vanilla)",
         .is_enabled = []() { return renodx::games::crimsondesert::engine::shadows::MapReachAvailable() &&
                                     renodx::games::crimsondesert::engine::shadows::TracedSunShadowsOn(); },
+        .on_change = []() { shadow_rows::TidyNumber("ShadowMapReachDistance"); },
         .is_global = true,
         .is_visible = []() { return current_settings_mode == rendering_group; },
     },
@@ -3599,8 +3667,9 @@ namespace shadow_rows {
 
 // Every row of the Shadows section gets a value. Vanilla is every row at the game's own and every fix off. The
 // other three turn every fix on: V1 is the contact shadows of the last release with the ray traced rows at vanilla,
-// V2 the rebuilt ones with shadow maps from 20 to 60 m, Max every row at its
-// highest. The two shadow map rows stay at vanilla in the other three.
+// V2 the rebuilt ones with shadow maps from 20 to 60 m, Max every row at the
+// end of its slider with the shadow maps from the camera (0 m) to 250 m. The two shadow map rows stay at vanilla
+// in Vanilla and V1.
 void ApplyPreset(int preset) {
   static const std::unordered_map<std::string, float> fixes = {
       {"CharacterShadowFlashFix", 1.f},
@@ -3617,23 +3686,27 @@ void ApplyPreset(int preset) {
        {"ContactShadowReach", 0.f},
        {"MicroShadowStrength", 0.f},
        {"RayTracedShadowDistance", 6.f},
-       {"CharacterShadowRange", 11.f},
-       {"CharacterShadowCount", 4.f},
-       {"ShadowMapStart", 6.f},
-       {"ShadowMapReach", 2.f}},
+       {"CharacterShadowDistance", 160.f},
+       {"CharacterShadowBodies", 180.f},
+       {"ShadowMapStartDistance", 20.f},
+       {"ShadowMapReachDistance", 60.f}},
       {{"ContactShadows", 2.f},
        {"ContactShadowReach", 2.f},
        {"MicroShadowStrength", 2.f},
        {"RayTracedShadowDistance", 8.f},
-       {"CharacterShadowRange", 12.f},
-       {"CharacterShadowCount", 5.f}},
+       {"CharacterShadowDistance", 200.f},
+       {"CharacterShadowBodies", 240.f},
+       {"ShadowMapStartDistance", 0.f},
+       {"ShadowMapReachDistance", 250.f}},
   };
   const auto& table = rows[std::clamp(preset, 0, 3)];
   for (auto* setting : settings) {
     if (setting->section != "Shadows" || setting->key.empty() || !setting->can_reset) continue;
-    float value = 0.f;  // every row of the section has the game's own at 0
+    float value = 0.f;  // a list row has the game's own at 0
     if (table.contains(setting->key)) {
       value = table.at(setting->key);
+    } else if (setting->named_value.has_value()) {
+      value = setting->named_value.value();  // a number row has it at the number named Vanilla
     } else if (preset != 0 && fixes.contains(setting->key)) {
       value = fixes.at(setting->key);
     } else if (setting->key.starts_with("Dev")) {
@@ -3674,10 +3747,11 @@ void Log(const char* text, uint32_t hash, size_t size) {
 
 void ReadWanted() {
   int value = 0;
-  float characters = 0.f;
-  // The distance row is saved as its step: 6 and up are the steps above 20 m.
+  float characters = renodx::games::crimsondesert::engine::shadows::kGamePeopleDistance;
+  // The character row asks for it at every distance above 20 m but the game's own number (Vanilla).
   wanted = (reshade::get_config_value(nullptr, "renodx", "RayTracedShadowDistance", value) && value != 0) ||
-           (reshade::get_config_value(nullptr, "renodx", "CharacterShadowRange", characters) && characters >= 5.5f);
+           (reshade::get_config_value(nullptr, "renodx", "CharacterShadowDistance", characters) && characters > 20.5f &&
+            std::round(characters) != renodx::games::crimsondesert::engine::shadows::kGamePeopleDistance);
 #if RENODX_CRIMSONDESERT_DEV_TOOLS
   // Test builds make it ready at every launch, so both distance rows can be switched without a restart.
   wanted = true;
@@ -3725,6 +3799,7 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
   switch (fdw_reason) {
     case DLL_PROCESS_ATTACH:
       if (!reshade::register_addon(h_module)) return FALSE;
+      shadow_rows::CarryOverSavedSteps();  // before the settings and the launch rows are read
       DisableWineWorldLoadingReplacements();
       // while (IsDebuggerPresent() == 0) Sleep(100);
 

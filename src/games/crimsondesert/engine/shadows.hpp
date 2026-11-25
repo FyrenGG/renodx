@@ -81,21 +81,23 @@
 
 namespace renodx::games::crimsondesert::engine::shadows {
 
-// The Character Shadow Distance row's steps in metres; the first is the game's own values (nothing is written).
-inline constexpr float kDistanceSteps[] = {-1.f, 0.f, 1.f, 5.f, 10.f, 20.f, 30.f, 50.f, 75.f, 100.f, 140.f, 160.f, 200.f};
-// How far the game itself traces people and animals: its 100 m range, held by the 50 m cap.
+// The three rows below are plain numbers in the game's own units. A row at the game's number writes nothing.
+// How far the game itself traces people and animals: its 100 m range, held by the 50 m cap. The row at 50 is the
+// game's own mix of ranges; every other number is one distance for every class.
 inline constexpr float kGamePeopleDistance = 50.f;
-// The Shadow Map Reach row's steps in metres; the first is the game's own 30.
-inline constexpr float kReachSteps[] = {-1.f, 45.f, 60.f, 90.f, 120.f, 180.f, 250.f};
+inline constexpr float kMaxPeopleDistance = 400.f;
+// The base reach of the game's per-frame sun shadow maps in metres, and how far the row may move it.
 inline constexpr float kGameMapReach = 30.f;
-// The game's own limit of bodies it ray traces in a frame, and the row's steps above it.
+inline constexpr float kMinMapReach = 10.f;
+inline constexpr float kMaxMapReach = 500.f;
+// The game's own limit of bodies it ray traces in a frame, and how far the row may raise it.
 inline constexpr int kGameBodies = 30;
-inline constexpr int kBodySteps[] = {30, 60, 90, 120, 180, 240};
+inline constexpr int kMaxBodies = 500;
 
 // Bound to the rows.
-inline float character_distance = 0.f;  // index into kDistanceSteps
-inline float character_count = 0.f;     // index into kBodySteps
-inline float map_reach = 0.f;           // index into kReachSteps
+inline float character_distance = kGamePeopleDistance;  // metres
+inline float character_count = 30.f;                    // bodies
+inline float map_reach = kGameMapReach;                 // metres
 inline float flash_fix = 1.f;
 // The box fix row. Only its value as saved before the launch acts (ApplyAtLaunch); this one feeds the menu note.
 inline float box_fix = 1.f;
@@ -194,8 +196,8 @@ inline bool MapReachAvailable() { return !internal::searched || internal::sun_ma
 
 // The Character Shadow Distance row in metres, or -1 at Vanilla.
 inline float CharacterDistance() {
-  const int step = std::clamp(static_cast<int>(character_distance + 0.5f), 0, static_cast<int>(std::size(kDistanceSteps)) - 1);
-  return kDistanceSteps[step];
+  const float distance = std::round(character_distance);
+  return distance == kGamePeopleDistance ? -1.f : std::clamp(distance, 0.f, kMaxPeopleDistance);
 }
 
 // How far from the camera people and animals are ray traced with the row as it stands.
@@ -205,10 +207,10 @@ inline float TracedPeopleDistance() {
 }
 
 // The Shadow Map Reach row in metres.
-inline float MapReach() {
-  const int step = std::clamp(static_cast<int>(map_reach + 0.5f), 0, static_cast<int>(std::size(kReachSteps)) - 1);
-  return step == 0 ? kGameMapReach : kReachSteps[step];
-}
+inline float MapReach() { return std::clamp(std::round(map_reach), kMinMapReach, kMaxMapReach); }
+
+// The Character Shadow Count row.
+inline int Bodies() { return std::clamp(static_cast<int>(std::lround(character_count)), 1, kMaxBodies); }
 
 // False when the game's own settings run the sun shadow pass in a variant without the contact micro shadows.
 inline bool MicroShadowsDrawn() {
@@ -269,7 +271,7 @@ inline void Tick(bool game_values) {
 
   // Shadow Map Reach.
   {
-    float reach = (map_reach >= 0.5f && traced_rows) ? MapReach() : -1.f;
+    float reach = (traced_rows && MapReach() != kGameMapReach) ? MapReach() : -1.f;
 #if RENODX_CRIMSONDESERT_DEV_TOOLS
     if (dev_sun_map_reach >= 1.f) reach = std::clamp(dev_sun_map_reach, 10.f, 500.f);
 #endif
@@ -307,8 +309,7 @@ inline void Tick(bool game_values) {
   // is left out of the ray traced scene for that frame. A bigger budget without bigger buffers would send records
   // past their end, so only the hidden row raises it, for trials.
   if (CharacterCountAvailable()) {
-    const int step = traced_rows ? std::clamp(static_cast<int>(character_count + 0.5f), 0, static_cast<int>(std::size(kBodySteps)) - 1) : 0;
-    int bodies = kBodySteps[step];
+    int bodies = traced_rows ? Bodies() : kGameBodies;
     int doublings = 0;
     if (!game_values && dev_bodies >= 0.f) bodies = static_cast<int>(dev_bodies);
     if (!game_values && dev_budget_steps >= 0.f) doublings = std::clamp(static_cast<int>(dev_budget_steps), 0, 6);

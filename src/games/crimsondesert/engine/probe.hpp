@@ -4,15 +4,16 @@
 // DEV BUILD ONLY. Numbers from the game's own per-frame walk over the bodies it ray traces, to see what the
 // character range options do without judging pictures.
 //
-// The walk (the function the flash fix bytes sit in) is wrapped while the hidden row DevGatherProbe is on (EntryWrap
-// in memory.hpp). After each call the wrapper reads, from the object the game passes as `this`:
+// The walk (the function the skinning budget bytes sit in) is wrapped while the hidden row DevGatherProbe is on
+// (EntryWrap in memory.hpp). After each call the wrapper reads, from the object the game passes as `this`:
 //   +0xF0 / +0xF8  the array of candidate bodies and its count (filled by the game's candidate selection),
 //   +0xC8, +0xD8, +0xE8  the counts of the three lists the walk fills (taking part, parked, torn down),
-// and from each candidate the class byte (+0x1EA), the squared distance to the camera (+0x88) and its ray tracing
-// record (+0x208), whose level byte (+0x50) is 0 to 3 once a mesh is built and 4 before, and whose byte +0x70 says
-// whether the walk had the body skinned this frame. A body with a built mesh and that byte at 0 keeps last frame's
-// pose in the ray tracing scene: the state the flash fix removes. The record's dword +0x54 is the size the game's
-// skinning budget counts for the body.
+// and from each candidate the class byte (+0x1ED), the squared distance to the camera (+0x88) and its ray tracing
+// record (+0x220), whose level byte (+0x18) is 0 to 3 once a mesh is built and 4 before, and whose byte +0x39 says
+// whether the body is skinned. A body with a built mesh and that byte at 0 keeps last frame's pose in the ray tracing
+// scene: the state the flash fix removes. The record's dword +0x1C is the size the game's skinning budget counts for
+// the body. (Offsets of game 2.06.00. In 2.05.01: class +0x1EA, held +0x1EB, record +0x208, level +0x50, skinned
+// +0x70, size +0x54.)
 // Once a second one line goes to ReShade.log. Nothing is written to the game.
 //
 // A second wrap reads the game's signed distance field shapes: pieces of ground and objects the game draws by ray
@@ -45,8 +46,9 @@ namespace internal {
 // Eight arguments are passed on: more than the walk is known to take, so nothing it reads is lost.
 using Walk = void* (*)(void*, void*, void*, void*, void*, void*, void*, void*);
 inline Walk real_walk = nullptr;
-// mov [rsp+18h],r8 / mov [rsp+10h],rdx / mov [rsp+8],rcx: the walk's first 15 bytes in game 2.05.01.
-inline EntryWrap walk("probe, body walk", shadows::internal::kWalkPattern, {0x4C, 0x89, 0x44, 0x24, 0x18, 0x48, 0x89, 0x54, 0x24, 0x10, 0x48, 0x89, 0x4C, 0x24, 0x08});
+// mov [rsp+18h],r8 / mov [rsp+10h],rdx / push rbp / push rbx / push rsi / push rdi: the walk's first 14 bytes in game
+// 2.06.00 (2.05.01 also stored rcx and had no pushes in its first 15).
+inline EntryWrap walk("probe, body walk", shadows::internal::kBudgetPattern, {0x4C, 0x89, 0x44, 0x24, 0x18, 0x48, 0x89, 0x54, 0x24, 0x10, 0x55, 0x53, 0x56, 0x57});
 inline bool tried = false;
 
 inline std::atomic<uint32_t> calls = 0;
@@ -63,7 +65,7 @@ inline std::atomic<uint32_t> built_counts[4] = {};
 inline std::atomic<uint32_t> level_bodies[4] = {};
 inline std::atomic<uint32_t> level_size[4] = {};
 inline std::atomic<uint32_t> max_stale = 0;
-// Bodies whose byte +0x1EB is 0 after the walk: held back this frame by the game's frame-interval throttle.
+// Bodies whose byte +0x1EE is 0 after the walk: held back this frame by the game's frame-interval throttle.
 inline std::atomic<uint32_t> max_held = 0;
 inline std::atomic<uint32_t> stale_frames = 0;
 inline std::atomic<float> farthest = 0.f;
@@ -106,24 +108,24 @@ inline void* HookWalk(void* self, void* a2, void* a3, void* a4, void* a5, void* 
   const uint32_t limit = (std::min)(count, 512u);
   for (uint32_t i = 0; i < limit; ++i) {
     const uint8_t* body = candidates[i];
-    if (!Readable(body + 0x88, 0x190)) continue;
-    const uint8_t cls = body[0x1EA];
+    if (!Readable(body + 0x88, 0x1A0)) continue;
+    const uint8_t cls = body[0x1ED];
     ++classes[cls <= 3u ? cls : 4u];
-    if (body[0x1EB] == 0u) ++held;
+    if (body[0x1EE] == 0u) ++held;
     float squared = 0.f;
     std::memcpy(&squared, body + 0x88, sizeof(squared));
     if (squared > far_squared && squared < 1e12f) far_squared = squared;
     const int ring = squared < 400.f ? 0 : squared < 2500.f ? 1 : squared < 10000.f ? 2 : 3;
     ++nears[ring];
     const uint8_t* record = nullptr;
-    std::memcpy(&record, body + 0x208, sizeof(record));
-    if (record != nullptr && Readable(record, 0x78) && record[0x50] <= 3u) {
+    std::memcpy(&record, body + 0x220, sizeof(record));
+    if (record != nullptr && Readable(record, 0x40) && record[0x18] <= 3u) {
       ++builts[ring];
-      if (record[0x70] == 0u) ++stale;
+      if (record[0x39] == 0u) ++stale;
       uint32_t size = 0;
-      std::memcpy(&size, record + 0x54, sizeof(size));
-      ++levels[record[0x50]];
-      if (size < 0x1000000u) sizes[record[0x50]] += size;
+      std::memcpy(&size, record + 0x1C, sizeof(size));
+      ++levels[record[0x18]];
+      if (size < 0x1000000u) sizes[record[0x18]] += size;
     }
   }
   for (int i = 0; i < 5; ++i) Raise(class_counts[i], classes[i]);

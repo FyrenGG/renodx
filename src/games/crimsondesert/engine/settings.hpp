@@ -4,8 +4,10 @@
 // The game's renderer settings: one struct of a few hundred named fields (what its graphics menu and its quality
 // presets fill in). Unlike the registered options, these decide which passes run and with which shader variants.
 //
-// Read in the game's code (2.05.01): the renderer owns a SOURCE struct (renderer + 0x5E8). At the start of every
-// frame the renderer copies it into one of two slots of a global array, and the views read that slot. The game's
+// Read in the game's code (2.05.01, again in 2.06.00): the renderer owns a SOURCE struct (renderer + 0x5E8). At the
+// start of every frame the renderer copies it into one of two slots of a global array, and the views read that slot.
+// Since 2.06.00 the game then compares the two slots (their first 0x330 bytes) and raises a changed flag of its own
+// for that frame when they differ, so a field written here raises it once on the frame it changes. The game's
 // own debug keys change a setting by writing the source and nothing else, so a value written to the source acts on
 // the next frame. (A few fields also have a change handler that rebuilds resources; those are not written here.)
 //
@@ -25,8 +27,17 @@
 
 namespace renodx::games::crimsondesert::engine::settings {
 
-// imul rcx,rbx,<size> / mov rdx,[rdi+<source>] / add rcx,[array] / call copy / movzx eax,[rdi+..] / mov [index],ebx
-inline constexpr char kApplyPattern[] = "48 69 CB ?? ?? ?? ?? 48 8B 97 ?? ?? ?? ?? 48 03 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 0F B6 87 ?? ?? ?? ?? 89 1D";
+// 2.06.00: mov rcx,[array] / mov rbp,rdx / imul rsi,rdi,<size> / mov rdx,[rbx+<source>] / add rcx,rsi / call copy /
+// movzx eax,[rbx+..] / mov r8d,<compare length> / mov [rbx+..],al / mov eax,1 / sub eax,edi / mov [index],edi. Since
+// 2.06.00 the game then compares the slot it filled with the other one and raises a changed flag when they differ.
+inline constexpr char kApplyPattern[] =
+    "48 8B 0D ?? ?? ?? ?? 48 8B EA 48 69 F7 ?? ?? ?? ?? 48 8B 93 ?? ?? ?? ?? 48 03 CE E8 ?? ?? ?? ?? 0F B6 83 ?? ?? ?? ?? "
+    "41 B8 ?? ?? ?? ?? 88 83 ?? ?? ?? ?? B8 01 00 00 00 2B C7 89 3D";
+// Where the pattern holds the array global (rel32), the struct size, the source offset and the slot index global (rel32).
+inline constexpr size_t kApplyArrayAt = 0x03;
+inline constexpr size_t kApplySizeAt = 0x0D;
+inline constexpr size_t kApplySourceAt = 0x14;
+inline constexpr size_t kApplyIndexAt = 0x3C;
 inline constexpr uint32_t kStructSize = 0x348;
 
 namespace internal {
@@ -43,7 +54,7 @@ inline uint8_t* Source() {
     internal::looked = true;
     uint8_t* site = FindUnique("renderer settings", kApplyPattern);
     uint32_t size = 0;
-    if (site != nullptr) std::memcpy(&size, site + 3, sizeof(size));
+    if (site != nullptr) std::memcpy(&size, site + kApplySizeAt, sizeof(size));
     if (site != nullptr && size != kStructSize) {
       Log(std::format("renderer settings: struct size is 0x{:X}, expected 0x{:X}; settings left alone", size, kStructSize));
       site = nullptr;
@@ -53,9 +64,9 @@ inline uint8_t* Source() {
   const uint8_t* site = internal::site;
   if (site == nullptr) return nullptr;
   int32_t source_at = 0;
-  std::memcpy(&source_at, site + 10, sizeof(source_at));
-  const uint8_t* array_global = Rel32Target(site + 17);
-  const uint8_t* index_global = Rel32Target(site + 35);
+  std::memcpy(&source_at, site + kApplySourceAt, sizeof(source_at));
+  const uint8_t* array_global = Rel32Target(site + kApplyArrayAt);
+  const uint8_t* index_global = Rel32Target(site + kApplyIndexAt);
   if (source_at <= 0 || !InImage(array_global, 8) || !InImage(index_global, 4)) return nullptr;
   uint8_t* array = nullptr;
   uint32_t index = 0;

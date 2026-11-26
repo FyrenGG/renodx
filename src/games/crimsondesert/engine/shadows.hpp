@@ -22,13 +22,14 @@
 //      - the game's own frame-interval throttle for far bodies (its option 0x57273BD9, off as shipped) made no
 //        difference to the frame rate and is not used.
 //
-// 2. Character shadow flash fix. Once a frame the game decides for every ray traced body whether its mesh is skinned
-//    this frame, and switches that off in two cases while the body's old mesh is still in the scene:
-//      rule 1: the mesh for a new detail level is being made and the old level is 2 or coarser;
-//      rule 2: the body's detail level changed but another body used this frame's one mesh start.
-//    The old mesh then keeps last frame's pose and the body's shadow goes dark for a frame. One byte at each rule
-//    keeps the skinning on (rule 1: jl -> jmp, rule 2: xor al,1 -> mov al,1). The game's option behind rule 1 is not
-//    used for this: other code reads it as the boundary between streamed and base detail levels.
+// 2. Character shadow flash fix. Every ray traced body has a byte that says whether its mesh is skinned, and the game
+//    switches it off while the body's old mesh is still in the scene:
+//      rule 1: the mesh for a new detail level is being made and the new level is 2 or coarser.
+//    The old mesh then keeps last frame's pose and the body's shadow goes dark until the new mesh is done. One byte
+//    keeps the skinning on (jl -> jmp). The game's option behind rule 1 is not used for this: other code reads it as
+//    the boundary between streamed and base detail levels.
+//    The new mesh is started from the body's own update: rule 1 is checked once when it starts, and the byte is set
+//    again when the new mesh is done. Mesh starts have no limit per frame.
 //
 // 3. What the micro shadow rows need from the game's renderer settings (engine/settings.hpp).
 //    - The contact micro shadows are drawn in the game's sun shadow pass, in the variant the game runs with its own
@@ -113,14 +114,15 @@ namespace internal {
 
 inline bool searched = false;
 
-// Inside the game's per-frame walk over its ray traced bodies: mov byte [rax+70h],1 ... cmp [rcx],1 / jne /
-// movsx eax,[rcx+50h] / cmp eax,[option] / jl (rule 1) ... xor al,1 (rule 2) / mov [rcx+70h],al.
-inline constexpr char kWalkPattern[] = "C6 40 70 01 48 8B 8F ?? ?? ?? ?? 83 39 01 75 1B 0F BE 41 50 3B 05 ?? ?? ?? ?? ?? 0F C6 41 70 00 EB 09 ?? 01 88 41 70";
-// cmp ecx,8000h / ja: the skinning work one bucket of bodies may add up to in a frame.
-inline constexpr char kBudgetPattern[] = "81 F9 ?? ?? ?? ?? 0F 87 ?? ?? ?? ?? 80 7D 77 00";
+// Where the game starts the mesh for a body's new detail level, after it has started the work: movzx eax,[body+1ECh]
+// (the new level) / cmp eax,[option] / jl (rule 1) / mov rax,[body+220h] (the ray tracing record) / mov byte
+// [rax+39h],0 (the skinned byte).
+inline constexpr char kNewMeshPattern[] = "41 0F B6 86 ?? ?? ?? ?? 3B 05 ?? ?? ?? ?? ?? 0B 49 8B 86 ?? ?? ?? ?? C6 40 39 00";
+// Inside the game's per-frame walk over its ray traced bodies: cmp ecx,8000h / ja: the skinning work one bucket of
+// bodies may add up to in a frame. The byte after cmp byte [rbp+..] is a frame slot that moves between game builds.
+inline constexpr char kBudgetPattern[] = "81 F9 ?? ?? ?? ?? 0F 87 ?? ?? ?? ?? 80 7D ?? 00";
 
-inline CodePatch skin_while_rebuilding("flash fix, rule 1", kWalkPattern, 0x1A, {0x7C});
-inline CodePatch skin_while_waiting("flash fix, rule 2", kWalkPattern, 0x22, {0x34});
+inline CodePatch skin_while_rebuilding("flash fix, rule 1", kNewMeshPattern, 0x0E, {0x7C});
 inline CodePatch skinning_budget("character skinning budget", kBudgetPattern, 2, {0x00, 0x80, 0x00, 0x00});
 
 inline Option<float> range_class1("character range, class 1", 0xCC179737u, 20.0f);
@@ -129,15 +131,14 @@ inline Option<float> range_class3("character range, class 3", 0xEF539A21u, 200.0
 inline Option<float> range_cap("character range cap", 0x4D627C32u, 50.0f);
 inline Option<float> range_cap_flagged("character range cap, flagged", 0x6F9ECFC7u, 150.0f);
 inline Option<int32_t> bodies_per_frame("characters per frame", 0x251F0577u, 30);
-inline Option<int32_t> begins_per_frame("character mesh starts per frame", 0xE8A53A3Bu, 1);
 
 inline settings::Field<uint8_t> game_contact_shadow("_enableContactShadow", 0x77);
 inline settings::Field<uint8_t> game_shadow_high_quality("_renderShadowHighQuality", 0x7A);
 inline settings::Field<uint8_t> displacement("_screenSpaceDisplacementMapping", 0x40);
 inline settings::Field<uint8_t> displacement_reprojection("_enableSSDMTemporalReprojection", 0x43);
 // The game's ray tracing switch and its ray traced sun and moon shadows, as the renderer runs them now.
-inline settings::Field<uint8_t> game_ray_tracing("_enableRaytracing", 0x26B);
-inline settings::Field<uint8_t> game_traced_sun("_renderRaytracedDirectionalLights", 0x26F);
+inline settings::Field<uint8_t> game_ray_tracing("_enableRaytracing", 0x267);
+inline settings::Field<uint8_t> game_traced_sun("_renderRaytracedDirectionalLights", 0x26B);
 
 // mov rax,[near, far] / mov [rbp+170h],rax / mov rax,[rsi+800h] / vmovss xmm0,[rax+214h] / vdivss xmm1,xmm0,[60 deg]
 inline constexpr char kSunMapReachPattern[] = "48 8B 05 ?? ?? ?? ?? 48 89 85 70 01 00 00 48 8B 86 00 08 00 00 C5 FA 10 80 14 02 00 00 C5 FA 5E 0D";
@@ -155,7 +156,6 @@ inline void Find() {
   searched = true;
   sun_map_reach.Bind();
   skin_while_rebuilding.Bind();
-  skin_while_waiting.Bind();
   skinning_budget.Bind();
   range_class1.Bind();
   range_class2.Bind();
@@ -163,7 +163,6 @@ inline void Find() {
   range_cap.Bind();
   range_cap_flagged.Bind();
   bodies_per_frame.Bind();
-  begins_per_frame.Bind();
 }
 
 inline void RestoreRange() {
@@ -176,7 +175,6 @@ inline void RestoreRange() {
 
 inline void RestoreCount() {
   bodies_per_frame.Restore();
-  begins_per_frame.Restore();
   skinning_budget.Restore();
 }
 
@@ -184,7 +182,7 @@ inline void RestoreCount() {
 
 // False when this game version does not have the places the row needs (the row is greyed out then).
 inline bool FlashFixAvailable() {
-  return !internal::searched || (internal::skin_while_rebuilding.Bound() && internal::skin_while_waiting.Bound());
+  return !internal::searched || internal::skin_while_rebuilding.Bound();
 }
 
 inline bool CharacterDistanceAvailable() {
@@ -226,13 +224,13 @@ inline bool TracedSunShadowsOn() {
 }
 
 inline bool CharacterCountAvailable() {
-  return !internal::searched || (internal::bodies_per_frame.Bound() && internal::begins_per_frame.Bound() && internal::skinning_budget.Bound());
+  return !internal::searched || (internal::bodies_per_frame.Bound() && internal::skinning_budget.Bound());
 }
 
 // True while the distance or count row asks for a value that something else keeps overwriting.
 inline bool OthersSetCharacterValues() {
   return internal::range_class1.Yielded() || internal::range_class2.Yielded() || internal::range_class3.Yielded() || internal::range_cap.Yielded() ||
-         internal::range_cap_flagged.Yielded() || internal::bodies_per_frame.Yielded() || internal::begins_per_frame.Yielded();
+         internal::range_cap_flagged.Yielded() || internal::bodies_per_frame.Yielded();
 }
 
 // Once, when the graphics device is made and before the game creates its character tables. `box_fix` is the
@@ -258,7 +256,6 @@ inline void Tick(bool game_values) {
 
   const bool fix = flash_fix != 0.f && !game_values;
   internal::skin_while_rebuilding.Write({static_cast<uint8_t>(fix ? 0xEB : 0x7C)});
-  internal::skin_while_waiting.Write({static_cast<uint8_t>(fix ? 0xB0 : 0x34)});
 
   // Displaced Surface Flicker Fix, engine half.
   if (flicker_fix && !game_values && internal::displacement.Game() != 0) {
@@ -319,7 +316,6 @@ inline void Tick(bool game_values) {
       internal::RestoreCount();
     } else {
       internal::bodies_per_frame.Set(bodies);
-      internal::begins_per_frame.Set(bodies > 60 ? 2 : 1);
       const uint32_t budget = 0x8000u << doublings;
       internal::skinning_budget.Write({static_cast<uint8_t>(budget), static_cast<uint8_t>(budget >> 8), static_cast<uint8_t>(budget >> 16),
                                        static_cast<uint8_t>(budget >> 24)});

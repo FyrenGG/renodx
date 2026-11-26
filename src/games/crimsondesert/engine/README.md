@@ -59,8 +59,8 @@ Which kind to use, in this order:
 
 ## Rules
 
-- Engine code is only the first section, `.xpdata`. The other executable sections belong to the game's copy protection: never read, never written, never worked around. If a change trips an integrity check, stop and report it.
-- A constant is only written in the game's read-only data section, `.sxdata`, and only through a `Constant` point.
+- Engine code is only the first section, executable and not writable (named `.xpdata` in 2.05 and `.srdata` in 2.06; names change with every build, so the code never goes by name). The other executable sections belong to the game's copy protection: never read, never written, never worked around. If a change trips an integrity check, stop and report it.
+- A constant is only written in the game's read-only data, the second section (neither executable nor writable), and only through a `Constant` point.
 - No fixed addresses. A pattern must match exactly once; put `??` over addresses, displacements and over the bytes our own patch changes.
 - An option is used only when its stored default is the one declared. A code place is written only when it holds the game's bytes or the ones we wrote last.
 - The game's options are shared ground: other tools write them too. A row at vanilla writes nothing. A row that asks for a value writes it when it first asks and again after the game has put its own default back; when any other value turns up, it stops until the row asks for something new (`Option::Yielded`, shown under the row). A row going back to vanilla writes the game's default once, so whatever sets the option next starts from the game's number.

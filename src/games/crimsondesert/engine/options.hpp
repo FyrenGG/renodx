@@ -32,9 +32,11 @@ inline constexpr size_t kByteDefaultAt = 0x39;
 inline constexpr size_t kDescriptorBytes = 0x48;
 
 // Inside the option constructor: call the registry getter, then walk its array (count at +0x90, array at +0x88).
+// The two short jumps skip to the same place in 2.05.01 and 2.06.00; only their distance changed, so it is not part
+// of the pattern.
 inline constexpr char kRegistryPattern[] =
-    "E8 ?? ?? ?? ?? 48 8B F0 48 8D 58 38 48 89 5C 24 58 48 8B 0B 48 8B 51 08 48 8B CB FF D2 90 45 8B 46 28 45 85 C0 74 35 "
-    "8B 96 90 00 00 00 85 D2 74 2B 4C 8B 8E 88 00 00 00";
+    "E8 ?? ?? ?? ?? 48 8B F0 48 8D 58 38 48 89 5C 24 58 48 8B 0B 48 8B 51 08 48 8B CB FF D2 90 45 8B 46 28 45 85 C0 74 ?? "
+    "8B 96 90 00 00 00 85 D2 74 ?? 4C 8B 8E 88 00 00 00";
 
 inline void FindRegistry() {
   searched = true;

@@ -13,10 +13,12 @@
 //   Field       one field of the game's renderer settings (settings.hpp).
 //
 // Rules this file enforces:
-//   - Engine code is only looked at and written in the game's first section, which must be the code section
-//     ".xpdata". The other executable sections belong to the game's copy protection and are never read or written.
-//   - A Constant is only written in the game's read-only data section ".sxdata", and is found through the
-//     instruction that reads it.
+//   - Engine code is only looked at and written in the game's first section, which must be executable and not
+//     writable: the game's code. The other executable sections belong to the game's copy protection and are never
+//     read or written. Section names change with every game build (2.05 ".xpdata", 2.06 ".srdata"), so the
+//     sections are known by place and kind, never by name.
+//   - A Constant is only written in the game's read-only data, the second section (neither executable nor
+//     writable), and is found through the instruction that reads it.
 //   - A place in code is found by a byte pattern that must match exactly once. No fixed addresses.
 //   - Before the first write the bytes there must be the ones the game ships. Afterwards only the game's bytes or
 //     the ones written last are accepted. Anything else: nothing is written and the point reports "refused".
@@ -55,7 +57,8 @@ struct Image {
   size_t size = 0;
   uint8_t* code = nullptr;
   size_t code_size = 0;
-  // The game's read-only data, ".sxdata": its constants and names. Null when this exe has no such section.
+  // The game's read-only data, the second section: its constants and names. Null when that section is not
+  // read-only data.
   uint8_t* data = nullptr;
   size_t data_size = 0;
   bool ok = false;
@@ -76,23 +79,19 @@ inline const Image& GameImage() {
     std::memcpy(name, section->Name, 8);
     out.base = base;
     out.size = nt->OptionalHeader.SizeOfImage;
-    if (std::strcmp(name, ".xpdata") != 0 || (section->Characteristics & IMAGE_SCN_MEM_EXECUTE) == 0) {
-      Log(std::format("first section is '{}', not the expected code section; no engine change is made", name));
+    // The game's code is executable and not writable; the copy protection's executable sections are writable.
+    if ((section->Characteristics & IMAGE_SCN_MEM_EXECUTE) == 0 || (section->Characteristics & IMAGE_SCN_MEM_WRITE) != 0) {
+      Log(std::format("first section '{}' is not read-only code; no engine change is made", name));
       return out;
     }
     out.code = base + section->VirtualAddress;
     out.code_size = section->Misc.VirtualSize;
     out.ok = true;
-    for (WORD i = 1; i < nt->FileHeader.NumberOfSections; ++i) {
-      char other[9] = {};
-      std::memcpy(other, section[i].Name, 8);
-      if (std::strcmp(other, ".sxdata") != 0) continue;
-      // As shipped it is neither code nor writable. Anything else is not the section this file knows.
-      if ((section[i].Characteristics & (IMAGE_SCN_MEM_EXECUTE | IMAGE_SCN_MEM_WRITE)) == 0) {
-        out.data = base + section[i].VirtualAddress;
-        out.data_size = section[i].Misc.VirtualSize;
-      }
-      break;
+    // As shipped the read-only data is neither code nor writable. Anything else is not the section this file knows.
+    if (nt->FileHeader.NumberOfSections > 1
+        && (section[1].Characteristics & (IMAGE_SCN_MEM_EXECUTE | IMAGE_SCN_MEM_WRITE)) == 0) {
+      out.data = base + section[1].VirtualAddress;
+      out.data_size = section[1].Misc.VirtualSize;
     }
     return out;
   }();

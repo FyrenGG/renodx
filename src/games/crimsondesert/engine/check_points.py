@@ -7,7 +7,7 @@ each one against an exe FILE, without running the game:
               the game bytes the declaration names; a patch of several bytes must not cross a 64-byte line (the
               game may run that instruction while it is written);
   Constant    its pattern must match once, and the address behind the pattern's relative address must lie in the
-              read-only data section ".sxdata" and hold the declared value. That the value has one reader is not
+              read-only data (the second section) and hold the declared value. That the value has one reader is not
               checked here: establish it again by hand when the pattern or the address moves;
   EntryWrap   its pattern must match once, and the function that holds the match (from the exe's exception table)
               must start with the declared bytes;
@@ -17,7 +17,7 @@ each one against an exe FILE, without running the game:
 
 Prints one line per point and a count. Exit code 0 when every point holds, 1 otherwise.
 
-Rules (the same as the add-on's): only the first section, which must be the code section ".xpdata", is searched for
+Rules (the same as the add-on's): only the first section, which must be executable read-only code, is searched for
 patterns. Other executable sections belong to the game's copy protection and are not read. Give it a copy of the exe
 (a snapshot kept outside the Steam folder); it refuses a path inside a Steam library.
 """
@@ -51,9 +51,18 @@ for n in range(section_count):
     at = optional + optional_size + n * 40
     name = data[at:at + 8].rstrip(b"\0").decode("ascii", "replace")
     vsize, vaddr, rsize, raddr = struct.unpack_from("<4I", data, at + 8)
-    sections.append((name, vaddr, vsize, raddr, rsize))
-if sections[0][0] != ".xpdata":
-    raise SystemExit("first section is %r, not .xpdata: this is not the exe the add-on expects" % sections[0][0])
+    flags = struct.unpack_from("<I", data, at + 36)[0]
+    sections.append((name, vaddr, vsize, raddr, rsize, flags))
+# Section names change with every game build (2.05 ".xpdata" / ".sxdata", 2.06 ".srdata" / ".sdata"), so the two
+# sections are found by place and kind, as the add-on does: the first section is the game's code, executable and
+# not writable; the second is its read-only data, neither executable nor writable.
+EXECUTE, WRITE = 0x20000000, 0x80000000
+if len(sections) < 2 or not sections[0][5] & EXECUTE or sections[0][5] & WRITE:
+    raise SystemExit("first section %r is not executable read-only code: not the exe the add-on expects" % sections[0][0])
+if sections[1][5] & (EXECUTE | WRITE):
+    raise SystemExit("second section %r is not read-only data: not the exe the add-on expects" % sections[1][0])
+data_name = sections[1][0]
+sections = [s[:5] for s in sections]
 code_name, code_rva, code_vsize, code_raw, code_rsize = sections[0]
 code = data[code_raw:code_raw + min(code_vsize, code_rsize)]
 
@@ -176,8 +185,8 @@ for m in re.finditer(r"\bConstant<\s*(\w+)\s*>\s+\w+\(\s*\"([^\"]+)\"\s*,\s*([\w
     target = hits[0] + rel_at + 4 + struct.unpack("<i", code_bytes(hits[0] + rel_at, 4))[0] + skip
     holder = next((s[0] for s in sections if s[1] <= target < s[1] + s[2]), None)
     at = file_offset(target)
-    if holder != ".sxdata" or at is None:
-        report(False, "const", name, "RVA 0x%08X is in %s, not in .sxdata" % (target, holder))
+    if holder != data_name or at is None:
+        report(False, "const", name, "RVA 0x%08X is in %s, not in the read-only data %s" % (target, holder, data_name))
         continue
     if ctype == "float":
         stored, want = struct.unpack_from("<f", data, at)[0], float(default)
@@ -273,10 +282,11 @@ elif options:
 # next 0x90 bytes the first lea of a function of the getter form.
 fields = re.findall(r"\bField<\s*(\w+)\s*>\s+\w+\(\s*\"([^\"]+)\"\s*,\s*(0x[0-9A-Fa-f]+|\d+)\s*\)", source)
 size_declared = re.search(r"kStructSize\s*=\s*(0x[0-9A-Fa-f]+)", source)
+size_at = re.search(r"kApplySizeAt\s*=\s*(0x[0-9A-Fa-f]+|\d+)", source)
 if size_declared and "kApplyPattern" in patterns:
     hits = find(patterns["kApplyPattern"])
     if len(hits) == 1:
-        there = struct.unpack("<I", code_bytes(hits[0] + 3, 4))[0]
+        there = struct.unpack("<I", code_bytes(hits[0] + (int(size_at.group(1), 0) if size_at else 3), 4))[0]
         report(there == int(size_declared.group(1), 16), "setting", "renderer settings struct size", "0x%X%s" % (there, "" if there == int(size_declared.group(1), 16) else " (expected %s)" % size_declared.group(1)))
 
 
@@ -292,7 +302,7 @@ def getter_offset(rva):
 
 
 if fields:
-    strings = next(((vaddr, raddr, rsize) for name, vaddr, vsize, raddr, rsize in sections if name == ".sxdata"), None)
+    strings = next(((vaddr, raddr, rsize) for name, vaddr, vsize, raddr, rsize in sections if name == data_name), None)
     for ctype, name, offset in fields:
         want = int(offset, 0)
         found_offsets = set()

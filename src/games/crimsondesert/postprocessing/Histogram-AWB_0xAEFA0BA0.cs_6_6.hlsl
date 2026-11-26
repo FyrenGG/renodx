@@ -1,3 +1,7 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Imports "../shared.h" for the effective RenoDX option gates and injected constants used below.
+#include "../shared.h"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
 Texture2D<float4> __3__36__0__0__g_sceneColor : register(t16, space36);
 
 Texture2D<float4> __3__36__0__0__g_sceneColorLightingOnlyForAwb : register(t58, space36);
@@ -406,6 +410,17 @@ void main(
   _94 = (mad(_69, 1e-07f, mad(_64, _38, (_59 * _36))) + _74) / _91;
   _96 = rsqrt(dot(float3(_92, _93, _94), float3(_92, _93, _94)));  // [sem: invLength]
   _97 = (_55 == 0);
+  // RenoDX: >>> [Patch: SunBloomExclusion] [Version: 1.16.00]
+  // Description: Declares the wider sun-disk test used further down to keep the sun out of the
+  //              bloom/glare extraction input. The stock test only covers the sun disk itself
+  //              (angle < _sunSizeAngle); the visible corona and near-disk glow extend well beyond
+  //              it, so the bloom pyramid still picks the sun up and smears a large halo over the
+  //              sky. This flag marks any sky pixel whose angle to the sun direction is within 2.5x
+  //              the sun's angular radius, matching the radius the sky material uses for the sun's
+  //              own corona falloff. It is only computed here; it is consumed at the glare-source
+  //              store.
+  bool _sunBloomExclude = false;
+  // RenoDX: <<< [Patch: SunBloomExclusion]
   bool __defer_0_116 = false;
   if (_97) {
     _104 = _sunDirection.x;
@@ -413,6 +428,23 @@ void main(
     _106 = _sunDirection.z;
     _109 = _sunSizeAngleCosine;
     _117 = (dot(float3((_96 * _92), (_96 * _93), (_96 * _94)), float3(_104, _105, _106)) > _109);
+    // RenoDX: >>> [Patch: SunBloomExclusion] [Version: 1.16.00]
+    // Description: Evaluates the widened sun-disk test for sky pixels. _sunSizeAngle is the sun's
+    //              angular radius in degrees, so it is converted to radians and compared against the
+    //              angle between the view ray and the sun direction. The 2.5x multiplier widens the
+    //              disk to also cover the corona and near-disk glow, which the stock
+    //              _sunSizeAngleCosine test excludes.
+    {
+      float _sunAngleRadius = _sunSizeAngle * 0.01745329238474369f;
+      // The dot product is clamped to acos's valid domain: both operands are only approximately unit
+      // length, so rounding can push the product a few ULP past 1.0, and acos outside [-1, 1] returns
+      // NaN. Every comparison against NaN is false, so an overshoot would silently report "not the
+      // sun" for the pixel pointing most directly at it - exactly the pixel this test exists to
+      // exclude. Clamping costs nothing and changes no in-domain result.
+      float _sunCosAngle = clamp(dot(float3((_96 * _92), (_96 * _93), (_96 * _94)), float3(_104, _105, _106)), -1.0f, 1.0f);
+      _sunBloomExclude = (acos(_sunCosAngle) < (_sunAngleRadius * 2.5f));
+    }
+    // RenoDX: <<< [Patch: SunBloomExclusion]
     _118 = false;
     __defer_0_116 = true;
   } else {
@@ -454,14 +486,37 @@ void main(
   _207 = -0.0f - min(0.0f, (-0.0f - (((((_169 * _148.x) + (_167 * _142.x)) + (_171 * _154.x)) + (_173 * _158.x)) / _176)));
   _208 = -0.0f - min(0.0f, (-0.0f - (((((_169 * _148.y) + (_167 * _142.y)) + (_171 * _154.y)) + (_173 * _158.y)) / _176)));
   _209 = -0.0f - min(0.0f, (-0.0f - (((((_169 * _148.z) + (_167 * _142.z)) + (_171 * _154.z)) + (_173 * _158.z)) / _176)));
+  // RenoDX: >>> [Patch: GlareSourceFilteredExposure] [Version: 1.16.00]
+  // Description: The glare/bloom source intensity is scaled by the auto-exposure value. Vanilla uses
+  //              the fast, per-frame exposure slots (_exposure0.y and _exposure2.x), which move
+  //              every frame with the metering jitter; because bloom is a highly non-linear function
+  //              of that scale, the jitter shows up as visible bloom shimmer and pumping. When the
+  //              improved auto-exposure path is enabled RenoDX maintains slow, temporally filtered
+  //              copies of both quantities, and these two locals route the glare scaling to the
+  //              filtered value with MATCHING UNITS (floored to avoid a divide by zero). With the
+  //              improved auto-exposure path disabled they resolve to the untouched vanilla slots.
+  //              UNIT CAUTION: the two vanilla slots carry different quantities. _exposure0.y is an
+  //              EXPOSURE SCALAR, and its filtered stand-in _exposure4.z (slot 18, low-passed
+  //              scalar) has matching units and stays in use below. _exposure2.x is the clamped
+  //              histogram ARITHMETIC mean luminance, and it has NO valid filtered stand-in: slot 19
+  //              carries the perceptual-mode TRIMMED GEOMETRIC mean, which sits several-fold below
+  //              the arithmetic mean in sun-in-frame scenes. Every _exposure2.x consumer in this
+  //              shader therefore keeps the untouched vanilla expression. (Through 2.03.00 the
+  //              glare-instance brightness threshold in this shader showed what substituting the
+  //              wrong units costs: a collapsed threshold admitted retro-reflective eye glints as
+  //              magenta flares. In 2.04.00 the game moved glare-instance detection out of this
+  //              shader, but the unit caution is unchanged.) Do not substitute here without a
+  //              low-passed copy of _exposure2.x ITSELF.
+  float _glareExposure = (IMPROVED_AUTO_EXPOSURE >= 1) ? max(_exposure4.z, 0.001f) : _exposure0.y;
+  float _glareExposure2 = _exposure2.x;
   if (_123) {
     _212 = _glareParam.w;
     _214 = _exposure2.x;
-    _226 = (max(min(_214, 2.0f), 0.5f) * _212);
+    _226 = (max(min(_glareExposure2, 2.0f), 0.5f) * _212);
   } else {
     if (_122) {
       _221 = _exposure0.y;
-      _226 = (120.0f / max(0.2f, min(_221, 0.4f)));
+      _226 = (120.0f / max(0.2f, min(_glareExposure, 0.4f)));
     } else {
       _226 = 1.0f;
     }
@@ -469,10 +524,11 @@ void main(
   _228 = (_135 > 0.0f);
   _230 = _exposure0.y;
   if (_228) {
-    _239 = ((_135 * 0.004f) * min(_230, 20.0f));
+    _239 = ((_135 * 0.004f) * min(_glareExposure, 20.0f));
   } else {
-    _239 = (min(_230, 25.0f) * 0.001f);
+    _239 = (min(_glareExposure, 25.0f) * 0.001f);
   }
+  // RenoDX: <<< [Patch: GlareSourceFilteredExposure]
   _240 = _239 * select(_121, 300.0f, _226);
   _241 = _240 * _207;
   _242 = _240 * _208;
@@ -487,7 +543,19 @@ void main(
   _265 = select(_228, (_251 * _251), _241);
   _266 = select(_228, (_252 * _252), _242);
   _267 = select(_228, (_253 * _253), _243);
-  __3__38__0__1__g_glareSourceUAV[int2((int)(SV_DispatchThreadID.x), (int)(SV_DispatchThreadID.y))] = float3((((_261 * (_241 - _265)) + _265) * _258), ((lerp(_266, _242, _261)) * _258), ((lerp(_267, _243, _261)) * _258));
+  // RenoDX: >>> [Patch: SunBloomExclusion] [Version: 1.16.00]
+  // Description: Zeroes the glare/bloom extraction source for sky pixels that fall inside the
+  //              widened sun disk. The sun is by far the brightest thing in the frame, so feeding it
+  //              into the bloom pyramid produces an oversized, low-frequency halo that washes out
+  //              the sky and hides cloud detail. Bloom for every other bright source (emissives,
+  //              particles, specular highlights, the moon) is untouched because only the sun-disk
+  //              mask is applied here. The sun's own appearance - disk, corona and Mie halo - is
+  //              produced by the sky material and composited into scene colour, so it is unaffected;
+  //              this only removes the sun from the bloom extraction input. The mask is 1.0
+  //              (no change) unless the sun improvements feature is enabled.
+  float _sunBloomMask = (_sunBloomExclude && SUN_IMPROVEMENTS == 1.f) ? 0.0f : 1.0f;
+  __3__38__0__1__g_glareSourceUAV[int2((int)(SV_DispatchThreadID.x), (int)(SV_DispatchThreadID.y))] = float3(((((_261 * (_241 - _265)) + _265) * _258) * _sunBloomMask), (((lerp(_266, _242, _261)) * _258) * _sunBloomMask), (((lerp(_267, _243, _261)) * _258) * _sunBloomMask));
+  // RenoDX: <<< [Patch: SunBloomExclusion]
   _282 = _whiteBalance.w;
   _283 = (_282 > 0.001f);
   _286 = or(((uint)((int)(_55) + (int)(-105)) < (uint)2), _124);
@@ -499,7 +567,15 @@ void main(
   _302 = (_293 * (_41.z - _289)) + _289;
   if (or(_286, _133)) {
     _311 = _exposure0.y;
-    _314 = ((_289 / max((((_300 + _301) + _302) * 0.33333334f), 0.0001f)) * 0.002f) * min(_311, 20.0f);
+    // RenoDX: >>> [Patch: GlareSourceFilteredExposure] [Version: 1.16.00]
+    // Description: Same exposure-source substitution applied to the colour-adaptation source buffer.
+    //              Vanilla scales it by the fast per-frame exposure (_exposure0.y), which carries the
+    //              metering jitter into the adaptation input and makes the white-balance/adaptation
+    //              result wobble frame to frame. _glareExposure resolves to the slow filtered
+    //              exposure when the improved auto-exposure path is enabled and to the untouched
+    //              vanilla _exposure0.y otherwise.
+    _314 = ((_289 / max((((_300 + _301) + _302) * 0.33333334f), 0.0001f)) * 0.002f) * min(_glareExposure, 20.0f);
+    // RenoDX: <<< [Patch: GlareSourceFilteredExposure]
     _315 = _314 * _300;
     _316 = _314 * _301;
     _317 = _314 * _302;
@@ -544,6 +620,31 @@ void main(
   _392 = __3__36__0__0__g_sceneColorLightingOnlyForAwb.SampleLevel(__0__4__0__0__g_staticPointClamp, float2(_32, _33), 0.0f);
   _394 = (_392.w > 0.0f);  // [sem: _3__36__0__0__g_sceneColorLightingOnlyForAwb_sampleLod_derived]
   _398 = select(or((_137.x < 1e-07f), (_137.x == 1.0f)), 1, 4);
+  // RenoDX: >>> [Patch: PerceptualAEHistogramMetering] [Version: 1.16.00]
+  // Description: Replaces the metering rule that feeds the luminance histogram when the perceptual
+  //              auto-exposure mode is selected. Vanilla meters only a horizontal centre strip of the
+  //              frame (_385 zeroes everything outside it inside _389) and bins Rec.709 luminance
+  //              with a flat per-pixel weight. That crop makes exposure lurch whenever bright or
+  //              dark content crosses the strip boundary, and Rec.709 luminance under-weights
+  //              saturated colours relative to how bright they actually look. This block instead
+  //              meters the whole frame, bins a perceptual luminance (Yf) and applies a gaussian
+  //              centre weight (sigma 0.25 in normalised screen space, up to 4x the base sample
+  //              weight) so the centre of the frame still dominates adaptation without a hard
+  //              cutoff. 2.04.00: the game inlined the cropped scene-colour locals into the _389
+  //              dot product and moved glare-instance detection out of this shader, so the metered
+  //              luminance is overwritten directly from the uncropped scene colour _41.
+  //              Only active when the perceptual auto-exposure mode is selected.
+  [branch]
+  if (IMPROVED_AUTO_EXPOSURE == 2) {
+    _389 = renodx::color::yf::from::BT709(float3(_41.x, _41.y, _41.z));
+    float _psychov17_du = _32 - 0.5f;
+    float _psychov17_dv = _33 - 0.5f;
+    float _psychov17_sigma = 0.25f;
+    float _psychov17_radius2 = (_psychov17_du * _psychov17_du) + (_psychov17_dv * _psychov17_dv);
+    float _psychov17_gaussian = exp((-0.5f * _psychov17_radius2) / (_psychov17_sigma * _psychov17_sigma));
+    _398 = max(_398, (int)(round((float)(_398) * _psychov17_gaussian * 4.0f)));
+  }
+  // RenoDX: <<< [Patch: PerceptualAEHistogramMetering]
   _400 = _histogramParam.x;
   _401 = _histogramParam.y;
   InterlockedAdd(_global_1[min((uint)(((int)((uint)(saturate((log2(dot(float3(_207, _208, _209), float3(0.212671f, 0.71516f, 0.072169f))) * _400) + _401) * 255.0f)))), 255u)], (uint)((uint)(_398)), _416);
@@ -551,9 +652,33 @@ void main(
   if (and(((uint)((int)(_55) + (int)(-51)) > (uint)16), and((!(_137.x == 1.0f)), and((!(_137.x < 1e-07f)), _283)))) {
     _434 = _histogramParam.x;
     _435 = _histogramParam.y;
-    InterlockedAdd(_global_2[min((uint)(((int)((uint)(saturate((log2(select(_394, _392.x, _389)) * _434) + _435) * 255.0f)))), 255u)], (uint)((uint)(_398)), _455);
-    InterlockedAdd(_global_3[min((uint)(((int)((uint)(saturate((log2(select(_394, _392.y, _389)) * _434) + _435) * 255.0f)))), 255u)], (uint)((uint)(_398)), _457);
-    InterlockedAdd(_global_4[min((uint)(((int)((uint)(saturate((log2(select(_394, _392.z, _389)) * _434) + _435) * 255.0f)))), 255u)], (uint)((uint)(_398)), _459);
+    // RenoDX: >>> [Patch: AWBNeutralHistogramFallback] [Version: 1.16.00]
+    // Description: Keeps the per-channel R/G/B histograms populated when automatic white balance is
+    //              switched off. A later pass packs the R/G/B histogram result into a colour
+    //              correction stored in _exposure1.z, and the many-lights bounds pass uses that
+    //              correction to decide which lights survive. Hero lights and character fill lights
+    //              are authored with negative raw channel values that only become positive once the
+    //              white-balance matrix is applied, so an all-zero correction silently drops them and
+    //              those lights go dark. Writing the neutral luminance bin into all three channels
+    //              gives the three histograms an identical distribution, which packs to a neutral
+    //              (1,1,1) correction and leaves those lights intact while still disabling any actual
+    //              white-balance shift. If hero/fill lights are deliberately disabled as well, the
+    //              write is skipped so the histograms stay zero and those lights are excluded as
+    //              intended. With automatic white balance enabled the original per-channel path runs
+    //              unchanged.
+    if (DISABLE_AWB > 0.0f) {
+      if (DISABLE_HERO_LIGHTS < 0.5f) {
+        InterlockedAdd(_global_2[min((uint)(((int)((uint)(saturate((log2(_389) * _434) + _435) * 255.0f)))), 255u)], (uint)((uint)(_398)), _455);
+        InterlockedAdd(_global_3[min((uint)(((int)((uint)(saturate((log2(_389) * _434) + _435) * 255.0f)))), 255u)], (uint)((uint)(_398)), _457);
+        InterlockedAdd(_global_4[min((uint)(((int)((uint)(saturate((log2(_389) * _434) + _435) * 255.0f)))), 255u)], (uint)((uint)(_398)), _459);
+      }
+    } else {
+      // Original per-channel white-balance histogram writes, unchanged.
+      InterlockedAdd(_global_2[min((uint)(((int)((uint)(saturate((log2(select(_394, _392.x, _389)) * _434) + _435) * 255.0f)))), 255u)], (uint)((uint)(_398)), _455);
+      InterlockedAdd(_global_3[min((uint)(((int)((uint)(saturate((log2(select(_394, _392.y, _389)) * _434) + _435) * 255.0f)))), 255u)], (uint)((uint)(_398)), _457);
+      InterlockedAdd(_global_4[min((uint)(((int)((uint)(saturate((log2(select(_394, _392.z, _389)) * _434) + _435) * 255.0f)))), 255u)], (uint)((uint)(_398)), _459);
+    }
+    // RenoDX: <<< [Patch: AWBNeutralHistogramFallback]
   }
   GroupMemoryBarrierWithGroupSync();
   InterlockedAdd(__3__39__0__1__g_histogram2UAV[(int)(SV_GroupIndex)], (_global_1[min((uint)((int)(SV_GroupIndex)), 255u)]), _463);

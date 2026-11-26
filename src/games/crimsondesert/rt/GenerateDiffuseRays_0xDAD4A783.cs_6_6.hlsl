@@ -1,3 +1,9 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Read the RenoDX graphics settings and include the sampling helpers shared by the diffuse-lighting shaders.
+#include "../shared.h"
+#include "rr_ladder_common.hlsli"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 Texture2D<uint2> __3__36__0__0__g_normalDepthHalf : register(t58, space36);
 
 Texture2D<float4> __3__36__0__0__g_tiledRadianceCachePlanePrev : register(t79, space36);
@@ -135,8 +141,6 @@ void main(
 ) {
   int _15;
   int _16;
-  float _53;
-  float _55;
   float _56;
   uint2 _58;
   int _61;
@@ -151,11 +155,8 @@ void main(
   float _87;
   float _88;
   float _89;
-  float _92;
-  float _93;
   float _94;
   float _95;
-  float _99;
   float _100;
   float _101;
   bool _163;
@@ -193,53 +194,21 @@ void main(
   float _2233;
   float _110;
   float _112;
-  float _114;
-  float _115;
-  float _116;
-  float _117;
-  float _119;
-  float _120;
-  float _121;
-  float _122;
-  float _124;
-  float _125;
-  float _126;
-  float _127;
-  float _129;
-  float _130;
-  float _131;
-  float _132;
   float _148;
   float _149;
   float _150;
   float _151;
-  int _165;
   float _166;
   float _177;
   float _178;
   float _183;
   uint _186;
   uint _187;
-  float _189;
-  float _190;
-  float _191;
-  float _193;
-  float _194;
-  float _195;
-  float _197;
-  float _198;
-  float _199;
-  float _201;
-  float _202;
-  float _203;
   float _215;
-  float _221;
-  float _222;
   float _223;
   float _224;
   float _225;
   float _226;
-  float _243;
   uint _246;
   uint _247;
   int _249;
@@ -285,29 +254,10 @@ void main(
   int _459;
   int _472;
   int _473;
-  float _481;
-  float _482;
   float _485;
   float _488;
   float _489;
-  float _491;
-  float _492;
-  float _493;
-  float _494;
-  float _496;
-  float _497;
-  float _498;
-  float _499;
-  float _501;
-  float _502;
-  float _503;
-  float _504;
-  float _506;
-  float _507;
-  float _508;
-  float _509;
   float _525;
-  float _529;
   uint _533;
   uint _534;
   uint _542;
@@ -327,29 +277,10 @@ void main(
   uint _654;
   int _674;
   int _686;
-  float _694;
-  float _695;
   float _698;
   float _701;
   float _702;
-  float _704;
-  float _705;
-  float _706;
-  float _707;
-  float _709;
-  float _710;
-  float _711;
-  float _712;
-  float _714;
-  float _715;
-  float _716;
-  float _717;
-  float _719;
-  float _720;
-  float _721;
-  float _722;
   float _738;
-  float _742;
   uint _746;
   uint _754;
   uint _762;
@@ -367,29 +298,10 @@ void main(
   uint _858;
   uint _866;
   int _886;
-  float _906;
-  float _907;
   float _910;
   float _913;
   float _914;
-  float _916;
-  float _917;
-  float _918;
-  float _919;
-  float _921;
-  float _922;
-  float _923;
-  float _924;
-  float _926;
-  float _927;
-  float _928;
-  float _929;
-  float _931;
-  float _932;
-  float _933;
-  float _934;
   float _950;
-  float _954;
   uint _958;
   uint _966;
   uint _974;
@@ -407,33 +319,12 @@ void main(
   uint _1070;
   uint _1078;
   int _1098;
-  float _1118;
-  float _1119;
   float _1122;
   float _1125;
   float _1126;
-  float _1128;
-  float _1129;
-  float _1130;
-  float _1131;
-  float _1133;
-  float _1134;
-  float _1135;
-  float _1136;
-  float _1138;
-  float _1139;
-  float _1140;
-  float _1141;
-  float _1143;
-  float _1144;
-  float _1145;
-  float _1146;
   float _1162;
   float _1166;
   float _1169;
-  float _1171;
-  float _1172;
-  float _1173;
   float _1177;
   float _1178;
   float _1179;
@@ -484,7 +375,6 @@ void main(
   uint _1428;
   uint _1436;
   uint _1444;
-  float _1464;
   float _1465;
   float _1466;
   float _1467;
@@ -535,7 +425,6 @@ void main(
   int _1795;
   int _1806;
   uint _1814;
-  int _1834;
   uint _1835;
   float _1838;
   float _1839;
@@ -560,7 +449,6 @@ void main(
   uint _1963;
   uint _1971;
   uint _1979;
-  float _1999;
   float _2000;
   float _2001;
   float _2002;
@@ -590,7 +478,6 @@ void main(
   uint _2162;
   float _2169;
   float _2172;
-  float _2176;
   float _2179;
   float _2181;
   float _2184;
@@ -613,9 +500,7 @@ void main(
   _global_2[min((uint)(((int)((uint)(1) + (uint)((uint)((uint)((uint)(_15)) + (uint)((uint)((uint)(_16)) * (uint)(8))) * (uint)(3))))), 191u)] = 0.0f;
   _global_2[min((uint)(((int)((uint)(2) + (uint)((uint)((uint)((uint)(_15)) + (uint)((uint)((uint)(_16)) * (uint)(8))) * (uint)(3))))), 191u)] = 0.0f;
   GroupMemoryBarrierWithGroupSync();
-  _53 = _bufferSizeAndInvSize.x;
-  _55 = g_screenSpaceScale.x;
-  _56 = _55 * _53;
+  _56 = g_screenSpaceScale.x * _bufferSizeAndInvSize.x;
   _58 = __3__36__0__0__g_normalDepthHalf.Load(int3((int)(SV_DispatchThreadID.x), (int)(SV_DispatchThreadID.y), 0));  // [sem: _3__36__0__0__g_normalDepthHalf_load]
   _61 = (uint)((uint)(_58.y)) >> 24;  // [sem: _3__36__0__0__g_normalDepthHalf_load_derived]
   _64 = ((float)((uint)((uint)(_58.y & 16777215)))) * 5.960465e-08f;  // [sem: _3__36__0__0__g_normalDepthHalf_load_derived]
@@ -629,87 +514,77 @@ void main(
   _87 = _84 * _82;
   _88 = (float)((uint)(SV_DispatchThreadID.x));
   _89 = (float)((uint)(SV_DispatchThreadID.y));
-  _92 = _bufferSizeAndInvSize.z;
-  _93 = _bufferSizeAndInvSize.w;
-  _94 = _92 * (_88 + 0.5f);
-  _95 = _93 * (_89 + 0.5f);
-  _99 = _nearFarProj.x;
+  _94 = _bufferSizeAndInvSize.z * (_88 + 0.5f);
+  _95 = _bufferSizeAndInvSize.w * (_89 + 0.5f);
   _100 = max(1e-07f, _64);
-  _101 = _99 / _100;
-  if (and((!(_64 < 1e-07f)), (!(_64 == 1.0f)))) {
+  _101 = _nearFarProj.x / _100;
+  if ((!(_64 < 1e-07f)) && (!(_64 == 1.0f))) {
     _110 = (_94 * 4.0f) + -1.0f;
     _112 = 1.0f - (_95 * 4.0f);
-    _114 = _invViewProjRelative[0].x;
-    _115 = _invViewProjRelative[1].x;
-    _116 = _invViewProjRelative[2].x;
-    _117 = _invViewProjRelative[3].x;
-    _119 = _invViewProjRelative[0].y;
-    _120 = _invViewProjRelative[1].y;
-    _121 = _invViewProjRelative[2].y;
-    _122 = _invViewProjRelative[3].y;
-    _124 = _invViewProjRelative[0].z;
-    _125 = _invViewProjRelative[1].z;
-    _126 = _invViewProjRelative[2].z;
-    _127 = _invViewProjRelative[3].z;
-    _129 = _invViewProjRelative[0].w;
-    _130 = _invViewProjRelative[1].w;
-    _131 = _invViewProjRelative[2].w;
-    _132 = _invViewProjRelative[3].w;
-    _148 = mad(_127, _100, mad(_122, _112, (_117 * _110))) + _132;
-    _149 = (mad(_124, _100, mad(_119, _112, (_114 * _110))) + _129) / _148;
-    _150 = (mad(_125, _100, mad(_120, _112, (_115 * _110))) + _130) / _148;
-    _151 = (mad(_126, _100, mad(_121, _112, (_116 * _110))) + _131) / _148;
-    bool __defer_108_160 = false;
+    _148 = mad((_invViewProjRelative[3].z), _100, mad((_invViewProjRelative[3].y), _112, ((_invViewProjRelative[3].x) * _110))) + (_invViewProjRelative[3].w);
+    _149 = (mad((_invViewProjRelative[0].z), _100, mad((_invViewProjRelative[0].y), _112, ((_invViewProjRelative[0].x) * _110))) + (_invViewProjRelative[0].w)) / _148;
+    _150 = (mad((_invViewProjRelative[1].z), _100, mad((_invViewProjRelative[1].y), _112, ((_invViewProjRelative[1].x) * _110))) + (_invViewProjRelative[1].w)) / _148;
+    _151 = (mad((_invViewProjRelative[2].z), _100, mad((_invViewProjRelative[2].y), _112, ((_invViewProjRelative[2].x) * _110))) + (_invViewProjRelative[2].w)) / _148;
     if ((uint)_65 > (uint)11) {
-      if (!or(((uint)_65 < (uint)21), (_65 == 107))) {
-        __defer_108_160 = true;
+      if (!(((uint)_65 < (uint)21) || (_65 == 107))) {
+        _163 = (_65 == 40);
       } else {
         _163 = true;
       }
     } else {
       if (!((_61 & 126) == 6)) {
-        __defer_108_160 = true;
+        _163 = (_65 == 40);
       } else {
         _163 = true;
       }
     }
-    if (__defer_108_160) {
-      _163 = (_65 == 40);
-    }
-    _165 = _frameNumber.x;
-    _166 = (float)((uint)((uint)(_165)));
+    _166 = (float)((uint)((uint)(_frameNumber.x)));
     _177 = (frac(((_166 * 92.0f) + _88) * 0.0078125f) * 128.0f) + -64.34062f;
     _178 = (frac(((_166 * 71.0f) + _89) * 0.0078125f) * 128.0f) + -72.46562f;
     _183 = frac(dot(float3((_177 * _177), (_178 * _178), (_178 * _177)), float3(20.390625f, 60.703125f, 2.4281209f)));
-    _186 = (uint)(_183 * 5.1540816e+07f);
-    _187 = (uint)(_183 * 2.8747837e+08f);
-    _189 = _projToPrevProj[0].x;
-    _190 = _projToPrevProj[1].x;
-    _191 = _projToPrevProj[3].x;
-    _193 = _projToPrevProj[0].y;
-    _194 = _projToPrevProj[1].y;
-    _195 = _projToPrevProj[3].y;
-    _197 = _projToPrevProj[0].z;
-    _198 = _projToPrevProj[1].z;
-    _199 = _projToPrevProj[3].z;
-    _201 = _projToPrevProj[0].w;
-    _202 = _projToPrevProj[1].w;
-    _203 = _projToPrevProj[3].w;
-    _215 = mad(_199, _64, mad(_195, _112, (_191 * _110))) + _203;
-    _221 = _tiledRadianceCacheParams.z;
-    _222 = _tiledRadianceCacheParams.w;
-    _223 = (((mad(_197, _64, mad(_193, _112, (_189 * _110))) + _201) / _215) - _110) * 0.5f;
-    _224 = (((mad(_198, _64, mad(_194, _112, (_190 * _110))) + _202) / _215) - _112) * 0.5f;
+    // RenoDX: >>> [Patch: SPMISDecorrelation] [Version: 1.13.00]
+    // Description: Decorrelates the Hammersley sample-scrambling keys at the point where
+    // this raygen shader derives its Cranley-Patterson rotation key (_186, 16 bits used)
+    // and its radical-inverse XOR-scramble key (_187, 32 bits used). The native keys come
+    // from a quadratic frac-hash of ((92*frame + x) mod 128, (71*frame + y) mod 128), so
+    // the scramble lattice repeats every 128 pixels across the screen and cycles with
+    // 32/128-frame temporal periods - a shared sampling pattern that violates the
+    // independent-samples assumption DLSS Ray Reconstruction is trained for (NVIDIA
+    // DLSS-RR Integration Guide section 3.5). This scramble decorrelation is part of the
+    // shared conditioning that runs on every exposed SPMIS tier and the unexposed RT_QUALITY==1
+    // conditioning baseline (RT_QUALITY==2 "SPMIS Balanced", ==3 "SPMIS Boosted"); it changes no light energy, only the
+    // cross-pixel/cross-frame sampling correlation, so it is safe on the noise-only RT_QUALITY==1
+    // tier. Off (RT_QUALITY==0) keeps this raygen fully native.
+    // The keys are instead drawn from a second, independent extraction of the
+    // shader's own per-pixel per-frame TEA hash (same Zafar/Olano key schedule and
+    // (pixel_index, frame) seeding as the sampling stream already inlined below; extended
+    // rounds + stream salt keep the keys structurally distinct from and statistically
+    // independent of the sampling stream - no shared seed within any realistic run, and
+    // residual chance collisions of ~2^-32 per word are harmless). Both key
+    // words stay uniformly distributed, so the Hammersley stratification and every
+    // downstream use are distribution-identical; only the cross-pixel/cross-frame
+    // correlation is removed. With the lane off, the native key derivation is executed
+    // unchanged.
+    if (RR_ENABLED == 1.f && (RT_QUALITY == 1.f || RT_QUALITY == 2.f || RT_QUALITY == 3.f)) {
+      const uint2 rr_ladder_keys = RRLadder_TeaSecondExtraction(uint((_56 * _89) + _88), _frameNumber.x, 0u);
+      _186 = rr_ladder_keys.x;
+      _187 = rr_ladder_keys.y;
+    } else {
+      _186 = (uint)(_183 * 5.1540816e+07f);
+      _187 = (uint)(_183 * 2.8747837e+08f);
+    }
+    // RenoDX: <<< [Patch: SPMISDecorrelation]
+    _215 = mad((_projToPrevProj[3].z), _64, mad((_projToPrevProj[3].y), _112, ((_projToPrevProj[3].x) * _110))) + (_projToPrevProj[3].w);
+    _223 = (((mad((_projToPrevProj[0].z), _64, mad((_projToPrevProj[0].y), _112, ((_projToPrevProj[0].x) * _110))) + (_projToPrevProj[0].w)) / _215) - _110) * 0.5f;
+    _224 = (((mad((_projToPrevProj[1].z), _64, mad((_projToPrevProj[1].y), _112, ((_projToPrevProj[1].x) * _110))) + (_projToPrevProj[1].w)) / _215) - _112) * 0.5f;
     _225 = _223 + (_94 * 2.0f);
     _226 = (_95 * 2.0f) - _224;
-    bool __defer_162_2019 = false;
-    if (and(and((_225 >= 0.0f), (_225 <= 1.0f)), and((_226 >= 0.0f), (_226 <= 1.0f)))) {
-      _243 = _tiledRadianceCacheParams.y;
-      _246 = (uint)((uint)((int)(_221))) + (uint)(-1);
-      _247 = (uint)((uint)((int)(_222))) + (uint)(-1);
-      _249 = ((int)((uint)(_243))) & 31;
-      _270 = ((((((float)((uint)((uint)((int)((int)((uint)((uint)(min((int)(max((int)(((uint)(SV_DispatchThreadID.x) >> _249)), (int)(0))), (int)(_246)))) << 5)) | (int)(16))))) + 0.5f) * _92) + _223) * _221) + -0.5f;
-      _271 = ((((((float)((uint)((uint)((int)((int)((uint)((uint)(min((int)(max((int)(((uint)(SV_DispatchThreadID.y) >> _249)), (int)(0))), (int)(_247)))) << 5)) | (int)(16))))) + 0.5f) * _93) - _224) * _222) + -0.5f;
+    if (((_225 >= 0.0f) && (_225 <= 1.0f)) && ((_226 >= 0.0f) && (_226 <= 1.0f))) {
+      _246 = (uint)((uint)((int)(_tiledRadianceCacheParams.z))) + (uint)(-1);
+      _247 = (uint)((uint)((int)(_tiledRadianceCacheParams.w))) + (uint)(-1);
+      _249 = ((int)((uint)(_tiledRadianceCacheParams.y))) & 31;
+      _270 = ((((((float)((uint)((uint)((int)((int)((uint)((uint)(min((int)(max((int)(((uint)(SV_DispatchThreadID.x) >> _249)), (int)(0))), (int)(_246)))) << 5)) | (int)(16))))) + 0.5f) * _bufferSizeAndInvSize.z) + _223) * _tiledRadianceCacheParams.z) + -0.5f;
+      _271 = ((((((float)((uint)((uint)((int)((int)((uint)((uint)(min((int)(max((int)(((uint)(SV_DispatchThreadID.y) >> _249)), (int)(0))), (int)(_247)))) << 5)) | (int)(16))))) + 0.5f) * _bufferSizeAndInvSize.w) - _224) * _tiledRadianceCacheParams.w) + -0.5f;
       _274 = (int)(floor(_270));
       _275 = (int)(floor(_271));
       _278 = _270 - ((float)((int)(_274)));
@@ -724,14 +599,14 @@ void main(
       _291 = _281 * _278;
       _292 = _280 * _279;
       _293 = _279 * _278;
-      _303 = _99 / (((float4)(__3__36__0__0__g_tiledRadianceCachePlanePrev.Load(int3(_288, _287, 0)))).w);
-      _304 = _99 / (((float4)(__3__36__0__0__g_tiledRadianceCachePlanePrev.Load(int3(_286, _287, 0)))).w);
-      _305 = _99 / (((float4)(__3__36__0__0__g_tiledRadianceCachePlanePrev.Load(int3(_286, _275, 0)))).w);
-      _306 = _99 / (((float4)(__3__36__0__0__g_tiledRadianceCachePlanePrev.Load(int3(_288, _289, 0)))).w);
-      _307 = (uint)((uint)(_165)) + (uint)(-1);
-      _317 = (((int)((uint)((uint)((uint)(_307)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_165)) + (uint)(-1640531528)))) ^ ((int)((uint)((uint)(_307)) >> 5) + (int)(-939442524));
+      _303 = _nearFarProj.x / (((float4)(__3__36__0__0__g_tiledRadianceCachePlanePrev.Load(int3(_288, _287, 0)))).w);
+      _304 = _nearFarProj.x / (((float4)(__3__36__0__0__g_tiledRadianceCachePlanePrev.Load(int3(_286, _287, 0)))).w);
+      _305 = _nearFarProj.x / (((float4)(__3__36__0__0__g_tiledRadianceCachePlanePrev.Load(int3(_286, _275, 0)))).w);
+      _306 = _nearFarProj.x / (((float4)(__3__36__0__0__g_tiledRadianceCachePlanePrev.Load(int3(_288, _289, 0)))).w);
+      _307 = (uint)((uint)(_frameNumber.x)) + (uint)(-1);
+      _317 = (((int)((uint)((uint)((uint)(_307)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_frameNumber.x)) + (uint)(-1640531528)))) ^ ((int)((uint)((uint)(_307)) >> 5) + (int)(-939442524));
       _318 = (uint)((uint)(_288)) + (uint)((uint)(_317));
-      _319 = (uint)((uint)(_318)) + (uint)((uint)((uint)(_287)) * (uint)((uint)((uint)((uint)(_53)) >> 5)));
+      _319 = (uint)((uint)(_318)) + (uint)((uint)((uint)(_287)) * (uint)((uint)((uint)((uint)(_bufferSizeAndInvSize.x)) >> 5)));
       _327 = (uint)((uint)((((int)((uint)((uint)((uint)(_319)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_319)) + (uint)(-1640531527)))) ^ ((int)((uint)((uint)((uint)((uint)(_319)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_307));
       _335 = (uint)((uint)((((int)((uint)((uint)((uint)(_327)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_327)) + (uint)(1013904242)))) ^ ((int)((uint)((uint)(_327)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_319));
       _343 = (uint)((uint)((((int)((uint)((uint)((uint)(_335)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_335)) + (uint)(1013904242)))) ^ ((int)((uint)((uint)((uint)((uint)(_335)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_327));
@@ -755,31 +630,12 @@ void main(
       _459 = ((int)((uint)(floor(((float)((uint)((uint)(((int)((uint)((uint)(_452)) * (uint)(48271))) & 16777215)))) * 9.536147e-07f)))) & 15;
       _472 = (int)((int)((uint)((uint)(_288)) << 5)) | (int)(16);
       _473 = (int)((int)((uint)((uint)(_287)) << 5)) | (int)(16);
-      _481 = _bufferSizeAndInvSize.z;
-      _482 = _bufferSizeAndInvSize.w;
-      _485 = ((_481 * 2.0f) * (((float)((uint)((uint)((uint)((uint)(_global_0[min((uint)(((int)((uint)(0) + (uint)((uint)((uint)(_459)) * (uint)(2))))), 31u)])) << 1) + (uint)((uint)(_472))))) + 0.5f)) + -1.0f;
-      _488 = 1.0f - ((_482 * 2.0f) * (((float)((uint)((uint)((uint)((uint)(_global_0[min((uint)(((int)((uint)(1) + (uint)((uint)((uint)(_459)) * (uint)(2))))), 31u)])) << 1) + (uint)((uint)(_473))))) + 0.5f));
+      _485 = ((_bufferSizeAndInvSize.z * 2.0f) * (((float)((uint)((uint)((uint)((uint)(_global_0[min((uint)(((int)((uint)(0) + (uint)((uint)((uint)(_459)) * (uint)(2))))), 31u)])) << 1) + (uint)((uint)(_472))))) + 0.5f)) + -1.0f;
+      _488 = 1.0f - ((_bufferSizeAndInvSize.w * 2.0f) * (((float)((uint)((uint)((uint)((uint)(_global_0[min((uint)(((int)((uint)(1) + (uint)((uint)((uint)(_459)) * (uint)(2))))), 31u)])) << 1) + (uint)((uint)(_473))))) + 0.5f));
       _489 = max(1e-07f, _303);
-      _491 = _invViewProjRelative[0].x;
-      _492 = _invViewProjRelative[1].x;
-      _493 = _invViewProjRelative[2].x;
-      _494 = _invViewProjRelative[3].x;
-      _496 = _invViewProjRelative[0].y;
-      _497 = _invViewProjRelative[1].y;
-      _498 = _invViewProjRelative[2].y;
-      _499 = _invViewProjRelative[3].y;
-      _501 = _invViewProjRelative[0].z;
-      _502 = _invViewProjRelative[1].z;
-      _503 = _invViewProjRelative[2].z;
-      _504 = _invViewProjRelative[3].z;
-      _506 = _invViewProjRelative[0].w;
-      _507 = _invViewProjRelative[1].w;
-      _508 = _invViewProjRelative[2].w;
-      _509 = _invViewProjRelative[3].w;
-      _525 = mad(_504, _489, mad(_499, _488, (_485 * _494))) + _509;
-      _529 = _bufferSizeAndInvSize.x;
+      _525 = mad((_invViewProjRelative[3].z), _489, mad((_invViewProjRelative[3].y), _488, (_485 * (_invViewProjRelative[3].x)))) + (_invViewProjRelative[3].w);
       _533 = (uint)((uint)(_286)) + (uint)((uint)(_317));
-      _534 = (uint)((uint)((uint)((uint)((uint)(_529)) >> 5)) * (uint)((uint)(_287))) + (uint)((uint)(_533));
+      _534 = (uint)((uint)((uint)((uint)((uint)(_bufferSizeAndInvSize.x)) >> 5)) * (uint)((uint)(_287))) + (uint)((uint)(_533));
       _542 = (uint)((uint)((((int)((uint)((uint)((uint)(_534)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_534)) + (uint)(-1640531527)))) ^ ((int)((uint)((uint)((uint)((uint)(_534)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_307));
       _550 = (uint)((uint)((((int)((uint)((uint)((uint)(_542)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_542)) + (uint)(1013904242)))) ^ ((int)((uint)((uint)(_542)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_534));
       _558 = (uint)((uint)((((int)((uint)((uint)((uint)(_550)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_550)) + (uint)(1013904242)))) ^ ((int)((uint)((uint)((uint)((uint)(_550)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_542));
@@ -802,30 +658,11 @@ void main(
       }
       _674 = ((int)((uint)(floor(((float)((uint)((uint)(((int)((uint)((uint)(_667)) * (uint)(48271))) & 16777215)))) * 9.536147e-07f)))) & 15;
       _686 = (int)((int)((uint)((uint)(_286)) << 5)) | (int)(16);
-      _694 = _bufferSizeAndInvSize.z;
-      _695 = _bufferSizeAndInvSize.w;
-      _698 = ((_694 * 2.0f) * (((float)((uint)((uint)((uint)((uint)(_global_0[min((uint)(((int)((uint)(0) + (uint)((uint)((uint)(_674)) * (uint)(2))))), 31u)])) << 1) + (uint)((uint)(_686))))) + 0.5f)) + -1.0f;
-      _701 = 1.0f - ((_695 * 2.0f) * (((float)((uint)((uint)((uint)((uint)(_global_0[min((uint)(((int)((uint)(1) + (uint)((uint)((uint)(_674)) * (uint)(2))))), 31u)])) << 1) + (uint)((uint)(_473))))) + 0.5f));
+      _698 = ((_bufferSizeAndInvSize.z * 2.0f) * (((float)((uint)((uint)((uint)((uint)(_global_0[min((uint)(((int)((uint)(0) + (uint)((uint)((uint)(_674)) * (uint)(2))))), 31u)])) << 1) + (uint)((uint)(_686))))) + 0.5f)) + -1.0f;
+      _701 = 1.0f - ((_bufferSizeAndInvSize.w * 2.0f) * (((float)((uint)((uint)((uint)((uint)(_global_0[min((uint)(((int)((uint)(1) + (uint)((uint)((uint)(_674)) * (uint)(2))))), 31u)])) << 1) + (uint)((uint)(_473))))) + 0.5f));
       _702 = max(1e-07f, _304);
-      _704 = _invViewProjRelative[0].x;
-      _705 = _invViewProjRelative[1].x;
-      _706 = _invViewProjRelative[2].x;
-      _707 = _invViewProjRelative[3].x;
-      _709 = _invViewProjRelative[0].y;
-      _710 = _invViewProjRelative[1].y;
-      _711 = _invViewProjRelative[2].y;
-      _712 = _invViewProjRelative[3].y;
-      _714 = _invViewProjRelative[0].z;
-      _715 = _invViewProjRelative[1].z;
-      _716 = _invViewProjRelative[2].z;
-      _717 = _invViewProjRelative[3].z;
-      _719 = _invViewProjRelative[0].w;
-      _720 = _invViewProjRelative[1].w;
-      _721 = _invViewProjRelative[2].w;
-      _722 = _invViewProjRelative[3].w;
-      _738 = mad(_717, _702, mad(_712, _701, (_698 * _707))) + _722;
-      _742 = _bufferSizeAndInvSize.x;
-      _746 = (uint)((uint)((uint)((uint)((uint)(_742)) >> 5)) * (uint)((uint)(_275))) + (uint)((uint)(_533));
+      _738 = mad((_invViewProjRelative[3].z), _702, mad((_invViewProjRelative[3].y), _701, (_698 * (_invViewProjRelative[3].x)))) + (_invViewProjRelative[3].w);
+      _746 = (uint)((uint)((uint)((uint)((uint)(_bufferSizeAndInvSize.x)) >> 5)) * (uint)((uint)(_275))) + (uint)((uint)(_533));
       _754 = (uint)((uint)((((int)((uint)((uint)((uint)(_746)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_746)) + (uint)(-1640531527)))) ^ ((int)((uint)((uint)((uint)((uint)(_746)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_307));
       _762 = (uint)((uint)((((int)((uint)((uint)((uint)(_754)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_754)) + (uint)(1013904242)))) ^ ((int)((uint)((uint)(_754)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_746));
       _770 = (uint)((uint)((((int)((uint)((uint)((uint)(_762)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_762)) + (uint)(1013904242)))) ^ ((int)((uint)((uint)((uint)((uint)(_762)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_754));
@@ -847,30 +684,11 @@ void main(
         _879 = _858;
       }
       _886 = ((int)((uint)(floor(((float)((uint)((uint)(((int)((uint)((uint)(_879)) * (uint)(48271))) & 16777215)))) * 9.536147e-07f)))) & 15;
-      _906 = _bufferSizeAndInvSize.z;
-      _907 = _bufferSizeAndInvSize.w;
-      _910 = ((_906 * 2.0f) * (((float)((uint)((uint)((uint)((uint)(_global_0[min((uint)(((int)((uint)(0) + (uint)((uint)((uint)(_886)) * (uint)(2))))), 31u)])) << 1) + (uint)((uint)(_686))))) + 0.5f)) + -1.0f;
-      _913 = 1.0f - ((_907 * 2.0f) * (((float)((uint)((uint)((uint)((uint)(_global_0[min((uint)(((int)((uint)(1) + (uint)((uint)((uint)(_886)) * (uint)(2))))), 31u)])) << 1) + (uint)((uint)((int)((int)((uint)((uint)(_275)) << 5)) | (int)(16)))))) + 0.5f));
+      _910 = ((_bufferSizeAndInvSize.z * 2.0f) * (((float)((uint)((uint)((uint)((uint)(_global_0[min((uint)(((int)((uint)(0) + (uint)((uint)((uint)(_886)) * (uint)(2))))), 31u)])) << 1) + (uint)((uint)(_686))))) + 0.5f)) + -1.0f;
+      _913 = 1.0f - ((_bufferSizeAndInvSize.w * 2.0f) * (((float)((uint)((uint)((uint)((uint)(_global_0[min((uint)(((int)((uint)(1) + (uint)((uint)((uint)(_886)) * (uint)(2))))), 31u)])) << 1) + (uint)((uint)((int)((int)((uint)((uint)(_275)) << 5)) | (int)(16)))))) + 0.5f));
       _914 = max(1e-07f, _305);
-      _916 = _invViewProjRelative[0].x;
-      _917 = _invViewProjRelative[1].x;
-      _918 = _invViewProjRelative[2].x;
-      _919 = _invViewProjRelative[3].x;
-      _921 = _invViewProjRelative[0].y;
-      _922 = _invViewProjRelative[1].y;
-      _923 = _invViewProjRelative[2].y;
-      _924 = _invViewProjRelative[3].y;
-      _926 = _invViewProjRelative[0].z;
-      _927 = _invViewProjRelative[1].z;
-      _928 = _invViewProjRelative[2].z;
-      _929 = _invViewProjRelative[3].z;
-      _931 = _invViewProjRelative[0].w;
-      _932 = _invViewProjRelative[1].w;
-      _933 = _invViewProjRelative[2].w;
-      _934 = _invViewProjRelative[3].w;
-      _950 = mad(_929, _914, mad(_924, _913, (_910 * _919))) + _934;
-      _954 = _bufferSizeAndInvSize.x;
-      _958 = (uint)((uint)((uint)((uint)((uint)(_954)) >> 5)) * (uint)((uint)(_289))) + (uint)((uint)(_318));
+      _950 = mad((_invViewProjRelative[3].z), _914, mad((_invViewProjRelative[3].y), _913, (_910 * (_invViewProjRelative[3].x)))) + (_invViewProjRelative[3].w);
+      _958 = (uint)((uint)((uint)((uint)((uint)(_bufferSizeAndInvSize.x)) >> 5)) * (uint)((uint)(_289))) + (uint)((uint)(_318));
       _966 = (uint)((uint)((((int)((uint)((uint)((uint)(_958)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_958)) + (uint)(-1640531527)))) ^ ((int)((uint)((uint)((uint)((uint)(_958)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_307));
       _974 = (uint)((uint)((((int)((uint)((uint)((uint)(_966)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_966)) + (uint)(1013904242)))) ^ ((int)((uint)((uint)(_966)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_958));
       _982 = (uint)((uint)((((int)((uint)((uint)((uint)(_974)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_974)) + (uint)(1013904242)))) ^ ((int)((uint)((uint)((uint)((uint)(_974)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_966));
@@ -892,53 +710,32 @@ void main(
         _1091 = _1070;
       }
       _1098 = ((int)((uint)(floor(((float)((uint)((uint)(((int)((uint)((uint)(_1091)) * (uint)(48271))) & 16777215)))) * 9.536147e-07f)))) & 15;
-      _1118 = _bufferSizeAndInvSize.z;
-      _1119 = _bufferSizeAndInvSize.w;
-      _1122 = ((_1118 * 2.0f) * (((float)((uint)((uint)((uint)((uint)(_global_0[min((uint)(((int)((uint)(0) + (uint)((uint)((uint)(_1098)) * (uint)(2))))), 31u)])) << 1) + (uint)((uint)(_472))))) + 0.5f)) + -1.0f;
-      _1125 = 1.0f - ((_1119 * 2.0f) * (((float)((uint)((uint)((uint)((uint)(_global_0[min((uint)(((int)((uint)(1) + (uint)((uint)((uint)(_1098)) * (uint)(2))))), 31u)])) << 1) + (uint)((uint)((int)((int)((uint)((uint)(_289)) << 5)) | (int)(16)))))) + 0.5f));
+      _1122 = ((_bufferSizeAndInvSize.z * 2.0f) * (((float)((uint)((uint)((uint)((uint)(_global_0[min((uint)(((int)((uint)(0) + (uint)((uint)((uint)(_1098)) * (uint)(2))))), 31u)])) << 1) + (uint)((uint)(_472))))) + 0.5f)) + -1.0f;
+      _1125 = 1.0f - ((_bufferSizeAndInvSize.w * 2.0f) * (((float)((uint)((uint)((uint)((uint)(_global_0[min((uint)(((int)((uint)(1) + (uint)((uint)((uint)(_1098)) * (uint)(2))))), 31u)])) << 1) + (uint)((uint)((int)((int)((uint)((uint)(_289)) << 5)) | (int)(16)))))) + 0.5f));
       _1126 = max(1e-07f, _306);
-      _1128 = _invViewProjRelative[0].x;
-      _1129 = _invViewProjRelative[1].x;
-      _1130 = _invViewProjRelative[2].x;
-      _1131 = _invViewProjRelative[3].x;
-      _1133 = _invViewProjRelative[0].y;
-      _1134 = _invViewProjRelative[1].y;
-      _1135 = _invViewProjRelative[2].y;
-      _1136 = _invViewProjRelative[3].y;
-      _1138 = _invViewProjRelative[0].z;
-      _1139 = _invViewProjRelative[1].z;
-      _1140 = _invViewProjRelative[2].z;
-      _1141 = _invViewProjRelative[3].z;
-      _1143 = _invViewProjRelative[0].w;
-      _1144 = _invViewProjRelative[1].w;
-      _1145 = _invViewProjRelative[2].w;
-      _1146 = _invViewProjRelative[3].w;
-      _1162 = mad(_1141, _1126, mad(_1136, _1125, (_1122 * _1131))) + _1146;
+      _1162 = mad((_invViewProjRelative[3].z), _1126, mad((_invViewProjRelative[3].y), _1125, (_1122 * (_invViewProjRelative[3].x)))) + (_invViewProjRelative[3].w);
       _1166 = _101 * _101;
       _1169 = (_1166 * 0.01f) + 0.25f;
-      _1171 = _diffViewPosAccurate.x;
-      _1172 = _diffViewPosAccurate.y;
-      _1173 = _diffViewPosAccurate.z;
-      _1177 = _1171 + (_149 - ((mad(_501, _489, mad(_496, _488, (_485 * _491))) + _506) / _525));
-      _1178 = _1172 + (_150 - ((mad(_502, _489, mad(_497, _488, (_485 * _492))) + _507) / _525));
-      _1179 = _1173 + (_151 - ((mad(_503, _489, mad(_498, _488, (_485 * _493))) + _508) / _525));
-      _1186 = _1171 + (_149 - ((mad(_714, _702, mad(_709, _701, (_698 * _704))) + _719) / _738));
-      _1187 = _1172 + (_150 - ((mad(_715, _702, mad(_710, _701, (_698 * _705))) + _720) / _738));
-      _1188 = _1173 + (_151 - ((mad(_716, _702, mad(_711, _701, (_698 * _706))) + _721) / _738));
-      _1195 = _1171 + (_149 - ((mad(_926, _914, mad(_921, _913, (_910 * _916))) + _931) / _950));
-      _1196 = _1172 + (_150 - ((mad(_927, _914, mad(_922, _913, (_910 * _917))) + _932) / _950));
-      _1197 = _1173 + (_151 - ((mad(_928, _914, mad(_923, _913, (_910 * _918))) + _933) / _950));
-      _1204 = _1171 + (_149 - ((mad(_1138, _1126, mad(_1133, _1125, (_1122 * _1128))) + _1143) / _1162));
-      _1205 = _1172 + (_150 - ((mad(_1139, _1126, mad(_1134, _1125, (_1122 * _1129))) + _1144) / _1162));
-      _1206 = _1173 + (_151 - ((mad(_1140, _1126, mad(_1135, _1125, (_1122 * _1130))) + _1145) / _1162));
-      _1214 = or(((int)_288 < (int)0), ((int)_288 >= (int)_246));
-      _1215 = or(((int)_287 < (int)0), ((int)_287 >= (int)_247));
-      _1220 = or(((int)_286 < (int)0), ((int)_286 >= (int)_246));
+      _1177 = _diffViewPosAccurate.x + (_149 - ((mad((_invViewProjRelative[0].z), _489, mad((_invViewProjRelative[0].y), _488, (_485 * (_invViewProjRelative[0].x)))) + (_invViewProjRelative[0].w)) / _525));
+      _1178 = _diffViewPosAccurate.y + (_150 - ((mad((_invViewProjRelative[1].z), _489, mad((_invViewProjRelative[1].y), _488, (_485 * (_invViewProjRelative[1].x)))) + (_invViewProjRelative[1].w)) / _525));
+      _1179 = _diffViewPosAccurate.z + (_151 - ((mad((_invViewProjRelative[2].z), _489, mad((_invViewProjRelative[2].y), _488, (_485 * (_invViewProjRelative[2].x)))) + (_invViewProjRelative[2].w)) / _525));
+      _1186 = _diffViewPosAccurate.x + (_149 - ((mad((_invViewProjRelative[0].z), _702, mad((_invViewProjRelative[0].y), _701, (_698 * (_invViewProjRelative[0].x)))) + (_invViewProjRelative[0].w)) / _738));
+      _1187 = _diffViewPosAccurate.y + (_150 - ((mad((_invViewProjRelative[1].z), _702, mad((_invViewProjRelative[1].y), _701, (_698 * (_invViewProjRelative[1].x)))) + (_invViewProjRelative[1].w)) / _738));
+      _1188 = _diffViewPosAccurate.z + (_151 - ((mad((_invViewProjRelative[2].z), _702, mad((_invViewProjRelative[2].y), _701, (_698 * (_invViewProjRelative[2].x)))) + (_invViewProjRelative[2].w)) / _738));
+      _1195 = _diffViewPosAccurate.x + (_149 - ((mad((_invViewProjRelative[0].z), _914, mad((_invViewProjRelative[0].y), _913, (_910 * (_invViewProjRelative[0].x)))) + (_invViewProjRelative[0].w)) / _950));
+      _1196 = _diffViewPosAccurate.y + (_150 - ((mad((_invViewProjRelative[1].z), _914, mad((_invViewProjRelative[1].y), _913, (_910 * (_invViewProjRelative[1].x)))) + (_invViewProjRelative[1].w)) / _950));
+      _1197 = _diffViewPosAccurate.z + (_151 - ((mad((_invViewProjRelative[2].z), _914, mad((_invViewProjRelative[2].y), _913, (_910 * (_invViewProjRelative[2].x)))) + (_invViewProjRelative[2].w)) / _950));
+      _1204 = _diffViewPosAccurate.x + (_149 - ((mad((_invViewProjRelative[0].z), _1126, mad((_invViewProjRelative[0].y), _1125, (_1122 * (_invViewProjRelative[0].x)))) + (_invViewProjRelative[0].w)) / _1162));
+      _1205 = _diffViewPosAccurate.y + (_150 - ((mad((_invViewProjRelative[1].z), _1126, mad((_invViewProjRelative[1].y), _1125, (_1122 * (_invViewProjRelative[1].x)))) + (_invViewProjRelative[1].w)) / _1162));
+      _1206 = _diffViewPosAccurate.z + (_151 - ((mad((_invViewProjRelative[2].z), _1126, mad((_invViewProjRelative[2].y), _1125, (_1122 * (_invViewProjRelative[2].x)))) + (_invViewProjRelative[2].w)) / _1162));
+      _1214 = ((int)_288 < (int)0) || ((int)_288 >= (int)_246);
+      _1215 = ((int)_287 < (int)0) || ((int)_287 >= (int)_247);
+      _1220 = ((int)_286 < (int)0) || ((int)_286 >= (int)_246);
       _1233 = _101 * 0.05f;
-      _1238 = max(0.0f, (select(or(_1215, _1214), 0.0f, dot(float3(_1177, _1178, _1179), float3(_1177, _1178, _1179))) - _1233));
-      _1239 = max(0.0f, (select(or(_1220, _1215), 0.0f, dot(float3(_1186, _1187, _1188), float3(_1186, _1187, _1188))) - _1233));
-      _1240 = max(0.0f, (select(or(or(((int)_275 < (int)0), ((int)_275 >= (int)_247)), _1220), 0.0f, dot(float3(_1195, _1196, _1197), float3(_1195, _1196, _1197))) - _1233));
-      _1241 = max(0.0f, (select(or(_1214, or(((int)_289 < (int)0), ((int)_289 >= (int)_247))), 0.0f, dot(float3(_1204, _1205, _1206), float3(_1204, _1205, _1206))) - _1233));
+      _1238 = max(0.0f, (select((_1215 || _1214), 0.0f, dot(float3(_1177, _1178, _1179), float3(_1177, _1178, _1179))) - _1233));
+      _1239 = max(0.0f, (select((_1220 || _1215), 0.0f, dot(float3(_1186, _1187, _1188), float3(_1186, _1187, _1188))) - _1233));
+      _1240 = max(0.0f, (select(((((int)_275 < (int)0) || ((int)_275 >= (int)_247)) || _1220), 0.0f, dot(float3(_1195, _1196, _1197), float3(_1195, _1196, _1197))) - _1233));
+      _1241 = max(0.0f, (select((_1214 || (((int)_289 < (int)0) || ((int)_289 >= (int)_247))), 0.0f, dot(float3(_1204, _1205, _1206), float3(_1204, _1205, _1206))) - _1233));
       _1250 = min(0.0f, (-0.0f - (abs(dot(float3(_85, _86, _87), float3(_1177, _1178, _1179))) - _1233)));
       _1251 = min(0.0f, (-0.0f - (abs(dot(float3(_85, _86, _87), float3(_1186, _1187, _1188))) - _1233)));
       _1252 = min(0.0f, (-0.0f - (abs(dot(float3(_85, _86, _87), float3(_1195, _1196, _1197))) - _1233)));
@@ -953,8 +750,8 @@ void main(
       _1309 = min((select((_1240 > _1169), 0.0f, exp2(((max(0.0f, (_1240 - _1256)) * -5.0f) - (_1256 * 50.0f)) * _1278)) * ((float)((bool)(_305 > 4e-07f)))), _291);
       _1310 = min((select((_1241 > _1169), 0.0f, exp2(((max(0.0f, (_1241 - _1257)) * -5.0f) - (_1257 * 50.0f)) * _1278)) * ((float)((bool)(_306 > 4e-07f)))), _290);
       _1313 = 1.0f / max(1e-06f, dot(float4(_1307, _1308, _1309, _1310), float4(1.0f, 1.0f, 1.0f, 1.0f)));
-      _1324 = (((int)((uint)((uint)((uint)(_165)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_165)) + (uint)(-1640531527)))) ^ ((int)((uint)((uint)(_165)) >> 5) + (int)(-939442524));
-      _1332 = (uint)((uint)((((int)((uint)((uint)((uint)(_1324)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_1324)) + (uint)(-1640531527)))) ^ ((int)((uint)((uint)((uint)((uint)(_1324)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_165));
+      _1324 = (((int)((uint)((uint)((uint)(_frameNumber.x)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_frameNumber.x)) + (uint)(-1640531527)))) ^ ((int)((uint)((uint)(_frameNumber.x)) >> 5) + (int)(-939442524));
+      _1332 = (uint)((uint)((((int)((uint)((uint)((uint)(_1324)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_1324)) + (uint)(-1640531527)))) ^ ((int)((uint)((uint)((uint)((uint)(_1324)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_frameNumber.x));
       _1340 = (uint)((uint)((((int)((uint)((uint)((uint)(_1332)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_1332)) + (uint)(1013904242)))) ^ ((int)((uint)((uint)(_1332)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_1324));
       _1348 = (uint)((uint)((((int)((uint)((uint)((uint)(_1340)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_1340)) + (uint)(1013904242)))) ^ ((int)((uint)((uint)((uint)((uint)(_1340)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_1332));
       _1356 = (uint)((uint)((((int)((uint)((uint)((uint)(_1348)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_1348)) + (uint)(-626627285)))) ^ ((int)((uint)((uint)(_1348)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_1340));
@@ -974,8 +771,7 @@ void main(
       } else {
         _1457 = _1436;
       }
-      _1464 = _terrainNormalParams.z;
-      _1465 = ((((float)((uint)((uint)(((int)((uint)((uint)(_1457)) * (uint)(48271))) & 16777215)))) * 5.8516725e-09f) + -0.049087387f) * _1464;
+      _1465 = ((((float)((uint)((uint)(((int)((uint)((uint)(_1457)) * (uint)(48271))) & 16777215)))) * 5.8516725e-09f) + -0.049087387f) * _terrainNormalParams.z;
       _1466 = sin(_1465);
       _1467 = cos(_1465);
       _1470 = (int)((int)((uint)((uint)(_288)) << 3)) | (int)(_15);
@@ -1011,10 +807,59 @@ void main(
       _1532 = select(_1528, _290, (_1313 * _1310));
       if (!(_1527 >= 0.03125f)) {
         _2020 = _1324;
-        __defer_162_2019 = true;
+        _2024 = (uint)((uint)(_2020)) + (uint)((uint)((_56 * _89) + _88));
+        _2032 = (uint)((uint)((((int)((uint)((uint)((uint)(_2024)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_2024)) + (uint)(-1640531527)))) ^ ((int)((uint)((uint)((uint)((uint)(_2024)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_frameNumber.x));
+        _2040 = (uint)((uint)((((int)((uint)((uint)((uint)(_2032)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_2032)) + (uint)(1013904242)))) ^ ((int)((uint)((uint)(_2032)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_2024));
+        _2048 = (uint)((uint)((((int)((uint)((uint)((uint)(_2040)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_2040)) + (uint)(1013904242)))) ^ ((int)((uint)((uint)((uint)((uint)(_2040)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_2032));
+        _2056 = (uint)((uint)((((int)((uint)((uint)((uint)(_2048)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_2048)) + (uint)(-626627285)))) ^ ((int)((uint)((uint)(_2048)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_2040));
+        _2064 = (uint)((uint)((((int)((uint)((uint)((uint)(_2056)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_2056)) + (uint)(-626627285)))) ^ ((int)((uint)((uint)((uint)((uint)(_2056)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_2048));
+        _2072 = (uint)((uint)((((int)((uint)((uint)((uint)(_2064)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_2064)) + (uint)(2027808484)))) ^ ((int)((uint)((uint)(_2064)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_2056));
+        _2080 = (uint)((uint)((((int)((uint)((uint)((uint)(_2072)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_2072)) + (uint)(2027808484)))) ^ ((int)((uint)((uint)((uint)((uint)(_2072)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_2064));
+        _2088 = (uint)((uint)((((int)((uint)((uint)((uint)(_2080)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_2080)) + (uint)(387276957)))) ^ ((int)((uint)((uint)(_2080)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_2072));
+        _2096 = (uint)((uint)((((int)((uint)((uint)((uint)(_2088)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_2088)) + (uint)(387276957)))) ^ ((int)((uint)((uint)((uint)((uint)(_2088)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_2080));
+        _2104 = (uint)((uint)((((int)((uint)((uint)((uint)(_2096)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_2096)) + (uint)(-1253254570)))) ^ ((int)((uint)((uint)(_2096)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_2088));
+        _2112 = (uint)((uint)((((int)((uint)((uint)((uint)(_2104)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_2104)) + (uint)(-1253254570)))) ^ ((int)((uint)((uint)((uint)((uint)(_2104)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_2096));
+        _2120 = (uint)((uint)((((int)((uint)((uint)((uint)(_2112)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_2112)) + (uint)(1401181199)))) ^ ((int)((uint)((uint)(_2112)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_2104));
+        _2128 = (uint)((uint)((((int)((uint)((uint)((uint)(_2120)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_2120)) + (uint)(1401181199)))) ^ ((int)((uint)((uint)((uint)((uint)(_2120)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_2112));
+        _2136 = (uint)((uint)((((int)((uint)((uint)((uint)(_2128)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_2128)) + (uint)(-239350328)))) ^ ((int)((uint)((uint)(_2128)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_2120));
+        _2144 = (uint)((uint)((((int)((uint)((uint)((uint)(_2136)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_2136)) + (uint)(-239350328)))) ^ ((int)((uint)((uint)((uint)((uint)(_2136)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_2128));
+        if ((_2136 & 16777215) == 0) {
+          _2157 = ((int)((uint)((uint)((((int)((uint)((uint)((uint)(_2144)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_2144)) + (uint)(-1879881855)))) ^ ((int)((uint)((uint)(_2144)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_2136))));
+        } else {
+          _2157 = _2136;
+        }
+        _2162 = (uint)(((float)((uint)((uint)(((int)((uint)((uint)(_2157)) * (uint)(48271))) & 16777215)))) * 3.8146914e-06f);
+        _2169 = frac((((float)((uint)((uint)(_2162)))) * 0.015625f) + (((float)((uint)((uint)(_186 & 65535)))) * 1.5258789e-05f));
+        _2172 = (float)((uint)((uint)(reversebits(_2162) ^ _187)));
+        if (!(_163) || ((_163) && (!(_renderParams.w == 0.0f)))) {
+          _2190 = _2169 * 6.2831855f;
+          _2191 = sqrt(_2172 * 2.3283064e-10f);
+          _2194 = sqrt(1.0f - (_2191 * _2191));
+          _2200 = 1.0f;
+          _2201 = (cos(_2190) * _2194);
+          _2202 = (sin(_2190) * _2194);
+          _2203 = _2191;
+        } else {
+          _2179 = _2169 * 6.2831855f;
+          _2181 = 1.0f - (_2172 * 4.656613e-10f);
+          _2184 = sqrt(1.0f - (_2181 * _2181));
+          _2200 = 0.5f;
+          _2201 = (cos(_2179) * _2184);
+          _2202 = (sin(_2179) * _2184);
+          _2203 = _2181;
+        }
+        _2205 = select((_87 >= 0.0f), 1.0f, -1.0f);
+        _2208 = -0.0f - (1.0f / (_2205 + _87));
+        _2209 = _86 * _2208;
+        _2210 = _2209 * _85;
+        _2211 = _2205 * _85;
+        _2230 = mad(_2203, _85, mad(_2202, _2210, ((((_2211 * _85) * _2208) + 1.0f) * _2201)));
+        _2231 = mad(_2203, _86, mad(_2202, (_2205 + (_2209 * _86)), ((_2201 * _2205) * _2210)));
+        _2232 = mad(_2203, _87, mad(_2202, (-0.0f - _86), (-0.0f - (_2211 * _2201))));
+        _2233 = _2200;
       } else {
         _1538 = (uint)((uint)(_1324)) + (uint)((uint)((_56 * _89) + _88));
-        _1546 = (uint)((uint)((((int)((uint)((uint)((uint)(_1538)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_1538)) + (uint)(-1640531527)))) ^ ((int)((uint)((uint)((uint)((uint)(_1538)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_165));
+        _1546 = (uint)((uint)((((int)((uint)((uint)((uint)(_1538)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_1538)) + (uint)(-1640531527)))) ^ ((int)((uint)((uint)((uint)((uint)(_1538)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_frameNumber.x));
         _1554 = (uint)((uint)((((int)((uint)((uint)((uint)(_1546)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_1546)) + (uint)(1013904242)))) ^ ((int)((uint)((uint)(_1546)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_1538));
         _1562 = (uint)((uint)((((int)((uint)((uint)((uint)(_1554)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_1554)) + (uint)(1013904242)))) ^ ((int)((uint)((uint)((uint)((uint)(_1554)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_1546));
         _1570 = (uint)((uint)((((int)((uint)((uint)((uint)(_1562)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_1562)) + (uint)(-626627285)))) ^ ((int)((uint)((uint)(_1562)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_1554));
@@ -1047,133 +892,244 @@ void main(
               _1686 = _1734;
               continue;
             }
-            break;
-            break;
-          }
-          _1682 = (int)(_1680) + (int)(1);
-          if (!(_1682 == 8)) {
-            _1679 = _1733;
-            _1680 = _1682;
-            continue;
-          }
-          _1737 = 1.0f;
-          _1738 = 0;
-          _1739 = 0.0f;
-          _1740 = 0;
-          _1741 = 0;
-          break;
-          break;
-        }
-        while(true) {
-          _1744 = 0;
-          _1745 = _1739;
-          int __loop_exit_1743 = -1;
-          while(true) {
-            // [sem: expr_sat]
-            _1791 = saturate(dot(float3(_85, _86, _87), float3((_global_2[min((uint)(((int)((uint)(0) + (uint)((uint)((uint)((uint)(_1744)) + (uint)((uint)((uint)(_1738)) * (uint)(8))) * (uint)(3))))), 191u)]), (_global_2[min((uint)(((int)((uint)(1) + (uint)((uint)((uint)((uint)(_1744)) + (uint)((uint)((uint)(_1738)) * (uint)(8))) * (uint)(3))))), 191u)]), (_global_2[min((uint)(((int)((uint)(2) + (uint)((uint)((uint)((uint)(_1744)) + (uint)((uint)((uint)(_1738)) * (uint)(8))) * (uint)(3))))), 191u)])))) * dot(float4((_global_1[min((uint)(((int)((uint)(0) + (uint)((uint)((uint)((uint)(_1744)) + (uint)((uint)((uint)(_1738)) * (uint)(8))) * (uint)(4))))), 255u)]), (_global_1[min((uint)(((int)((uint)(1) + (uint)((uint)((uint)((uint)(_1744)) + (uint)((uint)((uint)(_1738)) * (uint)(8))) * (uint)(4))))), 255u)]), (_global_1[min((uint)(((int)((uint)(2) + (uint)((uint)((uint)((uint)(_1744)) + (uint)((uint)((uint)(_1738)) * (uint)(8))) * (uint)(4))))), 255u)]), (_global_1[min((uint)(((int)((uint)(3) + (uint)((uint)((uint)((uint)(_1744)) + (uint)((uint)((uint)(_1738)) * (uint)(8))) * (uint)(4))))), 255u)])), float4(_1529, _1530, _1531, _1532));
-            _1792 = _1791 + _1745;
-            if (((((float)((uint)((uint)(((int)((uint)((uint)(_1671)) * (uint)(48271))) & 16777215)))) * 5.9604645e-08f) * _1733) < _1792) {
-              __loop_exit_1743 = 0;
-              break;
-            } else {
-              _1795 = (int)(_1744) + (int)(1);
-              if ((uint)_1795 < (uint)8) {
-                _1744 = _1795;
-                _1745 = _1792;
-                continue;
-              } else {
-                _1802 = true;
-                _1803 = _1741;
-                _1804 = _1740;
-                _1805 = _1737;
+            while(true) {
+              _1682 = (int)(_1680) + (int)(1);
+              if (!(_1682 == 8)) {
+                _1679 = _1733;
+                _1680 = _1682;
+                __loop_jump_target = 1678;
+                break;
               }
+              while(true) {
+                _1737 = 1.0f;
+                _1738 = 0;
+                _1739 = 0.0f;
+                _1740 = 0;
+                _1741 = 0;
+                while(true) {
+                  _1744 = 0;
+                  _1745 = _1739;
+                  while(true) {
+                    // [sem: expr_sat]
+                    _1791 = saturate(dot(float3(_85, _86, _87), float3((_global_2[min((uint)(((int)((uint)(0) + (uint)((uint)((uint)((uint)(_1744)) + (uint)((uint)((uint)(_1738)) * (uint)(8))) * (uint)(3))))), 191u)]), (_global_2[min((uint)(((int)((uint)(1) + (uint)((uint)((uint)((uint)(_1744)) + (uint)((uint)((uint)(_1738)) * (uint)(8))) * (uint)(3))))), 191u)]), (_global_2[min((uint)(((int)((uint)(2) + (uint)((uint)((uint)((uint)(_1744)) + (uint)((uint)((uint)(_1738)) * (uint)(8))) * (uint)(3))))), 191u)])))) * dot(float4((_global_1[min((uint)(((int)((uint)(0) + (uint)((uint)((uint)((uint)(_1744)) + (uint)((uint)((uint)(_1738)) * (uint)(8))) * (uint)(4))))), 255u)]), (_global_1[min((uint)(((int)((uint)(1) + (uint)((uint)((uint)((uint)(_1744)) + (uint)((uint)((uint)(_1738)) * (uint)(8))) * (uint)(4))))), 255u)]), (_global_1[min((uint)(((int)((uint)(2) + (uint)((uint)((uint)((uint)(_1744)) + (uint)((uint)((uint)(_1738)) * (uint)(8))) * (uint)(4))))), 255u)]), (_global_1[min((uint)(((int)((uint)(3) + (uint)((uint)((uint)((uint)(_1744)) + (uint)((uint)((uint)(_1738)) * (uint)(8))) * (uint)(4))))), 255u)])), float4(_1529, _1530, _1531, _1532));
+                    _1792 = _1791 + _1745;
+                    if (((((float)((uint)((uint)(((int)((uint)((uint)(_1671)) * (uint)(48271))) & 16777215)))) * 5.9604645e-08f) * _1733) < _1792) {
+                      _1802 = false;
+                      _1803 = _1744;
+                      _1804 = _1738;
+                      _1805 = ((_1791 * 32.0f) / _1733);
+                    } else {
+                      _1795 = (int)(_1744) + (int)(1);
+                      if ((uint)_1795 < (uint)8) {
+                        _1744 = _1795;
+                        _1745 = _1792;
+                        continue;
+                      } else {
+                        _1802 = true;
+                        _1803 = _1741;
+                        _1804 = _1740;
+                        _1805 = _1737;
+                      }
+                    }
+                    _1806 = (int)(_1738) + (int)(1);
+                    if (((uint)_1806 < (uint)8) && _1802) {
+                      _1737 = _1805;
+                      _1738 = _1806;
+                      _1739 = _1792;
+                      _1740 = _1804;
+                      _1741 = _1803;
+                      __loop_jump_target = 1736;
+                      break;
+                    }
+                    while(true) {
+                      if (_1802) {
+                        _2020 = _1324;
+                        _2024 = (uint)((uint)(_2020)) + (uint)((uint)((_56 * _89) + _88));
+                        _2032 = (uint)((uint)((((int)((uint)((uint)((uint)(_2024)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_2024)) + (uint)(-1640531527)))) ^ ((int)((uint)((uint)((uint)((uint)(_2024)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_frameNumber.x));
+                        _2040 = (uint)((uint)((((int)((uint)((uint)((uint)(_2032)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_2032)) + (uint)(1013904242)))) ^ ((int)((uint)((uint)(_2032)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_2024));
+                        _2048 = (uint)((uint)((((int)((uint)((uint)((uint)(_2040)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_2040)) + (uint)(1013904242)))) ^ ((int)((uint)((uint)((uint)((uint)(_2040)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_2032));
+                        _2056 = (uint)((uint)((((int)((uint)((uint)((uint)(_2048)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_2048)) + (uint)(-626627285)))) ^ ((int)((uint)((uint)(_2048)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_2040));
+                        _2064 = (uint)((uint)((((int)((uint)((uint)((uint)(_2056)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_2056)) + (uint)(-626627285)))) ^ ((int)((uint)((uint)((uint)((uint)(_2056)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_2048));
+                        _2072 = (uint)((uint)((((int)((uint)((uint)((uint)(_2064)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_2064)) + (uint)(2027808484)))) ^ ((int)((uint)((uint)(_2064)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_2056));
+                        _2080 = (uint)((uint)((((int)((uint)((uint)((uint)(_2072)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_2072)) + (uint)(2027808484)))) ^ ((int)((uint)((uint)((uint)((uint)(_2072)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_2064));
+                        _2088 = (uint)((uint)((((int)((uint)((uint)((uint)(_2080)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_2080)) + (uint)(387276957)))) ^ ((int)((uint)((uint)(_2080)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_2072));
+                        _2096 = (uint)((uint)((((int)((uint)((uint)((uint)(_2088)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_2088)) + (uint)(387276957)))) ^ ((int)((uint)((uint)((uint)((uint)(_2088)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_2080));
+                        _2104 = (uint)((uint)((((int)((uint)((uint)((uint)(_2096)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_2096)) + (uint)(-1253254570)))) ^ ((int)((uint)((uint)(_2096)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_2088));
+                        _2112 = (uint)((uint)((((int)((uint)((uint)((uint)(_2104)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_2104)) + (uint)(-1253254570)))) ^ ((int)((uint)((uint)((uint)((uint)(_2104)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_2096));
+                        _2120 = (uint)((uint)((((int)((uint)((uint)((uint)(_2112)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_2112)) + (uint)(1401181199)))) ^ ((int)((uint)((uint)(_2112)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_2104));
+                        _2128 = (uint)((uint)((((int)((uint)((uint)((uint)(_2120)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_2120)) + (uint)(1401181199)))) ^ ((int)((uint)((uint)((uint)((uint)(_2120)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_2112));
+                        _2136 = (uint)((uint)((((int)((uint)((uint)((uint)(_2128)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_2128)) + (uint)(-239350328)))) ^ ((int)((uint)((uint)(_2128)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_2120));
+                        _2144 = (uint)((uint)((((int)((uint)((uint)((uint)(_2136)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_2136)) + (uint)(-239350328)))) ^ ((int)((uint)((uint)((uint)((uint)(_2136)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_2128));
+                        if ((_2136 & 16777215) == 0) {
+                          _2157 = ((int)((uint)((uint)((((int)((uint)((uint)((uint)(_2144)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_2144)) + (uint)(-1879881855)))) ^ ((int)((uint)((uint)(_2144)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_2136))));
+                        } else {
+                          _2157 = _2136;
+                        }
+                        _2162 = (uint)(((float)((uint)((uint)(((int)((uint)((uint)(_2157)) * (uint)(48271))) & 16777215)))) * 3.8146914e-06f);
+                        _2169 = frac((((float)((uint)((uint)(_2162)))) * 0.015625f) + (((float)((uint)((uint)(_186 & 65535)))) * 1.5258789e-05f));
+                        _2172 = (float)((uint)((uint)(reversebits(_2162) ^ _187)));
+                        if (!(_163) || ((_163) && (!(_renderParams.w == 0.0f)))) {
+                          _2190 = _2169 * 6.2831855f;
+                          _2191 = sqrt(_2172 * 2.3283064e-10f);
+                          _2194 = sqrt(1.0f - (_2191 * _2191));
+                          _2200 = 1.0f;
+                          _2201 = (cos(_2190) * _2194);
+                          _2202 = (sin(_2190) * _2194);
+                          _2203 = _2191;
+                        } else {
+                          _2179 = _2169 * 6.2831855f;
+                          _2181 = 1.0f - (_2172 * 4.656613e-10f);
+                          _2184 = sqrt(1.0f - (_2181 * _2181));
+                          _2200 = 0.5f;
+                          _2201 = (cos(_2179) * _2184);
+                          _2202 = (sin(_2179) * _2184);
+                          _2203 = _2181;
+                        }
+                        _2205 = select((_87 >= 0.0f), 1.0f, -1.0f);
+                        _2208 = -0.0f - (1.0f / (_2205 + _87));
+                        _2209 = _86 * _2208;
+                        _2210 = _2209 * _85;
+                        _2211 = _2205 * _85;
+                        _2230 = mad(_2203, _85, mad(_2202, _2210, ((((_2211 * _85) * _2208) + 1.0f) * _2201)));
+                        _2231 = mad(_2203, _86, mad(_2202, (_2205 + (_2209 * _86)), ((_2201 * _2205) * _2210)));
+                        _2232 = mad(_2203, _87, mad(_2202, (-0.0f - _86), (-0.0f - (_2211 * _2201))));
+                        _2233 = _2200;
+                      } else {
+                        _1814 = (uint)(((float)((uint)((uint)(((int)((uint)((uint)(_1671)) * (uint)(-1964877855))) & 16777215)))) * 3.8141013e-06f);
+                        _1835 = (uint)((uint)(_frameNumber.x)) + (uint)(-1);
+                        _1838 = ((frac((((float)((uint)((uint)(_1814)))) * 0.015625f) + (((float)((uint)((uint)(_186 & 65535)))) * 1.5258789e-05f)) + ((float)((uint)((uint)(_1803))))) * 0.25f) + -1.0f;
+                        _1839 = (((((((float)((uint)((uint)(_1804)))) + 0.5f) * 0.125f) + -0.0625f) + (((float)((uint)((uint)(reversebits(_1814) ^ _187)))) * 2.910383e-11f)) * 2.0f) + -1.0f;
+                        _1843 = (1.0f - abs(_1838)) - abs(_1839);
+                        _1845 = saturate(-0.0f - _1843);  // [sem: expr_sat]
+                        _1846 = -0.0f - _1845;
+                        _1851 = select((_1838 >= 0.0f), _1846, _1845) + _1838;
+                        _1852 = select((_1839 >= 0.0f), _1846, _1845) + _1839;
+                        _1859 = (((int)((uint)((uint)((uint)(_1835)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_frameNumber.x)) + (uint)(-1640531528)))) ^ ((int)((uint)((uint)(_1835)) >> 5) + (int)(-939442524));
+                        _1867 = (uint)((uint)((((int)((uint)((uint)((uint)(_1859)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_1859)) + (uint)(-1640531527)))) ^ ((int)((uint)((uint)((uint)((uint)(_1859)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_1835));
+                        _1875 = (uint)((uint)((((int)((uint)((uint)((uint)(_1867)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_1867)) + (uint)(1013904242)))) ^ ((int)((uint)((uint)(_1867)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_1859));
+                        _1883 = (uint)((uint)((((int)((uint)((uint)((uint)(_1875)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_1875)) + (uint)(1013904242)))) ^ ((int)((uint)((uint)((uint)((uint)(_1875)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_1867));
+                        _1891 = (uint)((uint)((((int)((uint)((uint)((uint)(_1883)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_1883)) + (uint)(-626627285)))) ^ ((int)((uint)((uint)(_1883)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_1875));
+                        _1899 = (uint)((uint)((((int)((uint)((uint)((uint)(_1891)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_1891)) + (uint)(-626627285)))) ^ ((int)((uint)((uint)((uint)((uint)(_1891)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_1883));
+                        _1907 = (uint)((uint)((((int)((uint)((uint)((uint)(_1899)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_1899)) + (uint)(2027808484)))) ^ ((int)((uint)((uint)(_1899)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_1891));
+                        _1915 = (uint)((uint)((((int)((uint)((uint)((uint)(_1907)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_1907)) + (uint)(2027808484)))) ^ ((int)((uint)((uint)((uint)((uint)(_1907)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_1899));
+                        _1923 = (uint)((uint)((((int)((uint)((uint)((uint)(_1915)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_1915)) + (uint)(387276957)))) ^ ((int)((uint)((uint)(_1915)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_1907));
+                        _1931 = (uint)((uint)((((int)((uint)((uint)((uint)(_1923)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_1923)) + (uint)(387276957)))) ^ ((int)((uint)((uint)((uint)((uint)(_1923)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_1915));
+                        _1939 = (uint)((uint)((((int)((uint)((uint)((uint)(_1931)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_1931)) + (uint)(-1253254570)))) ^ ((int)((uint)((uint)(_1931)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_1923));
+                        _1947 = (uint)((uint)((((int)((uint)((uint)((uint)(_1939)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_1939)) + (uint)(-1253254570)))) ^ ((int)((uint)((uint)((uint)((uint)(_1939)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_1931));
+                        _1955 = (uint)((uint)((((int)((uint)((uint)((uint)(_1947)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_1947)) + (uint)(1401181199)))) ^ ((int)((uint)((uint)(_1947)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_1939));
+                        _1963 = (uint)((uint)((((int)((uint)((uint)((uint)(_1955)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_1955)) + (uint)(1401181199)))) ^ ((int)((uint)((uint)((uint)((uint)(_1955)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_1947));
+                        _1971 = (uint)((uint)((((int)((uint)((uint)((uint)(_1963)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_1963)) + (uint)(-239350328)))) ^ ((int)((uint)((uint)(_1963)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_1955));
+                        _1979 = (uint)((uint)((((int)((uint)((uint)((uint)(_1971)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_1971)) + (uint)(-239350328)))) ^ ((int)((uint)((uint)((uint)((uint)(_1971)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_1963));
+                        if ((_1971 & 16777215) == 0) {
+                          _1992 = ((int)((uint)((uint)((((int)((uint)((uint)((uint)(_1979)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_1979)) + (uint)(-1879881855)))) ^ ((int)((uint)((uint)(_1979)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_1971))));
+                        } else {
+                          _1992 = _1971;
+                        }
+                        _2000 = ((((float)((uint)((uint)(((int)((uint)((uint)(_1992)) * (uint)(48271))) & 16777215)))) * 5.8516725e-09f) + -0.049087387f) * _terrainNormalParams.z;
+                        _2001 = sin(_2000);
+                        _2002 = cos(_2000);
+                        _2004 = rsqrt(dot(float3(_1851, _1843, _1852), float3(_1851, _1843, _1852)));  // [sem: invLength]
+                        _2005 = _2004 * _1851;
+                        _2006 = _2004 * _1843;
+                        _2007 = _2004 * _1852;
+                        _2010 = (_2005 * _2002) + (_2007 * _2001);
+                        _2013 = (_2007 * _2002) - (_2005 * _2001);
+                        _2015 = rsqrt(dot(float3(_2010, _2006, _2013), float3(_2010, _2006, _2013)));  // [sem: invLength]
+                        if (_163) {
+                          _2020 = _1324;
+                          _2024 = (uint)((uint)(_2020)) + (uint)((uint)((_56 * _89) + _88));
+                          _2032 = (uint)((uint)((((int)((uint)((uint)((uint)(_2024)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_2024)) + (uint)(-1640531527)))) ^ ((int)((uint)((uint)((uint)((uint)(_2024)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_frameNumber.x));
+                          _2040 = (uint)((uint)((((int)((uint)((uint)((uint)(_2032)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_2032)) + (uint)(1013904242)))) ^ ((int)((uint)((uint)(_2032)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_2024));
+                          _2048 = (uint)((uint)((((int)((uint)((uint)((uint)(_2040)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_2040)) + (uint)(1013904242)))) ^ ((int)((uint)((uint)((uint)((uint)(_2040)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_2032));
+                          _2056 = (uint)((uint)((((int)((uint)((uint)((uint)(_2048)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_2048)) + (uint)(-626627285)))) ^ ((int)((uint)((uint)(_2048)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_2040));
+                          _2064 = (uint)((uint)((((int)((uint)((uint)((uint)(_2056)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_2056)) + (uint)(-626627285)))) ^ ((int)((uint)((uint)((uint)((uint)(_2056)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_2048));
+                          _2072 = (uint)((uint)((((int)((uint)((uint)((uint)(_2064)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_2064)) + (uint)(2027808484)))) ^ ((int)((uint)((uint)(_2064)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_2056));
+                          _2080 = (uint)((uint)((((int)((uint)((uint)((uint)(_2072)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_2072)) + (uint)(2027808484)))) ^ ((int)((uint)((uint)((uint)((uint)(_2072)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_2064));
+                          _2088 = (uint)((uint)((((int)((uint)((uint)((uint)(_2080)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_2080)) + (uint)(387276957)))) ^ ((int)((uint)((uint)(_2080)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_2072));
+                          _2096 = (uint)((uint)((((int)((uint)((uint)((uint)(_2088)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_2088)) + (uint)(387276957)))) ^ ((int)((uint)((uint)((uint)((uint)(_2088)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_2080));
+                          _2104 = (uint)((uint)((((int)((uint)((uint)((uint)(_2096)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_2096)) + (uint)(-1253254570)))) ^ ((int)((uint)((uint)(_2096)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_2088));
+                          _2112 = (uint)((uint)((((int)((uint)((uint)((uint)(_2104)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_2104)) + (uint)(-1253254570)))) ^ ((int)((uint)((uint)((uint)((uint)(_2104)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_2096));
+                          _2120 = (uint)((uint)((((int)((uint)((uint)((uint)(_2112)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_2112)) + (uint)(1401181199)))) ^ ((int)((uint)((uint)(_2112)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_2104));
+                          _2128 = (uint)((uint)((((int)((uint)((uint)((uint)(_2120)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_2120)) + (uint)(1401181199)))) ^ ((int)((uint)((uint)((uint)((uint)(_2120)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_2112));
+                          _2136 = (uint)((uint)((((int)((uint)((uint)((uint)(_2128)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_2128)) + (uint)(-239350328)))) ^ ((int)((uint)((uint)(_2128)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_2120));
+                          _2144 = (uint)((uint)((((int)((uint)((uint)((uint)(_2136)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_2136)) + (uint)(-239350328)))) ^ ((int)((uint)((uint)((uint)((uint)(_2136)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_2128));
+                          if ((_2136 & 16777215) == 0) {
+                            _2157 = ((int)((uint)((uint)((((int)((uint)((uint)((uint)(_2144)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_2144)) + (uint)(-1879881855)))) ^ ((int)((uint)((uint)(_2144)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_2136))));
+                          } else {
+                            _2157 = _2136;
+                          }
+                          _2162 = (uint)(((float)((uint)((uint)(((int)((uint)((uint)(_2157)) * (uint)(48271))) & 16777215)))) * 3.8146914e-06f);
+                          _2169 = frac((((float)((uint)((uint)(_2162)))) * 0.015625f) + (((float)((uint)((uint)(_186 & 65535)))) * 1.5258789e-05f));
+                          _2172 = (float)((uint)((uint)(reversebits(_2162) ^ _187)));
+                          if (_renderParams.w == 0.0f) {
+                            _2179 = _2169 * 6.2831855f;
+                            _2181 = 1.0f - (_2172 * 4.656613e-10f);
+                            _2184 = sqrt(1.0f - (_2181 * _2181));
+                            _2200 = 0.5f;
+                            _2201 = (cos(_2179) * _2184);
+                            _2202 = (sin(_2179) * _2184);
+                            _2203 = _2181;
+                          } else {
+                            _2190 = _2169 * 6.2831855f;
+                            _2191 = sqrt(_2172 * 2.3283064e-10f);
+                            _2194 = sqrt(1.0f - (_2191 * _2191));
+                            _2200 = 1.0f;
+                            _2201 = (cos(_2190) * _2194);
+                            _2202 = (sin(_2190) * _2194);
+                            _2203 = _2191;
+                          }
+                          _2205 = select((_87 >= 0.0f), 1.0f, -1.0f);
+                          _2208 = -0.0f - (1.0f / (_2205 + _87));
+                          _2209 = _86 * _2208;
+                          _2210 = _2209 * _85;
+                          _2211 = _2205 * _85;
+                          _2230 = mad(_2203, _85, mad(_2202, _2210, ((((_2211 * _85) * _2208) + 1.0f) * _2201)));
+                          _2231 = mad(_2203, _86, mad(_2202, (_2205 + (_2209 * _86)), ((_2201 * _2205) * _2210)));
+                          _2232 = mad(_2203, _87, mad(_2202, (-0.0f - _86), (-0.0f - (_2211 * _2201))));
+                          _2233 = _2200;
+                        } else {
+                          _2230 = (_2010 * _2015);
+                          _2231 = (_2015 * _2006);
+                          _2232 = (_2013 * _2015);
+                          _2233 = _1805;
+                        }
+                      }
+                      break;
+                    }
+                    break;
+                  }
+                  if (__loop_jump_target == 1736) {
+                    __loop_jump_target = -1;
+                    continue;
+                  }
+                  if (__loop_jump_target != -1) {
+                    break;
+                  }
+                  break;
+                }
+                break;
+              }
+              break;
             }
-            __loop_exit_1743 = 1;
-            break;
+            if (__loop_jump_target != -1) {
+              break;
+            }
             break;
           }
-          if (__loop_exit_1743 == 0) {
-            _1802 = false;
-            _1803 = _1744;
-            _1804 = _1738;
-            _1805 = ((_1791 * 32.0f) / _1733);
-          }
-          _1806 = (int)(_1738) + (int)(1);
-          if (and(((uint)_1806 < (uint)8), _1802)) {
-            _1737 = _1805;
-            _1738 = _1806;
-            _1739 = _1792;
-            _1740 = _1804;
-            _1741 = _1803;
+          if (__loop_jump_target == 1678) {
+            __loop_jump_target = -1;
             continue;
           }
-          break;
-          break;
-        }
-        if (_1802) {
-          _2020 = _1324;
-          __defer_162_2019 = true;
-        } else {
-          _1814 = (uint)(((float)((uint)((uint)(((int)((uint)((uint)(_1671)) * (uint)(-1964877855))) & 16777215)))) * 3.8141013e-06f);
-          _1834 = _frameNumber.x;
-          _1835 = (uint)((uint)(_1834)) + (uint)(-1);
-          _1838 = ((frac((((float)((uint)((uint)(_1814)))) * 0.015625f) + (((float)((uint)((uint)(_186 & 65535)))) * 1.5258789e-05f)) + ((float)((uint)((uint)(_1803))))) * 0.25f) + -1.0f;
-          _1839 = (((((((float)((uint)((uint)(_1804)))) + 0.5f) * 0.125f) + -0.0625f) + (((float)((uint)((uint)(reversebits(_1814) ^ _187)))) * 2.910383e-11f)) * 2.0f) + -1.0f;
-          _1843 = (1.0f - abs(_1838)) - abs(_1839);
-          _1845 = saturate(-0.0f - _1843);  // [sem: expr_sat]
-          _1846 = -0.0f - _1845;
-          _1851 = select((_1838 >= 0.0f), _1846, _1845) + _1838;
-          _1852 = select((_1839 >= 0.0f), _1846, _1845) + _1839;
-          _1859 = (((int)((uint)((uint)((uint)(_1835)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_1834)) + (uint)(-1640531528)))) ^ ((int)((uint)((uint)(_1835)) >> 5) + (int)(-939442524));
-          _1867 = (uint)((uint)((((int)((uint)((uint)((uint)(_1859)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_1859)) + (uint)(-1640531527)))) ^ ((int)((uint)((uint)((uint)((uint)(_1859)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_1835));
-          _1875 = (uint)((uint)((((int)((uint)((uint)((uint)(_1867)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_1867)) + (uint)(1013904242)))) ^ ((int)((uint)((uint)(_1867)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_1859));
-          _1883 = (uint)((uint)((((int)((uint)((uint)((uint)(_1875)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_1875)) + (uint)(1013904242)))) ^ ((int)((uint)((uint)((uint)((uint)(_1875)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_1867));
-          _1891 = (uint)((uint)((((int)((uint)((uint)((uint)(_1883)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_1883)) + (uint)(-626627285)))) ^ ((int)((uint)((uint)(_1883)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_1875));
-          _1899 = (uint)((uint)((((int)((uint)((uint)((uint)(_1891)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_1891)) + (uint)(-626627285)))) ^ ((int)((uint)((uint)((uint)((uint)(_1891)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_1883));
-          _1907 = (uint)((uint)((((int)((uint)((uint)((uint)(_1899)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_1899)) + (uint)(2027808484)))) ^ ((int)((uint)((uint)(_1899)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_1891));
-          _1915 = (uint)((uint)((((int)((uint)((uint)((uint)(_1907)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_1907)) + (uint)(2027808484)))) ^ ((int)((uint)((uint)((uint)((uint)(_1907)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_1899));
-          _1923 = (uint)((uint)((((int)((uint)((uint)((uint)(_1915)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_1915)) + (uint)(387276957)))) ^ ((int)((uint)((uint)(_1915)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_1907));
-          _1931 = (uint)((uint)((((int)((uint)((uint)((uint)(_1923)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_1923)) + (uint)(387276957)))) ^ ((int)((uint)((uint)((uint)((uint)(_1923)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_1915));
-          _1939 = (uint)((uint)((((int)((uint)((uint)((uint)(_1931)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_1931)) + (uint)(-1253254570)))) ^ ((int)((uint)((uint)(_1931)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_1923));
-          _1947 = (uint)((uint)((((int)((uint)((uint)((uint)(_1939)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_1939)) + (uint)(-1253254570)))) ^ ((int)((uint)((uint)((uint)((uint)(_1939)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_1931));
-          _1955 = (uint)((uint)((((int)((uint)((uint)((uint)(_1947)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_1947)) + (uint)(1401181199)))) ^ ((int)((uint)((uint)(_1947)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_1939));
-          _1963 = (uint)((uint)((((int)((uint)((uint)((uint)(_1955)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_1955)) + (uint)(1401181199)))) ^ ((int)((uint)((uint)((uint)((uint)(_1955)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_1947));
-          _1971 = (uint)((uint)((((int)((uint)((uint)((uint)(_1963)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_1963)) + (uint)(-239350328)))) ^ ((int)((uint)((uint)(_1963)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_1955));
-          _1979 = (uint)((uint)((((int)((uint)((uint)((uint)(_1971)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_1971)) + (uint)(-239350328)))) ^ ((int)((uint)((uint)((uint)((uint)(_1971)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_1963));
-          if ((_1971 & 16777215) == 0) {
-            _1992 = ((int)((uint)((uint)((((int)((uint)((uint)((uint)(_1979)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_1979)) + (uint)(-1879881855)))) ^ ((int)((uint)((uint)(_1979)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_1971))));
-          } else {
-            _1992 = _1971;
+          if (__loop_jump_target != -1) {
+            break;
           }
-          _1999 = _terrainNormalParams.z;
-          _2000 = ((((float)((uint)((uint)(((int)((uint)((uint)(_1992)) * (uint)(48271))) & 16777215)))) * 5.8516725e-09f) + -0.049087387f) * _1999;
-          _2001 = sin(_2000);
-          _2002 = cos(_2000);
-          _2004 = rsqrt(dot(float3(_1851, _1843, _1852), float3(_1851, _1843, _1852)));  // [sem: invLength]
-          _2005 = _2004 * _1851;
-          _2006 = _2004 * _1843;
-          _2007 = _2004 * _1852;
-          _2010 = (_2005 * _2002) + (_2007 * _2001);
-          _2013 = (_2007 * _2002) - (_2005 * _2001);
-          _2015 = rsqrt(dot(float3(_2010, _2006, _2013), float3(_2010, _2006, _2013)));  // [sem: invLength]
-          if (_163) {
-            _2020 = _1324;
-            __defer_162_2019 = true;
-          } else {
-            _2230 = (_2010 * _2015);
-            _2231 = (_2015 * _2006);
-            _2232 = (_2013 * _2015);
-            _2233 = _1805;
-          }
+          break;
         }
       }
     } else {
-      _2020 = ((((int)((uint)((uint)((uint)(_165)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_165)) + (uint)(-1640531527)))) ^ ((int)((uint)((uint)(_165)) >> 5) + (int)(-939442524)));
-      __defer_162_2019 = true;
-    }
-    if (__defer_162_2019) {
+      _2020 = ((((int)((uint)((uint)((uint)(_frameNumber.x)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_frameNumber.x)) + (uint)(-1640531527)))) ^ ((int)((uint)((uint)(_frameNumber.x)) >> 5) + (int)(-939442524)));
       _2024 = (uint)((uint)(_2020)) + (uint)((uint)((_56 * _89) + _88));
-      _2032 = (uint)((uint)((((int)((uint)((uint)((uint)(_2024)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_2024)) + (uint)(-1640531527)))) ^ ((int)((uint)((uint)((uint)((uint)(_2024)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_165));
+      _2032 = (uint)((uint)((((int)((uint)((uint)((uint)(_2024)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_2024)) + (uint)(-1640531527)))) ^ ((int)((uint)((uint)((uint)((uint)(_2024)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_frameNumber.x));
       _2040 = (uint)((uint)((((int)((uint)((uint)((uint)(_2032)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_2032)) + (uint)(1013904242)))) ^ ((int)((uint)((uint)(_2032)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_2024));
       _2048 = (uint)((uint)((((int)((uint)((uint)((uint)(_2040)) << 4) + (uint)(-1383041155))) ^ ((int)((uint)((uint)(_2040)) + (uint)(1013904242)))) ^ ((int)((uint)((uint)((uint)((uint)(_2040)) >> 5)) + (uint)(2123724318))))) + (uint)((uint)(_2032));
       _2056 = (uint)((uint)((((int)((uint)((uint)((uint)(_2048)) << 4) + (uint)(-1556008596))) ^ ((int)((uint)((uint)(_2048)) + (uint)(-626627285)))) ^ ((int)((uint)((uint)(_2048)) >> 5) + (int)(-939442524)))) + (uint)((uint)(_2040));
@@ -1196,7 +1152,7 @@ void main(
       _2162 = (uint)(((float)((uint)((uint)(((int)((uint)((uint)(_2157)) * (uint)(48271))) & 16777215)))) * 3.8146914e-06f);
       _2169 = frac((((float)((uint)((uint)(_2162)))) * 0.015625f) + (((float)((uint)((uint)(_186 & 65535)))) * 1.5258789e-05f));
       _2172 = (float)((uint)((uint)(reversebits(_2162) ^ _187)));
-      if (!(_163) || ((_163) && (!((_renderParams.w) == 0.0f)))) {
+      if (!(_163) || ((_163) && (!(_renderParams.w == 0.0f)))) {
         _2190 = _2169 * 6.2831855f;
         _2191 = sqrt(_2172 * 2.3283064e-10f);
         _2194 = sqrt(1.0f - (_2191 * _2191));

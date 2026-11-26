@@ -1,3 +1,7 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Imports "../shared.h" for the effective RenoDX option gates and injected constants used below.
+#include "../shared.h"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
 struct ManyLightsData {
   float4 _position;
   float4 _color;
@@ -2593,6 +2597,24 @@ float4 main(
       _2961 = _2182;
       _2962 = _2183;
     }
+    // RenoDX: >>> [Patch: RefractionNightInscatterAttenuation] [Version: 1.16.00]
+    // Description: _2960/_2961/_2962 are the atmospheric in-scattering terms that this refraction
+    //              pass adds on top of the refracted scene colour for water, ice and other special
+    //              refraction surfaces. When the night sky attenuation feature is enabled, the sky
+    //              itself is darkened in a separate pass, but this in-scattering is computed from
+    //              the unmodified atmosphere constants and therefore stays at daytime brightness -
+    //              refracting surfaces end up glowing brighter than the sky behind them at night.
+    //              This block scales the in-scattering by sun elevation: fully unattenuated while
+    //              the sun is at or above the horizon, ramping to 15% once the sun is more than
+    //              about 14 degrees below it, matching the separate sky darkening.
+    if (NIGHT_SKY_ATTENUATION == 1.f) {
+      float _nightFactor = saturate(-_sunDirection.y * 4.0f);
+      float _nightAtten = lerp(1.0f, 0.15f, _nightFactor);
+      _2960 *= _nightAtten;
+      _2961 *= _nightAtten;
+      _2962 *= _nightAtten;
+    }
+    // RenoDX: <<< [Patch: RefractionNightInscatterAttenuation]
     _2972 = (_121 == 24);
     _2977 = (int)((_599 * _336) + 0.5f);
     _2978 = (int)((_600 * _337) + 0.5f);
@@ -2662,10 +2684,47 @@ float4 main(
     if (_2972) {
       __3__38__0__1__g_depthOpaqueTintColorRefractedUAV[int2(_56, _57)] = int2(((int)min((uint)(16777215), (uint)(((int)((uint)((_601 * 1.6777215e+07f) + 0.499999f)))))), ((int)((int)((int)(((int)((uint)((uint)(saturate(sqrt(saturate(_2069))) * 255.0f)) << 8)) & 65280) | (int)(((int)((uint)((uint)(saturate(sqrt(saturate(_2068))) * 255.0f)) << 16)) & 16711680)) | (int)(((int)((uint)(saturate(sqrt(saturate(_2070))) * 255.0f))) & 255)) | (int)((int)((uint)((uint)(saturate(select(_2939, 1.0f, 0.0f)) * 255.0f)) << 24))));
     }
-    _3246 = ((((((((min(60000.0f, _2646) * _3056) + _2347) + (_2960 * 0.61312f)) + (_2961 * 0.33951f)) + (_2962 * 0.04737f)) + ((_2068 * _315) * (((((_3045 + _2654.x) * _2943) + _2940) * _2938) + _2935))) + select(_246, (_3048 * _3052.x), 0.0f)) + (_3067.x * _316));
-    _3247 = ((((((((min(60000.0f, _2647) * _3056) + _2348) + (_2960 * 0.0702f)) + (_2961 * 0.91636f)) + (_2962 * 0.01345f)) + ((_2069 * _315) * (((((_3046 + _2654.y) * _2944) + _2941) * _2938) + _2936))) + select(_246, (_3049 * _3052.y), 0.0f)) + (_3067.y * _316));
-    _3248 = ((((((((min(60000.0f, _2648) * _3056) + _2349) + (_2960 * 0.02062f)) + (_2961 * 0.10958f)) + (_2962 * 0.8698f)) + ((_2070 * _315) * (((((_3047 + _2654.z) * _2945) + _2942) * _2938) + _2937))) + select(_246, (_3050 * _3052.z), 0.0f)) + (_3067.z * _316));
+    // RenoDX: >>> [Patch: DirectLightMatrixFix] [Version: 1.16.00]
+    // Description: The direct beam's transmittance is converted to working space earlier in this shader, and the lit refraction result carrying it is converted a second time here; because the matrix rows sum to one that second pass only desaturates. On uses the single conversion, so low-sun light keeps the colour of the sky it arrives through, while every other term of the output is unchanged. Off is the exact vanilla double conversion. The gate is on the whole assignment because the in-scattering terms and the froxel term are summed in a single interleaved expression, so the second matrix application is not a separable sub-expression.
+    _3246 = (DIRECT_LIGHT_MATRIX_FIX != 0.f) ? (((((((((min(60000.0f, _2646) * _3056) + _2347) + _2960) + 0.0f) + 0.0f) + ((_2068 * _315) * (((((_3045 + _2654.x) * _2943) + _2940) * _2938) + _2935))) + select(_246, (_3048 * _3052.x), 0.0f)) + (_3067.x * _316))) : (((((((((min(60000.0f, _2646) * _3056) + _2347) + (_2960 * 0.61312f)) + (_2961 * 0.33951f)) + (_2962 * 0.04737f)) + ((_2068 * _315) * (((((_3045 + _2654.x) * _2943) + _2940) * _2938) + _2935))) + select(_246, (_3048 * _3052.x), 0.0f)) + (_3067.x * _316)));
+    _3247 = (DIRECT_LIGHT_MATRIX_FIX != 0.f) ? (((((((((min(60000.0f, _2647) * _3056) + _2348) + 0.0f) + _2961) + 0.0f) + ((_2069 * _315) * (((((_3046 + _2654.y) * _2944) + _2941) * _2938) + _2936))) + select(_246, (_3049 * _3052.y), 0.0f)) + (_3067.y * _316))) : (((((((((min(60000.0f, _2647) * _3056) + _2348) + (_2960 * 0.0702f)) + (_2961 * 0.91636f)) + (_2962 * 0.01345f)) + ((_2069 * _315) * (((((_3046 + _2654.y) * _2944) + _2941) * _2938) + _2936))) + select(_246, (_3049 * _3052.y), 0.0f)) + (_3067.y * _316)));
+    _3248 = (DIRECT_LIGHT_MATRIX_FIX != 0.f) ? (((((((((min(60000.0f, _2648) * _3056) + _2349) + 0.0f) + 0.0f) + _2962) + ((_2070 * _315) * (((((_3047 + _2654.z) * _2945) + _2942) * _2938) + _2937))) + select(_246, (_3050 * _3052.z), 0.0f)) + (_3067.z * _316))) : (((((((((min(60000.0f, _2648) * _3056) + _2349) + (_2960 * 0.02062f)) + (_2961 * 0.10958f)) + (_2962 * 0.8698f)) + ((_2070 * _315) * (((((_3047 + _2654.z) * _2945) + _2942) * _2938) + _2937))) + select(_246, (_3050 * _3052.z), 0.0f)) + (_3067.z * _316)));
+    // RenoDX: <<< [Patch: DirectLightMatrixFix]
     _3249 = 1.0f;  // [sem: _3__36__0__0__g_sceneColor_sampleLod_derived]
+    // RenoDX: >>> [Patch: RefractionSurfaceShadowGate] [Version: 1.16.00]
+    // Description: Restores visible sun/cloud shadowing on the surface of refracting materials such
+    //              as water and ice. Vanilla only accounts for that shadowing inside the
+    //              in-scattering integral, so a shadowed water surface still reads at full daylight
+    //              brightness against shadowed terrain around it. The weight gates the effect to
+    //              pixels that actually take the special refraction path (the refraction material
+    //              weight, and the flag marking the special refraction/underwater path) and that
+    //              have enough optical thickness, ramped in above 0.04, so thin stencil-only
+    //              interior glass keeps the original blending. Where the gate passes, everything
+    //              except the light transmitted straight through the surface is multiplied by the
+    //              combined cascade and terrain shadow term, floored at 0.3 so shadowed water never
+    //              goes fully black, and blended in by the gate weight. The transmitted component is
+    //              subtracted out first and added back afterwards so light coming from behind the
+    //              surface is not double-shadowed. Since game 2.05.00 that component also carries the
+    //              sky and fog scatter the game now adds behind the surface in this shader; a later
+    //              pass added it unshadowed before, so it stays outside the shadow term. Only active
+    //              when the material improvements feature is enabled.
+    //              The game wraps this path in a material 61 pass-through branch and stores the colour in
+    //              locals that SV_Target takes at the end, so the gate writes those locals.
+    float _rndx_refraction_shadow_weight = saturate(_243 * float((bool)_246) * saturate((_2036 - 0.04f) * 16.0f));
+    if (MATERIAL_IMPROVEMENTS == 1.f && _rndx_refraction_shadow_weight > 0.0f) {
+      float _rndx_surface_shadow = min(_1172, _1244);
+      float _rndx_soft_shadow = lerp(1.0f, max(0.3f, _rndx_surface_shadow), _rndx_refraction_shadow_weight);
+      float3 _rndx_scene_through = float3(
+        (_2068 * _315) * (((((_3045 + _2654.x) * _2943) + _2940) * _2938) + _2935),
+        (_2069 * _315) * (((((_3046 + _2654.y) * _2944) + _2941) * _2938) + _2936),
+        (_2070 * _315) * (((((_3047 + _2654.z) * _2945) + _2942) * _2938) + _2937)
+      );
+      float3 _rndx_lit = (float3(_3246, _3247, _3248) - _rndx_scene_through) * _rndx_soft_shadow + _rndx_scene_through;
+      _3246 = _rndx_lit.x;
+      _3247 = _rndx_lit.y;
+      _3248 = _rndx_lit.z;
+    }
+    // RenoDX: <<< [Patch: RefractionSurfaceShadowGate]
   }
   SV_Target.x = _3246;
   SV_Target.y = _3247;

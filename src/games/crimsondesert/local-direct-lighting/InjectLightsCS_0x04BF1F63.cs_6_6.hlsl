@@ -1,3 +1,8 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Imports "../shared.h" for the effective RenoDX option gates and injected constants used below.
+#include "../shared.h"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 struct LightDataEncoded {
   float4 _position;
   float4 _color;
@@ -158,9 +163,6 @@ void main(
   uint3 SV_GroupThreadID : SV_GroupThreadID,
   uint SV_GroupIndex : SV_GroupIndex
 ) {
-  int _17;
-  int _18;
-  int _19;
   uint _33;
   int _89;
   int _90;
@@ -207,38 +209,20 @@ void main(
   int _84;
   int _86;
   int _87;
-  float _109;
-  float _110;
-  float _111;
   float _112;
   float _113;
   float _114;
-  float _116;
-  float _118;
-  float _120;
-  float _122;
-  float _123;
-  float _124;
   int _130;
   float4 _132;
-  float _133;
-  float _134;
-  float _135;
-  float _136;
-  float _150;
   float _152;
   float _166;
   float _171;
-  int _185;
   float _188;
   float _9[4];
   int _15[11];
-  _17 = _srcStartIndex.x;
-  _18 = _srcStartIndex.y;
-  _19 = _srcStartIndex.z;
-  _15[0] = ((int)((uint)((uint)(_19)) + (uint)((uint)(_18))));
-  _15[1] = _19;
-  _15[2] = _19;
+  _15[0] = ((int)((uint)((uint)(_srcStartIndex.z)) + (uint)((uint)(_srcStartIndex.y))));
+  _15[1] = _srcStartIndex.z;
+  _15[2] = _srcStartIndex.z;
   _15[3] = -1;
   _15[4] = -1;
   _15[5] = -1;
@@ -255,8 +239,8 @@ void main(
       __3__39__0__1__g_structureCounterBufferUAV.Store(_33, asuint(0));
     }
   }
-  if ((uint)(int)(SV_DispatchThreadID.x) < (uint)_17) {
-    _46 = ((uint)(int)(SV_DispatchThreadID.x) < (uint)_19);
+  if ((uint)(int)(SV_DispatchThreadID.x) < (uint)_srcStartIndex.x) {
+    _46 = ((uint)(int)(SV_DispatchThreadID.x) < (uint)_srcStartIndex.z);
     [branch]
     if (_46) {
       _50 = __3__37__0__0__g_globalLightDataBuffer[(int)(SV_DispatchThreadID.x)]._position.x;
@@ -286,7 +270,7 @@ void main(
       _100 = _51;
       _101 = _52;
     } else {
-      _68 = (uint)(SV_DispatchThreadID.x) - (uint)((uint)(_19));
+      _68 = (uint)(SV_DispatchThreadID.x) - (uint)((uint)(_srcStartIndex.z));
       _71 = __3__37__0__0__g_lightInjectDataBuffer[_68]._position.x;
       _72 = __3__37__0__0__g_lightInjectDataBuffer[_68]._position.y;
       _73 = __3__37__0__0__g_lightInjectDataBuffer[_68]._position.z;
@@ -314,42 +298,34 @@ void main(
       _100 = _72;
       _101 = _73;
     }
-    if (or(or((_95 < 0.0f), (_96 < 0.0f)), (_97 < 0.0f))) {
-      _109 = _viewPos.x;
-      _110 = _viewPos.y;
-      _111 = _viewPos.z;
-      _112 = _99 - _109;
-      _113 = _100 - _110;
-      _114 = _101 - _111;
-      _116 = _view[0].x;
-      _118 = _view[0].y;
-      _120 = _view[0].z;
-      _122 = _view[1].x;
-      _123 = _view[1].y;
-      _124 = _view[1].z;
-      _127 = dot(float3(_116, _118, _120), float3(_112, _113, _114));
-      _128 = dot(float3(_122, _123, _124), float3(_112, _113, _114));
+    // RenoDX: >>> [Patch: DisableHeroLights] [Version: 1.16.00]
+    // Description: Names the native negative-color hero-light classification so the later color gate
+    //              reuses the exact same predicate. This replacement preserves the native branch body
+    //              and condition; only the predicate is hoisted into a local boolean.
+    bool _rndx_is_hero_light = ((_95 < 0.0f) || (_96 < 0.0f)) || (_97 < 0.0f);
+    if (_rndx_is_hero_light) {
+    // RenoDX: <<< [Patch: DisableHeroLights]
+      _112 = _99 - _viewPos.x;
+      _113 = _100 - _viewPos.y;
+      _114 = _101 - _viewPos.z;
+      _127 = dot(float3((_view[0].x), (_view[0].y), (_view[0].z)), float3(_112, _113, _114));
+      _128 = dot(float3((_view[1].x), (_view[1].y), (_view[1].z)), float3(_112, _113, _114));
     } else {
       _127 = _99;
       _128 = _100;
     }
     _130 = (int)(_90) >> 1;
     _132 = __3__35__0__0__LightProfileConstantBuffer_raw[((int)((uint)((uint)(_89)) >> 2))];
-    _133 = _132.x;
-    _134 = _132.y;
-    _135 = _132.z;
-    _136 = _132.w;
-    _9[0] = _133;
-    _9[1] = _134;
-    _9[2] = _135;
-    _9[3] = _136;
+    _9[0] = _132.x;
+    _9[1] = _132.y;
+    _9[2] = _132.z;
+    _9[3] = _132.w;
     if (!(_89 == -1)) {
       _148 = min(3.1415927f, (_9[(_89 & 3)]));
     } else {
       _148 = 3.1415927f;
     }
-    _150 = _exposure0.x;
-    _152 = 1.0f / max(0.0001f, _150);
+    _152 = 1.0f / max(0.0001f, _exposure0.x);
     if (_130 == 1) {
       _165 = min(((saturate(_152 * 0.01f) * 9.9f) + 0.1f), max(0.01f, _152));
     } else {
@@ -357,11 +333,33 @@ void main(
     }
     _166 = select(_46, 1e+06f, _98);
     _171 = saturate((float)((uint)((uint)(_130))));  // [sem: expr_sat]
-    _185 = _isPhotosensitiveMode_isAllolwBlood;
-    _188 = select(((_185 & 2) != 0), 0.1f, 1.0f);
+    _188 = select(((_isPhotosensitiveMode_isAllolwBlood & 2) != 0), 0.1f, 1.0f);
     ManyLightsData __struct_store_0;
     __struct_store_0._position = float4(_127, _128, _101, _148);
-    __struct_store_0._color = float4((_188 * ((((_165 * _95) - _95) * _171) + _95)), (_188 * ((((_165 * _96) - _96) * _171) + _96)), (_188 * ((((_165 * _97) - _97) * _171) + _97)), select(((_90 & 1) != 0), (-0.0f - _166), _166));
+    // RenoDX: >>> [Patch: DisableHeroLights] [Version: 1.16.00]
+    // Description: Hoists the native many-lights RGB store operands into named locals so the hero-light
+    //              gate can zero only those channels. Each expression preserves the native exposure,
+    //              light-type blend, photosensitive multiplier, and RGB channel order exactly.
+    float _rndx_heroColorR = _188 * ((((_165 * _95) - _95) * _171) + _95);
+    float _rndx_heroColorG = _188 * ((((_165 * _96) - _96) * _171) + _96);
+    float _rndx_heroColorB = _188 * ((((_165 * _97) - _97) * _171) + _97);
+    // RenoDX: <<< [Patch: DisableHeroLights]
+    // RenoDX: >>> [Patch: DisableHeroLights] [Version: 1.16.00]
+    // Description: Crimson Desert marks the player-following rim and fill injections with negative encoded
+    //              color components. When the option is enabled, this block zeros only the stored RGB for
+    //              those classified entries; with the option disabled, no color local is modified.
+    if (DISABLE_HERO_LIGHTS > 0.5f && _rndx_is_hero_light) {
+      _rndx_heroColorR = 0.0f;
+      _rndx_heroColorG = 0.0f;
+      _rndx_heroColorB = 0.0f;
+    }
+    // RenoDX: <<< [Patch: DisableHeroLights]
+    // RenoDX: >>> [Patch: DisableHeroLights] [Version: 1.16.00]
+    // Description: Stores the hoisted RGB locals in the native X/Y/Z order while retaining the native alpha
+    //              sign and magnitude expression unchanged. With the option disabled, expanding the locals
+    //              reconstructs the native float4 store exactly.
+    __struct_store_0._color = float4(_rndx_heroColorR, _rndx_heroColorG, _rndx_heroColorB, select(((_90 & 1) != 0), (-0.0f - _166), _166));
+    // RenoDX: <<< [Patch: DisableHeroLights]
     __struct_store_0._up = int2(_93, _94);
     __struct_store_0._look = int2(_91, _92);
     __3__39__0__1__g_manyLightsDataBufferUAV[(int)(SV_DispatchThreadID.x)] = __struct_store_0;

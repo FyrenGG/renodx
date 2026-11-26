@@ -1,3 +1,9 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Imports the shared options and helpers used by this shader's RenoDX patches. This dependency-only prefix adds no native executable statement; removing it restores the native shader body byte-for-byte.
+#include "../shared.h"
+#include "foliage_common.hlsli"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 Texture2D<float4> __3__36__0__0__g_puddleMask : register(t136, space36);
 
 Texture2D<float4> __3__36__0__0__g_climateSandTex : register(t137, space36);
@@ -357,6 +363,12 @@ void main(
   uint3 SV_GroupThreadID : SV_GroupThreadID,
   uint SV_GroupIndex : SV_GroupIndex
 ) {
+  // RenoDX: >>> [Patch: FoliageTransmission] [Version: 1.16.00]
+  // Description: Declares per-invocation foliage transmission accumulators at main-function scope before the structurally consolidated lighting branches. The hook leaves them at zero when disabled, making the later add-back exactly neutral.
+  float _rndx_foliageTransR = 0.0f;
+  float _rndx_foliageTransG = 0.0f;
+  float _rndx_foliageTransB = 0.0f;
+  // RenoDX: <<< [Patch: FoliageTransmission]
   int _71;
   int _72;
   int4 _80;
@@ -2737,6 +2749,25 @@ void main(
       _1758 = 0.0f;
       _1759 = 0.0f;
     }
+    // RenoDX: >>> [Patch: FoliageColorCorrect] [Version: 1.16.00]
+    // Description: Applies RenoDX foliage color shaping to foliage stencil materials (stencil ids
+    //              12..18) right after the shader has resolved the direct-diffuse base color for the
+    //              pixel. Vanilla foliage albedo reads flat and yellow-green under strong sun, so the
+    //              helper re-balances hue and saturation. The shadow-map visibility term from
+    //              g_sceneShadowColor is passed in so foliage that is shadowed is not pushed through
+    //              the fully sunlit shaping curve, which would otherwise make shaded leaves glow.
+    //              Gated by FOLIAGE_COLOR_CORRECT; at 0 the block does not execute.
+    if (FOLIAGE_COLOR_CORRECT > 0.0f && ((uint)(_118 - 12) < 7u)) {
+      float3 _rndx_fcBaseColor = float3(float(_1755), float(_1756), float(_1757));
+      half4 _rndx_fcShadow = __3__36__0__0__g_sceneShadowColor.Load(int3(_100, _102, 0));
+      float _rndx_fcShadowVis = saturate(dot(float3(_rndx_fcShadow.xyz), float3(0.2126f, 0.7152f, 0.0722f)));
+      float3 _rndx_fcCorrected = FoliageColorCorrect(_rndx_fcBaseColor, _sunDirection.xyz, _rndx_fcShadowVis, float3(1.0f, 1.0f, 1.0f));
+      float3 _rndx_fscColor = FoliageSelectiveColor(_rndx_fcCorrected);
+      _1755 = half(_rndx_fscColor.x);
+      _1756 = half(_rndx_fscColor.y);
+      _1757 = half(_rndx_fscColor.z);
+    }
+    // RenoDX: <<< [Patch: FoliageColorCorrect]
     _1760 = _1650 & -2;
     _1761 = (_1760 == 66);
     _1762 = (_1650 == 52);
@@ -4144,9 +4175,17 @@ void main(
       _4431 = _4427;
     }
     _4432 = _4228 * _4014;
-    _4433 = (((_4209 * 0.61312f) + (_4210 * 0.33951f)) + (_4211 * 0.04737f)) * _4432;
-    _4434 = (((_4209 * 0.0702f) + (_4210 * 0.91636f)) + (_4211 * 0.01345f)) * _4432;
-    _4435 = (((_4209 * 0.02062f) + (_4210 * 0.10958f)) + (_4211 * 0.8698f)) * _4432;
+    // RenoDX: >>> [Patch: DirectLightMatrixFix] [Version: 1.16.00]
+    // Description: The game converts the direct beam's transmittance to working space a second time
+    //              here: _4209/_4210/_4211 are already the working-space result of that same matrix
+    //              applied to the exp2 transmittance triple, scaled by the cloud blend. The matrix
+    //              has unit row sums, so applying it twice preserves luminance and only desaturates,
+    //              most visibly at low sun where the beam is strongly tinted. On uses the single
+    //              conversion so low-sun light keeps the colour of the sky it arrives through.
+    _4433 = (DIRECT_LIGHT_MATRIX_FIX != 0.f) ? (_4209 * _4432) : ((((_4209 * 0.61312f) + (_4210 * 0.33951f)) + (_4211 * 0.04737f)) * _4432);
+    _4434 = (DIRECT_LIGHT_MATRIX_FIX != 0.f) ? (_4210 * _4432) : ((((_4209 * 0.0702f) + (_4210 * 0.91636f)) + (_4211 * 0.01345f)) * _4432);
+    _4435 = (DIRECT_LIGHT_MATRIX_FIX != 0.f) ? (_4211 * _4432) : ((((_4209 * 0.02062f) + (_4210 * 0.10958f)) + (_4211 * 0.8698f)) * _4432);
+    // RenoDX: <<< [Patch: DirectLightMatrixFix]
     _4436 = _4429 - _1078;
     _4437 = _4430 - _1079;
     _4438 = _4431 - _1080;
@@ -4388,6 +4427,45 @@ void main(
               _4984 = 1.0f - _4447;
               _4985 = _4984 * _4984;
               _5012 = (_4971 * 0.31830987f) * ((((_4452 * ((((_4972 * 34.5f) + -59.0f) * _4972) + 24.5f)) * exp2(-0.0f - (max(((_4972 * 73.2f) + -21.2f), 8.9f) * sqrt(_4449)))) + _4977) + ((((1.0f - ((_4979 * _4979) * (_4978 * 0.75f))) * (1.0f - ((_4985 * _4985) * (_4984 * 0.75f)))) - _4977) * saturate((_4972 * 2.2f) + -0.5f)));
+              // RenoDX: >>> [Patch: FoliageTransmission] [Version: 1.16.00]
+              // Description: Vanilla shades foliage stencil materials (stencil ids 12..18) with an opaque
+              //              diffuse lobe, so leaves lit from behind go black instead of glowing. This adds a
+              //              back-lit transmission term on this direct-light branch: the helper returns the
+              //              light that passes through the leaf, stored in the accumulators declared before
+              //              the branch fan-out, plus a replacement scale for the front-facing diffuse lobe so
+              //              total energy stays bounded. When the helper reports no scale, a wrapped-diffuse
+              //              fallback derived from the raw N.L is used instead. The shader clones this
+              //              direct-lighting maths into several mutually exclusive material branches, so this
+              //              block is repeated in each clone and at most one copy runs per pixel. Gated by
+              //              FOLIAGE_TRANSMISSION; at 0 nothing here executes.
+              // 2.05.00 port: the native has this maths once now. Up to 2.04 this hook sat in a clone the game
+              //               never reaches; (_4455 && !_4792) is that clone's condition and keeps the hook off here
+              //               as before.
+              if (FOLIAGE_TRANSMISSION > 0.0f && (_4455 && !_4792) && (((uint)(_118 - 12) < 7u))) {
+                // 2.04.00 port: the native no longer keeps the base (pre-puddle) normal in a named float3;
+                //              it reads it inline in the raw N.L above. Rebuild it from the same select so the
+                //              transmission term keeps the base normal that _4444 was derived from.
+                float3 _rndx_ftBaseN = float3(float(select(_1718, _205, _3913)), float(select(_1718, _206, _3914)), float(select(_1718, _207, _3915)));
+                FoliageTransmissionResult _rndx_ftResult = FoliageTransmission(
+                    float3(_1764, _1765, _1766),
+                    float3(_4429, _4430, _4431),
+                    _rndx_ftBaseN,
+                    _4444,
+                    float3(_4231, _4232, _4233),
+                    float3(_4209, _4210, _4211),
+                    float3(_4433, _4434, _4435),
+                    FOLIAGE_TRANSMISSION_THICKNESS);
+                _rndx_foliageTransR = _rndx_ftResult.transmission.x;
+                _rndx_foliageTransG = _rndx_ftResult.transmission.y;
+                _rndx_foliageTransB = _rndx_ftResult.transmission.z;
+                if (_rndx_ftResult.diffuseScale > 0.0f) {
+                  _5012 *= _rndx_ftResult.diffuseScale;
+                } else {
+                  float _rndx_wrap = 0.25f * (1.0f - FOLIAGE_TRANSMISSION_THICKNESS);
+                  _5012 = max(0.0f, (_4444 + _rndx_wrap) / (1.0f + _rndx_wrap)) * 0.31830987334251404f * 0.75f;
+                }
+              }
+              // RenoDX: <<< [Patch: FoliageTransmission]
               _5015 = saturate(1.0f - saturate(_4450));  // [sem: expr_sat]
               _5016 = _5015 * _5015;
               _5018 = (_5016 * _5016) * _5015;
@@ -4818,6 +4896,12 @@ void main(
     _5797 = _5782 + _3867;
     _5798 = _5783 + _3868;
     _5799 = _5784 + _3869;
+    // RenoDX: >>> [Patch: FoliageTransmission] [Version: 1.16.00]
+    // Description: Adds the gated foliage transmission accumulated above to the three clean-decompile direct-diffuse outputs after all native component equations have completed. With the feature disabled the accumulators are zero, so this insertion is exactly neutral.
+    _5797 += _rndx_foliageTransR;
+    _5798 += _rndx_foliageTransG;
+    _5799 += _rndx_foliageTransB;
+    // RenoDX: <<< [Patch: FoliageTransmission]
     _5801 = _frameNumber.x;
     _5802 = (uint)((uint)(_5801)) * (uint)(13);
     [branch]
@@ -5043,6 +5127,25 @@ void main(
         _6304 = _6283;
         _6305 = _6284;
       }
+      // RenoDX: >>> [Patch: FoliageFinalAO] [Version: 1.16.00]
+      // Description: Applies RenoDX foliage ambient-occlusion darkening to the final direct-lit scene
+      //              color for foliage stencil materials (stencil ids 12..18). Vanilla leaves the
+      //              direct sun contribution on foliage almost entirely unoccluded, so dense canopies
+      //              read flat and over-bright. The occlusion factor is the shader's own blended
+      //              multi-tap scene-AO accumulator, and it is mixed in proportionally to how directly
+      //              lit the pixel is, taken from the shadow-map colour, so already shadowed foliage is
+      //              not darkened twice. Gated by FOLIAGE_AO_STRENGTH; at 0 the block does not
+      //              execute, and the lerp keeps the multiplier at exactly 1.0 for fully shadowed
+      //              pixels.
+      if (FOLIAGE_AO_STRENGTH > 0.0f && ((uint)(_118 - 12) < 7u)) {
+        half4 _rndx_shadow = __3__36__0__0__g_sceneShadowColor.Load(int3(_100, _102, 0));
+        float _rndx_directRatio = saturate(dot(float3(_rndx_shadow.xyz), float3(0.333f, 0.333f, 0.333f)));
+        float _rndx_ao = lerp(1.0f, saturate(_1699), _rndx_directRatio * FOLIAGE_AO_STRENGTH);
+        _6303 *= _rndx_ao;
+        _6304 *= _rndx_ao;
+        _6305 *= _rndx_ao;
+      }
+      // RenoDX: <<< [Patch: FoliageFinalAO]
       __3__38__0__1__g_sceneColorUAV[int2(_100, _102)] = float4(_6303, _6304, _6305, 1.0f);
     }
   }

@@ -1,3 +1,8 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Imports the exact shared option and helper declarations consumed by this shader's annotated RenoDX patches. This dependency-only prefix replaces no native executable statement.
+#include "../shared.h"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 struct IndirectDrawParameters {
   uint16_t _vertexBufferViewIndex;
   uint16_t _staticMeshDataViewIndex;
@@ -354,7 +359,6 @@ OutputSignature main(
   uint2 TEXCOORD_2;
   float SV_ClipDistance;
   uint SV_ShadingRate;
-  int _32;
   int _33;
   int16_t _36;
   int16_t _38;
@@ -399,13 +403,11 @@ OutputSignature main(
   float _117;
   float _118;
   float _119;
-  int _121;
   int _122;
   int _125;
   bool _126;
   int _127;
   int _128;
-  int _130;
   int _133;
   float _140;
   float _141;
@@ -421,7 +423,6 @@ OutputSignature main(
   float _154;
   float _155;
   int _156;
-  int _165;
   int _168;
   float _175;
   float _176;
@@ -435,7 +436,6 @@ OutputSignature main(
   float _187;
   float _188;
   float _189;
-  int _191;
   bool _193;
   int _200;
   int _201;
@@ -534,19 +534,9 @@ OutputSignature main(
   float _3383;
   float _3384;
   int _195;
-  int _203;
-  int _204;
-  float _214;
-  float _215;
-  float _216;
   float _218;
   float _222;
   float _224;
-  int _225;
-  int _226;
-  float _236;
-  float _237;
-  float _238;
   float _250;
   float _251;
   float _263;
@@ -562,42 +552,19 @@ OutputSignature main(
   float _286;
   float _288;
   float _290;
-  float _316;
-  float _317;
-  float _318;
   float _319;
   float _320;
   float _321;
-  float _323;
-  float _324;
-  float _326;
-  float _327;
-  float _329;
-  float _330;
-  float _332;
-  float _333;
   float _337;
   float _341;
   uint2 _343;
   float _361;
-  float _366;
-  float _367;
-  float _369;
-  float _370;
-  float _372;
-  float _373;
-  float _375;
-  float _376;
   float _391;
-  float _398;
-  float _399;
-  float _400;
   float _401;
   float _407;
   int _410;
   bool _413;
   int _415;
-  float _417;
   float _424;
   float _425;
   float _426;
@@ -664,15 +631,9 @@ OutputSignature main(
   float _506;
   float _507;
   float _508;
-  float _512;
-  float _513;
-  float _514;
-  float _516;
-  float _526;
   float _527;
   float _528;
   float _529;
-  float _539;
   float _540;
   float _544;
   float _545;
@@ -904,10 +865,6 @@ OutputSignature main(
   float _1608;
   float _1611;
   float _1650;
-  int _1652;
-  int _1655;
-  int _1656;
-  int _1657;
   float _1667;
   float _1671;
   float _1676;
@@ -959,7 +916,6 @@ OutputSignature main(
   float _1835;
   float _1838;
   float _1841;
-  float _1844;
   float _1851;
   float _1854;
   float _1857;
@@ -967,12 +923,8 @@ OutputSignature main(
   float _1862;
   float _1863;
   int _1869;
-  int _1876;
-  float _1881;
   float _1887;
   float _1889;
-  float _1891;
-  float _1892;
   float _1907;
   float _1908;
   float _1909;
@@ -987,61 +939,18 @@ OutputSignature main(
   float _1926;
   float _1927;
   float _1928;
-  float _1930;
-  float _1932;
-  float _1934;
   float _1935;
   int _1942;
-  float _1943;
-  float _1944;
-  float _1946;
-  float _1947;
-  float _1948;
   float _1952;
   float _1953;
   float _1954;
-  float _1956;
-  float _1957;
-  float _1959;
-  float _1960;
-  float _1962;
-  float _1963;
-  float _1965;
-  float _1966;
   float _1970;
   float _1974;
   bool _1976;
   float2 _1983;
-  float _1989;
-  float _1990;
-  float _1992;
-  float _1993;
-  float _1995;
-  float _1996;
-  float _1998;
-  float _1999;
-  float _2021;
-  float _2022;
-  float _2024;
-  float _2025;
-  float _2027;
-  float _2028;
-  float _2030;
-  float _2031;
-  float _2058;
-  float _2059;
-  float _2060;
   float _2061;
   float _2062;
   float _2063;
-  float _2065;
-  float _2066;
-  float _2068;
-  float _2069;
-  float _2071;
-  float _2072;
-  float _2074;
-  float _2075;
   float _2079;
   float _2083;
   float4 _2092;
@@ -1070,36 +979,9 @@ OutputSignature main(
   float _2151;
   float _2152;
   float2 _2184;
-  float _2190;
-  float _2191;
-  float _2193;
-  float _2194;
-  float _2196;
-  float _2197;
-  float _2199;
-  float _2200;
-  float _2222;
-  float _2223;
-  float _2225;
-  float _2226;
-  float _2228;
-  float _2229;
-  float _2231;
-  float _2232;
-  float _2259;
-  float _2260;
-  float _2261;
   float _2262;
   float _2263;
   float _2264;
-  float _2266;
-  float _2267;
-  float _2269;
-  float _2270;
-  float _2272;
-  float _2273;
-  float _2275;
-  float _2276;
   float _2280;
   float _2284;
   float4 _2293;
@@ -1131,58 +1013,17 @@ OutputSignature main(
   float _2391;
   float _2392;
   float _2393;
-  float _2395;
-  float _2396;
-  float _2397;
-  float _2399;
-  float _2400;
-  float _2401;
   float _2405;
   float _2406;
   float _2407;
-  float _2409;
-  float _2410;
-  float _2412;
-  float _2413;
-  float _2415;
-  float _2416;
-  float _2418;
-  float _2419;
   float _2423;
   float _2427;
   uint2 _2429;
   bool _2431;
   float2 _2447;
-  float _2453;
-  float _2454;
-  float _2456;
-  float _2457;
-  float _2459;
-  float _2460;
-  float _2462;
-  float _2463;
-  float _2486;
-  float _2487;
-  float _2489;
-  float _2490;
-  float _2492;
-  float _2493;
-  float _2495;
-  float _2496;
-  float _2521;
-  float _2522;
-  float _2523;
   float _2524;
   float _2525;
   float _2526;
-  float _2528;
-  float _2529;
-  float _2531;
-  float _2532;
-  float _2534;
-  float _2535;
-  float _2537;
-  float _2538;
   float _2542;
   float _2546;
   float4 _2555;
@@ -1220,36 +1061,9 @@ OutputSignature main(
   float _2662;
   float _2666;
   float2 _2708;
-  float _2714;
-  float _2715;
-  float _2717;
-  float _2718;
-  float _2720;
-  float _2721;
-  float _2723;
-  float _2724;
-  float _2747;
-  float _2748;
-  float _2750;
-  float _2751;
-  float _2753;
-  float _2754;
-  float _2756;
-  float _2757;
-  float _2782;
-  float _2783;
-  float _2784;
   float _2785;
   float _2786;
   float _2787;
-  float _2789;
-  float _2790;
-  float _2792;
-  float _2793;
-  float _2795;
-  float _2796;
-  float _2798;
-  float _2799;
   float _2803;
   float _2807;
   float4 _2816;
@@ -1296,7 +1110,6 @@ OutputSignature main(
   float _2990;
   float _2991;
   float _2992;
-  float _2994;
   float _2995;
   float _3002;
   float _3005;
@@ -1335,71 +1148,22 @@ OutputSignature main(
   float _3074;
   float _3084;
   float _3085;
-  float _3112;
-  float _3113;
-  float _3114;
-  float _3115;
-  float _3117;
-  float _3118;
-  float _3119;
-  float _3120;
-  float _3122;
-  float _3123;
-  float _3124;
-  float _3125;
-  float _3127;
-  float _3128;
-  float _3129;
-  float _3130;
-  float _3148;
-  float _3149;
-  float _3150;
-  float _3151;
-  float _3153;
-  float _3154;
-  float _3155;
-  float _3156;
-  float _3158;
-  float _3159;
-  float _3160;
-  float _3161;
-  float _3163;
-  float _3164;
-  float _3165;
-  float _3166;
   float _3184;
-  float _3201;
   int _3218;
-  float _3222;
-  float _3223;
-  float _3224;
-  float _3229;
-  float _3230;
-  float _3231;
   int _3240;
   float _3251;
   float _3252;
-  float _3254;
   float _3257;
   float _3258;
-  float _3262;
   float _3264;
   int4 _3274;
-  int _3275;
-  int _3299;
-  int _3301;
   uint2 _3307;
   float _3313;
-  int _3323;
   int _3338;
-  int _3343;
-  int _3346;
   uint2 _3352;
   float _3358;
-  int _3369;
   float4 _3376;
-  _32 = _drawIndex;
-  _33 = WaveReadLaneFirst(_32);
+  _33 = WaveReadLaneFirst(_drawIndex);
   _36 = __3__37__0__0__g_indirectDrawParametersBuffer[_33]._vertexBufferViewIndex;
   _38 = __3__37__0__0__g_indirectDrawParametersBuffer[_33]._staticMeshDataViewIndex;
   _40 = __3__37__0__0__g_indirectDrawParametersBuffer[_33]._staticMeshDataIndex;
@@ -1443,14 +1207,12 @@ OutputSignature main(
   _117 = float(_93);
   _118 = float(_95);
   _119 = float(_96);
-  _121 = _drawIndex;
-  _122 = WaveReadLaneFirst(_121);
+  _122 = WaveReadLaneFirst(_drawIndex);
   _125 = __3__37__0__0__g_indirectDrawParametersBuffer[_122]._windParams;
   _126 = ((_59 & 536870912) == 0);
   _127 = (uint)((uint)(BLENDINDICES)) >> 16;
   _128 = BLENDINDICES & 65535;
-  _130 = _frameNumber.y;
-  _133 = (int)((int)(uint)((int)(_130 != 0))) + (int)(_127);
+  _133 = (int)((int)(uint)((int)(_frameNumber.y != 0))) + (int)(_127);
   _140 = __0__9__0__0__g_instanceDataBuffer[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_133 < (uint)65000), _133, 0))) + (uint)(0))))][_128].intancingInfo.x;
   _141 = __0__9__0__0__g_instanceDataBuffer[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_133 < (uint)65000), _133, 0))) + (uint)(0))))][_128].intancingInfo.y;
   _142 = __0__9__0__0__g_instanceDataBuffer[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_133 < (uint)65000), _133, 0))) + (uint)(0))))][_128].intancingInfo.z;
@@ -1465,8 +1227,7 @@ OutputSignature main(
   _154 = __0__9__0__0__g_instanceDataBuffer[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_133 < (uint)65000), _133, 0))) + (uint)(0))))][_128].intancingInfo3.z;
   _155 = __0__9__0__0__g_instanceDataBuffer[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_133 < (uint)65000), _133, 0))) + (uint)(0))))][_128].intancingInfo3.w;
   _156 = asint(_150);
-  _165 = _frameNumber.y;
-  _168 = (int)((int)(uint)((int)(_165 == 0))) + (int)(_127);
+  _168 = (int)((int)(uint)((int)(_frameNumber.y == 0))) + (int)(_127);
   _175 = __0__9__0__0__g_instanceDataBuffer[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_168 < (uint)65000), _168, 0))) + (uint)(0))))][_128].intancingInfo.x;
   _176 = __0__9__0__0__g_instanceDataBuffer[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_168 < (uint)65000), _168, 0))) + (uint)(0))))][_128].intancingInfo.y;
   _177 = __0__9__0__0__g_instanceDataBuffer[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_168 < (uint)65000), _168, 0))) + (uint)(0))))][_128].intancingInfo.z;
@@ -1479,7 +1240,6 @@ OutputSignature main(
   _187 = __0__9__0__0__g_instanceDataBuffer[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_168 < (uint)65000), _168, 0))) + (uint)(0))))][_128].intancingInfo3.y;
   _188 = __0__9__0__0__g_instanceDataBuffer[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_168 < (uint)65000), _168, 0))) + (uint)(0))))][_128].intancingInfo3.z;
   _189 = __0__9__0__0__g_instanceDataBuffer[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_168 < (uint)65000), _168, 0))) + (uint)(0))))][_128].intancingInfo3.w;
-  _191 = _drawIndex;
   _193 = ((_156 & 8) == 0);
   if (_193) {
     _195 = asint(_143);
@@ -1489,19 +1249,9 @@ OutputSignature main(
     _200 = 0;
     _201 = 0;
   }
-  _203 = _viewTileIndex.x;
-  _204 = _viewTileIndex.y;
-  _214 = _viewTileRelativePos.x;
-  _215 = _viewTileRelativePos.y;
-  _216 = _viewTileRelativePos.z;
-  _218 = _153 - _215;
-  _222 = (_152 - _214) + ((float)((int)((int)(((float)((int)((int)((uint)((uint)(_200)) - (uint)((uint)(_203)))))) * 1000.0f))));
-  _224 = (_154 - _216) + ((float)((int)((int)(((float)((int)((int)((uint)((uint)(_201)) - (uint)((uint)(_204)))))) * 1000.0f))));
-  _225 = _viewTileIndexPrev.x;
-  _226 = _viewTileIndexPrev.y;
-  _236 = _viewTileRelativePosPrev.x;
-  _237 = _viewTileRelativePosPrev.y;
-  _238 = _viewTileRelativePosPrev.z;
+  _218 = _153 - _viewTileRelativePos.y;
+  _222 = (_152 - _viewTileRelativePos.x) + ((float)((int)((int)(((float)((int)((int)((uint)((uint)(_200)) - (uint)((uint)(_viewTileIndex.x)))))) * 1000.0f))));
+  _224 = (_154 - _viewTileRelativePos.z) + ((float)((int)((int)(((float)((int)((int)((uint)((uint)(_201)) - (uint)((uint)(_viewTileIndex.y)))))) * 1000.0f))));
   _250 = (((float)((int)(_200))) * 1000.0f) + _152;
   _251 = (((float)((int)(_201))) * 1000.0f) + _154;
   _263 = (((float)((uint)((uint)(_83 & 255)))) * 0.00784312f) + -1.0f;
@@ -1527,37 +1277,18 @@ OutputSignature main(
       _313 = _153;
       _314 = _251;
     }
-    _316 = _clippingSpaceMatrixRelativePosition.x;
-    _317 = _clippingSpaceMatrixRelativePosition.y;
-    _318 = _clippingSpaceMatrixRelativePosition.z;
-    _319 = _312 - _316;
-    _320 = _313 - _317;
-    _321 = _314 - _318;
-    _323 = _clippingSpaceMatrixRelativeTexScale[0].x;
-    _324 = _clippingSpaceMatrixRelativeTexScale[1].x;
-    _326 = _clippingSpaceMatrixRelativeTexScale[0].y;
-    _327 = _clippingSpaceMatrixRelativeTexScale[1].y;
-    _329 = _clippingSpaceMatrixRelativeTexScale[0].z;
-    _330 = _clippingSpaceMatrixRelativeTexScale[1].z;
-    _332 = _clippingSpaceMatrixRelativeTexScale[0].w;
-    _333 = _clippingSpaceMatrixRelativeTexScale[1].w;
-    _337 = mad(_329, _321, mad(_326, _320, (_323 * _319))) + _332;
-    _341 = mad(_330, _321, mad(_327, _320, (_324 * _319))) + _333;
+    _319 = _312 - _clippingSpaceMatrixRelativePosition.x;
+    _320 = _313 - _clippingSpaceMatrixRelativePosition.y;
+    _321 = _314 - _clippingSpaceMatrixRelativePosition.z;
+    _337 = mad((_clippingSpaceMatrixRelativeTexScale[0].z), _321, mad((_clippingSpaceMatrixRelativeTexScale[0].y), _320, ((_clippingSpaceMatrixRelativeTexScale[0].x) * _319))) + (_clippingSpaceMatrixRelativeTexScale[0].w);
+    _341 = mad((_clippingSpaceMatrixRelativeTexScale[1].z), _321, mad((_clippingSpaceMatrixRelativeTexScale[1].y), _320, ((_clippingSpaceMatrixRelativeTexScale[1].x) * _319))) + (_clippingSpaceMatrixRelativeTexScale[1].w);
     __3__36__0__0__g_topDownClippingSpace.GetDimensions(_343.x, _343.y);
     if (saturate(_337) == _337) {
-      if (and(and((saturate(_341) == _341), (_337 > (1.0f / ((float)((int)((int)(_343.x))))))), (_341 > (1.0f / ((float)((int)((int)(_343.y)))))))) {
+      if (((saturate(_341) == _341) && (_337 > (1.0f / ((float)((int)((int)(_343.x))))))) && (_341 > (1.0f / ((float)((int)((int)(_343.y))))))) {
         // [sem: _3__36__0__0__g_topDownClippingSpace_sampleLod]
         _361 = __3__36__0__0__g_topDownClippingSpace.SampleLevel(__0__4__0__0__g_staticPointClamp, float2(_337, _341), 0.0f);
         if (_361.x > 0.0f) {
-          _366 = _clippingSpaceMatrixRelativeInvTexScale[1].x;
-          _367 = _clippingSpaceMatrixRelativeInvTexScale[3].x;
-          _369 = _clippingSpaceMatrixRelativeInvTexScale[1].y;
-          _370 = _clippingSpaceMatrixRelativeInvTexScale[3].y;
-          _372 = _clippingSpaceMatrixRelativeInvTexScale[1].z;
-          _373 = _clippingSpaceMatrixRelativeInvTexScale[3].z;
-          _375 = _clippingSpaceMatrixRelativeInvTexScale[1].w;
-          _376 = _clippingSpaceMatrixRelativeInvTexScale[3].w;
-          _391 = (max(((_317 - _153) + ((mad(_372, _361.x, mad(_369, _341, (_366 * _337))) + _375) / (mad(_373, _361.x, mad(_370, _341, (_367 * _337))) + _376))), 0.0f) - (_155 * _108)) + 0.35f;
+          _391 = (max(((_clippingSpaceMatrixRelativePosition.y - _153) + ((mad((_clippingSpaceMatrixRelativeInvTexScale[1].z), _361.x, mad((_clippingSpaceMatrixRelativeInvTexScale[1].y), _341, ((_clippingSpaceMatrixRelativeInvTexScale[1].x) * _337))) + (_clippingSpaceMatrixRelativeInvTexScale[1].w)) / (mad((_clippingSpaceMatrixRelativeInvTexScale[3].z), _361.x, mad((_clippingSpaceMatrixRelativeInvTexScale[3].y), _341, ((_clippingSpaceMatrixRelativeInvTexScale[3].x) * _337))) + (_clippingSpaceMatrixRelativeInvTexScale[3].w)))), 0.0f) - (_155 * _108)) + 0.35f;
           _395 = select((_391 < -5.0f), 1.0f, _391);
         } else {
           _395 = 1.0f;
@@ -1571,17 +1302,13 @@ OutputSignature main(
   } else {
     _395 = 1.0f;
   }
-  _398 = _viewDir.x;
-  _399 = _viewDir.y;
-  _400 = _viewDir.z;
-  _401 = dot(float3(_398, _399, _400), float3(_222, (_218 + 0.0f), _224));
+  _401 = dot(float3(_viewDir.x, _viewDir.y, _viewDir.z), float3(_222, (_218 + 0.0f), _224));
   _407 = 1.0f - saturate(((_290 * 12.0f) + -15.0f) + (_401 * 0.0625f));
   _410 = asint(_148);
-  if (and(_126, (_401 < (256.0f - (_290 * 192.0f))))) {
+  if (_126 && (_401 < (256.0f - (_290 * 192.0f)))) {
     _413 = ((_410 & 16777216) != 0);
     _415 = ((uint)((uint)(_125)) >> 4) & 4095;
-    _417 = _treeParams.x;
-    if (and((_415 != 4095), (_417 > 0.0f))) {
+    if ((_415 != 4095) && (_treeParams.x > 0.0f)) {
       _424 = __3__37__0__0__g_treeWindDataBuffer[_415]._curr._windVector.x;
       _425 = __3__37__0__0__g_treeWindDataBuffer[_415]._curr._windVector.y;
       _426 = __3__37__0__0__g_treeWindDataBuffer[_415]._curr._windVector.z;
@@ -1649,21 +1376,15 @@ OutputSignature main(
       _507 = select(_413, 0.02f, _427);
       _508 = select(_413, 0.02f, _469);
       if (_401 < 64.0f) {
-        _512 = _viewPos.x;
-        _513 = _viewPos.y;
-        _514 = _viewPos.z;
-        _516 = _windFluidVolumeParams.z;
-        _526 = _windFluidVolumeParams.y;
-        _527 = (floor(_516 * _512) + 0.5f) * _526;
-        _528 = (floor(_516 * _513) + 0.5f) * _526;
-        _529 = (floor(_516 * _514) + 0.5f) * _526;
-        _539 = _windFluidVolumeParams.x;
-        _540 = _539 * 0.5f;
-        _544 = ((((_512 + _222) - _527) * _516) + _540) / _539;
-        _545 = ((((_513 + _218) - _528) * _516) + _540) / _539;
-        _546 = ((((_514 + _224) - _529) * _516) + _540) / _539;
-        if (!or(or((_544 < 0.0f), (_545 < 0.0f)), (_546 < 0.0f))) {
-          if (!or(or((_544 > 1.0f), (_545 > 1.0f)), (_546 > 1.0f))) {
+        _527 = (floor(_windFluidVolumeParams.z * _viewPos.x) + 0.5f) * _windFluidVolumeParams.y;
+        _528 = (floor(_windFluidVolumeParams.z * _viewPos.y) + 0.5f) * _windFluidVolumeParams.y;
+        _529 = (floor(_windFluidVolumeParams.z * _viewPos.z) + 0.5f) * _windFluidVolumeParams.y;
+        _540 = _windFluidVolumeParams.x * 0.5f;
+        _544 = ((((_viewPos.x + _222) - _527) * _windFluidVolumeParams.z) + _540) / _windFluidVolumeParams.x;
+        _545 = ((((_viewPos.y + _218) - _528) * _windFluidVolumeParams.z) + _540) / _windFluidVolumeParams.x;
+        _546 = ((((_viewPos.z + _224) - _529) * _windFluidVolumeParams.z) + _540) / _windFluidVolumeParams.x;
+        if (!(((_544 < 0.0f) || (_545 < 0.0f)) || (_546 < 0.0f))) {
+          if (!(((_544 > 1.0f) || (_545 > 1.0f)) || (_546 > 1.0f))) {
             // [sem: _3__36__0__0__g_windFluidInteractionVelocityHistory_sampleLod]
             _561 = __3__36__0__0__g_windFluidInteractionVelocityHistory.SampleLevel(__0__95__0__0__g_samplerAnisotropicWrap, float3(_544, _545, _546), 0.0f);
             _566 = rsqrt(dot(float3(_561.x, _561.y, _561.z), float3(_561.x, _561.y, _561.z)));  // [sem: invLength]
@@ -1691,11 +1412,11 @@ OutputSignature main(
           _581 = 0.0f;
           _582 = 0.0f;
         }
-        _595 = ((((_512 + ((_152 - _236) + ((float)((int)((int)(((float)((int)((int)((uint)((uint)(_200)) - (uint)((uint)(_225)))))) * 1000.0f)))))) - _527) * _516) + _540) / _539;
-        _596 = ((((_513 + (_153 - _237)) - _528) * _516) + _540) / _539;
-        _597 = ((((_514 + ((_154 - _238) + ((float)((int)((int)(((float)((int)((int)((uint)((uint)(_201)) - (uint)((uint)(_226)))))) * 1000.0f)))))) - _529) * _516) + _540) / _539;
-        if (!or(or((_595 < 0.0f), (_596 < 0.0f)), (_597 < 0.0f))) {
-          if (!or(or((_595 > 1.0f), (_596 > 1.0f)), (_597 > 1.0f))) {
+        _595 = ((((_viewPos.x + ((_152 - _viewTileRelativePosPrev.x) + ((float)((int)((int)(((float)((int)((int)((uint)((uint)(_200)) - (uint)((uint)(_viewTileIndexPrev.x)))))) * 1000.0f)))))) - _527) * _windFluidVolumeParams.z) + _540) / _windFluidVolumeParams.x;
+        _596 = ((((_viewPos.y + (_153 - _viewTileRelativePosPrev.y)) - _528) * _windFluidVolumeParams.z) + _540) / _windFluidVolumeParams.x;
+        _597 = ((((_viewPos.z + ((_154 - _viewTileRelativePosPrev.z) + ((float)((int)((int)(((float)((int)((int)((uint)((uint)(_201)) - (uint)((uint)(_viewTileIndexPrev.y)))))) * 1000.0f)))))) - _529) * _windFluidVolumeParams.z) + _540) / _windFluidVolumeParams.x;
+        if (!(((_595 < 0.0f) || (_596 < 0.0f)) || (_597 < 0.0f))) {
+          if (!(((_595 > 1.0f) || (_596 > 1.0f)) || (_597 > 1.0f))) {
             // [sem: _3__36__0__0__g_windFluidInteractionVelocityHistoryPrev_sampleLod]
             _612 = __3__36__0__0__g_windFluidInteractionVelocityHistoryPrev.SampleLevel(__0__95__0__0__g_samplerAnisotropicWrap, float3(_595, _596, _597), 0.0f);
             _617 = rsqrt(dot(float3(_612.x, _612.y, _612.z), float3(_612.x, _612.y, _612.z)));  // [sem: invLength]
@@ -1751,7 +1472,7 @@ OutputSignature main(
         _677 = _426;
         _678 = _427;
       }
-      _683 = select(and(((_156 & 4) != 0), (_401 < 48.0f)), (((float)((uint)((uint)(((uint)((uint)(_156)) >> 16) & 255)))) * 0.003921569f), 0.0f);
+      _683 = select((((_156 & 4) != 0) && (_401 < 48.0f)), (((float)((uint)((uint)(((uint)((uint)(_156)) >> 16) & 255)))) * 0.003921569f), 0.0f);
       _686 = mad(_142, _677, mad(_141, _676, (_675 * _140)));
       _689 = mad(_147, _677, mad(_146, _676, (_675 * _145)));
       _692 = mad(_284, _677, mad(_282, _676, (_675 * _280)));
@@ -2024,15 +1745,33 @@ OutputSignature main(
     _1647 = _264;
     _1648 = _265;
   }
+  // RenoDX: >>> [Patch: FoliageSpeedTreeWindCoherence] [Version: 1.16.00]
+  // Description: Rejects a wind result when current and previous SpeedTree positions diverge by one unit or become non-finite, then restores the native unbent position and normal. A disabled feature performs no work.
+  if (FOLIAGE_SPEEDTREE_WIND_COHERENCE == 1.f) {
+    const float3 _renodxSpeedTreeBasePosition = float3(_106, _108, _107);
+    const float3 _renodxSpeedTreeBaseNormal = float3(_263, _264, _265);
+    const float3 _renodxSpeedTreeCurrentPosition = float3(_1640, _1641, _1642);
+    const float3 _renodxSpeedTreePreviousPosition = float3(_1643, _1644, _1645);
+    const float3 _renodxSpeedTreeWindDelta = _renodxSpeedTreeCurrentPosition - _renodxSpeedTreePreviousPosition;
+    const bool _renodxSpeedTreeWindCoherent = dot(_renodxSpeedTreeWindDelta, _renodxSpeedTreeWindDelta) < 1.0f;
+    if (!_renodxSpeedTreeWindCoherent) {
+      _1640 = _renodxSpeedTreeBasePosition.x;
+      _1641 = _renodxSpeedTreeBasePosition.y;
+      _1642 = _renodxSpeedTreeBasePosition.z;
+      _1643 = _renodxSpeedTreeBasePosition.x;
+      _1644 = _renodxSpeedTreeBasePosition.y;
+      _1645 = _renodxSpeedTreeBasePosition.z;
+      _1646 = _renodxSpeedTreeBaseNormal.x;
+      _1647 = _renodxSpeedTreeBaseNormal.y;
+      _1648 = _renodxSpeedTreeBaseNormal.z;
+    }
+  }
+  // RenoDX: <<< [Patch: FoliageSpeedTreeWindCoherence]
   _1650 = (float)((uint)((uint)(_410 & 65535)));
-  _1652 = _debugTreeShapeVariation.w;
-  if (!(_1652 == 0)) {
-    _1655 = _debugTreeShapeVariation.x;
-    _1656 = _debugTreeShapeVariation.y;
-    _1657 = _debugTreeShapeVariation.z;
-    _1659 = _1655;
-    _1660 = _1656;
-    _1661 = _1657;
+  if (!(_debugTreeShapeVariation.w == 0)) {
+    _1659 = _debugTreeShapeVariation.x;
+    _1660 = _debugTreeShapeVariation.y;
+    _1661 = _debugTreeShapeVariation.z;
   } else {
     _1659 = _61;
     _1660 = _62;
@@ -2090,15 +1829,14 @@ OutputSignature main(
     _1813 = 0;
     _1814 = 0;
   }
-  _1828 = ((_186 - _236) + (mad((-0.0f - (_1776 * _1784)), _1758, mad(_180, _1754, (_1757 * _175))) * _189)) + ((float)((int)((int)(((float)((int)((int)((uint)((uint)(_1813)) - (uint)((uint)(_225)))))) * 1000.0f))));
-  _1829 = (mad((-0.0f - (_1779 * _1784)), _1758, mad(_181, _1754, (_1757 * _176))) * _189) + (_187 - _237);
-  _1832 = ((_188 - _238) + (mad((-0.0f - (_1782 * _1784)), _1758, mad(_182, _1754, (_1757 * _177))) * _189)) + ((float)((int)((int)(((float)((int)((int)((uint)((uint)(_1814)) - (uint)((uint)(_226)))))) * 1000.0f))));
+  _1828 = ((_186 - _viewTileRelativePosPrev.x) + (mad((-0.0f - (_1776 * _1784)), _1758, mad(_180, _1754, (_1757 * _175))) * _189)) + ((float)((int)((int)(((float)((int)((int)((uint)((uint)(_1813)) - (uint)((uint)(_viewTileIndexPrev.x)))))) * 1000.0f))));
+  _1829 = (mad((-0.0f - (_1779 * _1784)), _1758, mad(_181, _1754, (_1757 * _176))) * _189) + (_187 - _viewTileRelativePosPrev.y);
+  _1832 = ((_188 - _viewTileRelativePosPrev.z) + (mad((-0.0f - (_1782 * _1784)), _1758, mad(_182, _1754, (_1757 * _177))) * _189)) + ((float)((int)((int)(((float)((int)((int)((uint)((uint)(_1814)) - (uint)((uint)(_viewTileIndexPrev.y)))))) * 1000.0f))));
   _1835 = mad(_280, _1648, mad(_145, _1647, (_1646 * _140)));
   _1838 = mad(_282, _1648, mad(_146, _1647, (_1646 * _141)));
   _1841 = mad(_284, _1648, mad(_147, _1647, (_1646 * _142)));
   if (_126) {
-    _1844 = _treeParams.z;
-    if (and((_401 < 64.0f), (_1844 > 0.0f))) {
+    if ((_401 < 64.0f) && (_treeParams.z > 0.0f)) {
       _1851 = mad(_280, _113, mad(_145, _117, (_140 * _112)));
       _1854 = mad(_282, _113, mad(_146, _117, (_141 * _112)));
       _1857 = mad(_284, _113, mad(_147, _117, (_142 * _112)));
@@ -2106,19 +1844,14 @@ OutputSignature main(
       _1862 = (_1854 * _155) + _218;
       _1863 = (_1857 * _155) + _224;
       if (_401 < 48.0f) {
-        _1869 = __3__37__0__0__g_indirectDrawParametersBuffer[_191]._bindlessMaterialParametersViewIndex;
-        // [sem: bindlessParameters_MaterialOverrideParametersTree_load]
-        _1876 = BindlessParameters_MaterialOverrideParametersTree[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_1869 < (uint)170000), _1869, 0))) + (uint)(0))))].BindlessParameters_MaterialOverrideParametersTree._materialInfo;
-        if (!((_1876 & 512) == 0)) {
-          _1881 = _treeParams.y;
-          _1884 = saturate(_1881);  // [sem: _1881_sat]
+        _1869 = __3__37__0__0__g_indirectDrawParametersBuffer[_drawIndex]._bindlessMaterialParametersViewIndex;
+        if (!(((BindlessParameters_MaterialOverrideParametersTree[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_1869 < (uint)170000), _1869, 0))) + (uint)(0))))].BindlessParameters_MaterialOverrideParametersTree._materialInfo) & 512) == 0)) {
+          _1884 = saturate(_treeParams.y);  // [sem: expr_sat]
         } else {
-          _1884 = 1.0f;  // [sem: _1881_sat]
+          _1884 = 1.0f;  // [sem: expr_sat]
         }
         _1887 = select(((_64 & 16711680) == 65536), 2.0f, _1884);
         _1889 = f16tof32(((uint)(_64 & 65535)));
-        _1891 = _time.x;
-        _1892 = _time.y;
         if ((_156 & 2) == 0) {
           if ((uint)((int)(_125 & 15) + (int)(-1)) < (uint)2) {
             _1907 = (frac(_115 * 0.0625f) * 2.0f) + -1.0f;
@@ -2135,29 +1868,13 @@ OutputSignature main(
             _1926 = _1925 * _1917;
             _1927 = _1925 * _1920;
             _1928 = _1925 * _1923;
-            _1930 = _renderingOriginPos.w;
-            _1932 = _renderingOriginPos.y;
-            _1934 = _viewPos.y;
-            _1935 = _1932 - _1934;
-            _1942 = (int)(uint)((int)(and(((_1935 + -2.0f) < _1862), and((_1930 == 0.0f), ((_1935 + 1.0f) > _1862)))));
-            _1943 = _viewPos.x;
-            _1944 = _viewPos.z;
-            _1946 = _currSceneTrailHeight._trailUpdatedPosition.x;
-            _1947 = _currSceneTrailHeight._trailUpdatedPosition.y;
-            _1948 = _currSceneTrailHeight._trailUpdatedPosition.z;
-            _1952 = (_1943 - _1946) + _1861;
-            _1953 = (_1934 - _1947) + _1862;
-            _1954 = (_1944 - _1948) + _1863;
-            _1956 = _currSceneTrailHeight._trailViewProjTexScale[0].x;
-            _1957 = _currSceneTrailHeight._trailViewProjTexScale[1].x;
-            _1959 = _currSceneTrailHeight._trailViewProjTexScale[0].y;
-            _1960 = _currSceneTrailHeight._trailViewProjTexScale[1].y;
-            _1962 = _currSceneTrailHeight._trailViewProjTexScale[0].z;
-            _1963 = _currSceneTrailHeight._trailViewProjTexScale[1].z;
-            _1965 = _currSceneTrailHeight._trailViewProjTexScale[0].w;
-            _1966 = _currSceneTrailHeight._trailViewProjTexScale[1].w;
-            _1970 = mad(_1962, _1954, mad(_1959, _1953, (_1952 * _1956))) + _1965;
-            _1974 = mad(_1963, _1954, mad(_1960, _1953, (_1952 * _1957))) + _1966;
+            _1935 = _renderingOriginPos.y - _viewPos.y;
+            _1942 = (int)(uint)((int)(((_1935 + -2.0f) < _1862) && ((_renderingOriginPos.w == 0.0f) && ((_1935 + 1.0f) > _1862))));
+            _1952 = (_viewPos.x - _currSceneTrailHeight._trailUpdatedPosition.x) + _1861;
+            _1953 = (_viewPos.y - _currSceneTrailHeight._trailUpdatedPosition.y) + _1862;
+            _1954 = (_viewPos.z - _currSceneTrailHeight._trailUpdatedPosition.z) + _1863;
+            _1970 = mad((_currSceneTrailHeight._trailViewProjTexScale[0].z), _1954, mad((_currSceneTrailHeight._trailViewProjTexScale[0].y), _1953, (_1952 * (_currSceneTrailHeight._trailViewProjTexScale[0].x)))) + (_currSceneTrailHeight._trailViewProjTexScale[0].w);
+            _1974 = mad((_currSceneTrailHeight._trailViewProjTexScale[1].z), _1954, mad((_currSceneTrailHeight._trailViewProjTexScale[1].y), _1953, (_1952 * (_currSceneTrailHeight._trailViewProjTexScale[1].x)))) + (_currSceneTrailHeight._trailViewProjTexScale[1].w);
             _1976 = (saturate(_1970) == _1970);
             if (_1976) {
               [branch]
@@ -2165,28 +1882,12 @@ OutputSignature main(
                 // [sem: _3__36__0__0__g_textureTrailHeight_sampleLod]
                 _1983 = __3__36__0__0__g_textureTrailHeight.SampleLevel(__0__4__0__0__g_staticPointClamp, float2(_1970, _1974), 0.0f);
                 if (_1983.x < 1.0f) {
-                  _1989 = _currSceneTrailHeight._trailInvViewProjTexScale[1].x;
-                  _1990 = _currSceneTrailHeight._trailInvViewProjTexScale[3].x;
-                  _1992 = _currSceneTrailHeight._trailInvViewProjTexScale[1].y;
-                  _1993 = _currSceneTrailHeight._trailInvViewProjTexScale[3].y;
-                  _1995 = _currSceneTrailHeight._trailInvViewProjTexScale[1].z;
-                  _1996 = _currSceneTrailHeight._trailInvViewProjTexScale[3].z;
-                  _1998 = _currSceneTrailHeight._trailInvViewProjTexScale[1].w;
-                  _1999 = _currSceneTrailHeight._trailInvViewProjTexScale[3].w;
-                  _2015 = ((int)(uint)((int)((((_1947 + -1.0f) - _1934) + ((mad(_1995, _1983.x, mad(_1992, _1974, (_1989 * _1970))) + _1998) / (mad(_1996, _1983.x, mad(_1993, _1974, (_1990 * _1970))) + _1999))) < _1862)));
+                  _2015 = ((int)(uint)((int)((((_currSceneTrailHeight._trailUpdatedPosition.y + -1.0f) - _viewPos.y) + ((mad((_currSceneTrailHeight._trailInvViewProjTexScale[1].z), _1983.x, mad((_currSceneTrailHeight._trailInvViewProjTexScale[1].y), _1974, ((_currSceneTrailHeight._trailInvViewProjTexScale[1].x) * _1970))) + (_currSceneTrailHeight._trailInvViewProjTexScale[1].w)) / (mad((_currSceneTrailHeight._trailInvViewProjTexScale[3].z), _1983.x, mad((_currSceneTrailHeight._trailInvViewProjTexScale[3].y), _1974, ((_currSceneTrailHeight._trailInvViewProjTexScale[3].x) * _1970))) + (_currSceneTrailHeight._trailInvViewProjTexScale[3].w)))) < _1862)));
                 } else {
                   _2015 = 0;
                 }
-                if (and((_1983.y < 1.0f), (_1983.y > 0.0f))) {
-                  _2021 = _currSceneTrailHeight._trailInvViewProjTexScale[1].x;
-                  _2022 = _currSceneTrailHeight._trailInvViewProjTexScale[3].x;
-                  _2024 = _currSceneTrailHeight._trailInvViewProjTexScale[1].y;
-                  _2025 = _currSceneTrailHeight._trailInvViewProjTexScale[3].y;
-                  _2027 = _currSceneTrailHeight._trailInvViewProjTexScale[1].z;
-                  _2028 = _currSceneTrailHeight._trailInvViewProjTexScale[3].z;
-                  _2030 = _currSceneTrailHeight._trailInvViewProjTexScale[1].w;
-                  _2031 = _currSceneTrailHeight._trailInvViewProjTexScale[3].w;
-                  _2048 = (((int)(uint)((int)((((_1947 + 0.2f) - _1934) + ((mad(_2027, _1983.y, mad(_2024, _1974, (_2021 * _1970))) + _2030) / (mad(_2028, _1983.y, mad(_2025, _1974, (_2022 * _1970))) + _2031))) > _1862))) & _2015);
+                if ((_1983.y < 1.0f) && (_1983.y > 0.0f)) {
+                  _2048 = (((int)(uint)((int)((((_currSceneTrailHeight._trailUpdatedPosition.y + 0.2f) - _viewPos.y) + ((mad((_currSceneTrailHeight._trailInvViewProjTexScale[1].z), _1983.y, mad((_currSceneTrailHeight._trailInvViewProjTexScale[1].y), _1974, ((_currSceneTrailHeight._trailInvViewProjTexScale[1].x) * _1970))) + (_currSceneTrailHeight._trailInvViewProjTexScale[1].w)) / (mad((_currSceneTrailHeight._trailInvViewProjTexScale[3].z), _1983.y, mad((_currSceneTrailHeight._trailInvViewProjTexScale[3].y), _1974, ((_currSceneTrailHeight._trailInvViewProjTexScale[3].x) * _1970))) + (_currSceneTrailHeight._trailInvViewProjTexScale[3].w)))) > _1862))) & _2015);
                 } else {
                   _2048 = 0;
                 }
@@ -2198,22 +1899,11 @@ OutputSignature main(
               _2051 = _1942;
             }
             if (!(_2051 == 0)) {
-              _2058 = _currSceneTrailInteraction._trailUpdatedPosition.x;
-              _2059 = _currSceneTrailInteraction._trailUpdatedPosition.y;
-              _2060 = _currSceneTrailInteraction._trailUpdatedPosition.z;
-              _2061 = (_1943 + _1861) - _2058;
-              _2062 = (_1934 + _1862) - _2059;
-              _2063 = (_1944 + _1863) - _2060;
-              _2065 = _currSceneTrailInteraction._trailViewProjTexScale[0].x;
-              _2066 = _currSceneTrailInteraction._trailViewProjTexScale[1].x;
-              _2068 = _currSceneTrailInteraction._trailViewProjTexScale[0].y;
-              _2069 = _currSceneTrailInteraction._trailViewProjTexScale[1].y;
-              _2071 = _currSceneTrailInteraction._trailViewProjTexScale[0].z;
-              _2072 = _currSceneTrailInteraction._trailViewProjTexScale[1].z;
-              _2074 = _currSceneTrailInteraction._trailViewProjTexScale[0].w;
-              _2075 = _currSceneTrailInteraction._trailViewProjTexScale[1].w;
-              _2079 = mad(_2071, _2063, mad(_2068, _2062, (_2065 * _2061))) + _2074;
-              _2083 = mad(_2072, _2063, mad(_2069, _2062, (_2066 * _2061))) + _2075;
+              _2061 = (_viewPos.x + _1861) - _currSceneTrailInteraction._trailUpdatedPosition.x;
+              _2062 = (_viewPos.y + _1862) - _currSceneTrailInteraction._trailUpdatedPosition.y;
+              _2063 = (_viewPos.z + _1863) - _currSceneTrailInteraction._trailUpdatedPosition.z;
+              _2079 = mad((_currSceneTrailInteraction._trailViewProjTexScale[0].z), _2063, mad((_currSceneTrailInteraction._trailViewProjTexScale[0].y), _2062, ((_currSceneTrailInteraction._trailViewProjTexScale[0].x) * _2061))) + (_currSceneTrailInteraction._trailViewProjTexScale[0].w);
+              _2083 = mad((_currSceneTrailInteraction._trailViewProjTexScale[1].z), _2063, mad((_currSceneTrailInteraction._trailViewProjTexScale[1].y), _2062, ((_currSceneTrailInteraction._trailViewProjTexScale[1].x) * _2061))) + (_currSceneTrailInteraction._trailViewProjTexScale[1].w);
               if (saturate(_2079) == _2079) {
                 [branch]
                 if (saturate(_2083) == _2083) {
@@ -2226,7 +1916,7 @@ OutputSignature main(
                   _2103 = _2099 * _2101;
                   _2104 = saturate(_2092.w);  // [sem: expr_sat]
                   if (_2104 > 0.0f) {
-                    _2108 = sin(_1891 * 7.0f);
+                    _2108 = sin(_time.x * 7.0f);
                     _2113 = -0.0f - (_1927 * _2103);
                     _2116 = (_2103 * _1926) - (_2102 * _1928);
                     _2117 = _2102 * _1927;
@@ -2273,28 +1963,12 @@ OutputSignature main(
                 // [sem: _3__36__0__0__g_textureTrailHeight_sampleLod]
                 _2184 = __3__36__0__0__g_textureTrailHeight.SampleLevel(__0__4__0__0__g_staticPointClamp, float2(_1970, _1974), 0.0f);
                 if (_2184.x < 1.0f) {
-                  _2190 = _currSceneTrailHeight._trailInvViewProjTexScale[1].x;
-                  _2191 = _currSceneTrailHeight._trailInvViewProjTexScale[3].x;
-                  _2193 = _currSceneTrailHeight._trailInvViewProjTexScale[1].y;
-                  _2194 = _currSceneTrailHeight._trailInvViewProjTexScale[3].y;
-                  _2196 = _currSceneTrailHeight._trailInvViewProjTexScale[1].z;
-                  _2197 = _currSceneTrailHeight._trailInvViewProjTexScale[3].z;
-                  _2199 = _currSceneTrailHeight._trailInvViewProjTexScale[1].w;
-                  _2200 = _currSceneTrailHeight._trailInvViewProjTexScale[3].w;
-                  _2216 = ((int)(uint)((int)((((_1947 + -1.0f) - _1934) + ((mad(_2196, _2184.x, mad(_2193, _1974, (_2190 * _1970))) + _2199) / (mad(_2197, _2184.x, mad(_2194, _1974, (_2191 * _1970))) + _2200))) < _1862)));
+                  _2216 = ((int)(uint)((int)((((_currSceneTrailHeight._trailUpdatedPosition.y + -1.0f) - _viewPos.y) + ((mad((_currSceneTrailHeight._trailInvViewProjTexScale[1].z), _2184.x, mad((_currSceneTrailHeight._trailInvViewProjTexScale[1].y), _1974, ((_currSceneTrailHeight._trailInvViewProjTexScale[1].x) * _1970))) + (_currSceneTrailHeight._trailInvViewProjTexScale[1].w)) / (mad((_currSceneTrailHeight._trailInvViewProjTexScale[3].z), _2184.x, mad((_currSceneTrailHeight._trailInvViewProjTexScale[3].y), _1974, ((_currSceneTrailHeight._trailInvViewProjTexScale[3].x) * _1970))) + (_currSceneTrailHeight._trailInvViewProjTexScale[3].w)))) < _1862)));
                 } else {
                   _2216 = 0;
                 }
-                if (and((_2184.y < 1.0f), (_2184.y > 0.0f))) {
-                  _2222 = _currSceneTrailHeight._trailInvViewProjTexScale[1].x;
-                  _2223 = _currSceneTrailHeight._trailInvViewProjTexScale[3].x;
-                  _2225 = _currSceneTrailHeight._trailInvViewProjTexScale[1].y;
-                  _2226 = _currSceneTrailHeight._trailInvViewProjTexScale[3].y;
-                  _2228 = _currSceneTrailHeight._trailInvViewProjTexScale[1].z;
-                  _2229 = _currSceneTrailHeight._trailInvViewProjTexScale[3].z;
-                  _2231 = _currSceneTrailHeight._trailInvViewProjTexScale[1].w;
-                  _2232 = _currSceneTrailHeight._trailInvViewProjTexScale[3].w;
-                  _2249 = (((int)(uint)((int)((((_1947 + 0.2f) - _1934) + ((mad(_2228, _2184.y, mad(_2225, _1974, (_2222 * _1970))) + _2231) / (mad(_2229, _2184.y, mad(_2226, _1974, (_2223 * _1970))) + _2232))) > _1862))) & _2216);
+                if ((_2184.y < 1.0f) && (_2184.y > 0.0f)) {
+                  _2249 = (((int)(uint)((int)((((_currSceneTrailHeight._trailUpdatedPosition.y + 0.2f) - _viewPos.y) + ((mad((_currSceneTrailHeight._trailInvViewProjTexScale[1].z), _2184.y, mad((_currSceneTrailHeight._trailInvViewProjTexScale[1].y), _1974, ((_currSceneTrailHeight._trailInvViewProjTexScale[1].x) * _1970))) + (_currSceneTrailHeight._trailInvViewProjTexScale[1].w)) / (mad((_currSceneTrailHeight._trailInvViewProjTexScale[3].z), _2184.y, mad((_currSceneTrailHeight._trailInvViewProjTexScale[3].y), _1974, ((_currSceneTrailHeight._trailInvViewProjTexScale[3].x) * _1970))) + (_currSceneTrailHeight._trailInvViewProjTexScale[3].w)))) > _1862))) & _2216);
                 } else {
                   _2249 = 0;
                 }
@@ -2306,22 +1980,11 @@ OutputSignature main(
               _2252 = _1942;
             }
             if (!(_2252 == 0)) {
-              _2259 = _prevSceneTrailInteraction._trailUpdatedPosition.x;
-              _2260 = _prevSceneTrailInteraction._trailUpdatedPosition.y;
-              _2261 = _prevSceneTrailInteraction._trailUpdatedPosition.z;
-              _2262 = (_1943 + _1861) - _2259;
-              _2263 = (_1934 + _1862) - _2260;
-              _2264 = (_1944 + _1863) - _2261;
-              _2266 = _prevSceneTrailInteraction._trailViewProjTexScale[0].x;
-              _2267 = _prevSceneTrailInteraction._trailViewProjTexScale[1].x;
-              _2269 = _prevSceneTrailInteraction._trailViewProjTexScale[0].y;
-              _2270 = _prevSceneTrailInteraction._trailViewProjTexScale[1].y;
-              _2272 = _prevSceneTrailInteraction._trailViewProjTexScale[0].z;
-              _2273 = _prevSceneTrailInteraction._trailViewProjTexScale[1].z;
-              _2275 = _prevSceneTrailInteraction._trailViewProjTexScale[0].w;
-              _2276 = _prevSceneTrailInteraction._trailViewProjTexScale[1].w;
-              _2280 = mad(_2272, _2264, mad(_2269, _2263, (_2266 * _2262))) + _2275;
-              _2284 = mad(_2273, _2264, mad(_2270, _2263, (_2267 * _2262))) + _2276;
+              _2262 = (_viewPos.x + _1861) - _prevSceneTrailInteraction._trailUpdatedPosition.x;
+              _2263 = (_viewPos.y + _1862) - _prevSceneTrailInteraction._trailUpdatedPosition.y;
+              _2264 = (_viewPos.z + _1863) - _prevSceneTrailInteraction._trailUpdatedPosition.z;
+              _2280 = mad((_prevSceneTrailInteraction._trailViewProjTexScale[0].z), _2264, mad((_prevSceneTrailInteraction._trailViewProjTexScale[0].y), _2263, ((_prevSceneTrailInteraction._trailViewProjTexScale[0].x) * _2262))) + (_prevSceneTrailInteraction._trailViewProjTexScale[0].w);
+              _2284 = mad((_prevSceneTrailInteraction._trailViewProjTexScale[1].z), _2264, mad((_prevSceneTrailInteraction._trailViewProjTexScale[1].y), _2263, ((_prevSceneTrailInteraction._trailViewProjTexScale[1].x) * _2262))) + (_prevSceneTrailInteraction._trailViewProjTexScale[1].w);
               if (saturate(_2280) == _2280) {
                 [branch]
                 if (saturate(_2284) == _2284) {
@@ -2334,7 +1997,7 @@ OutputSignature main(
                   _2304 = _2300 * _2302;
                   _2305 = saturate(_2293.w);  // [sem: expr_sat]
                   if (_2305 > 0.0f) {
-                    _2309 = sin(_1892 * 7.0f);
+                    _2309 = sin(_time.y * 7.0f);
                     _2314 = -0.0f - (_1927 * _2304);
                     _2317 = (_2304 * _1926) - (_2303 * _1928);
                     _2318 = _2303 * _1927;
@@ -2394,98 +2057,33 @@ OutputSignature main(
             _2391 = _2390 * _145;
             _2392 = _2390 * _146;
             _2393 = _2390 * _147;
-            _2395 = _viewPos.x;
-            _2396 = _viewPos.y;
-            _2397 = _viewPos.z;
-            _2399 = _currSceneTrailHeight._trailUpdatedPosition.x;
-            _2400 = _currSceneTrailHeight._trailUpdatedPosition.y;
-            _2401 = _currSceneTrailHeight._trailUpdatedPosition.z;
-            _2405 = (_2395 - _2399) + _222;
-            _2406 = (_2396 - _2400) + _218;
-            _2407 = (_2397 - _2401) + _224;
-            _2409 = _currSceneTrailHeight._trailViewProjTexScale[0].x;
-            _2410 = _currSceneTrailHeight._trailViewProjTexScale[1].x;
-            _2412 = _currSceneTrailHeight._trailViewProjTexScale[0].y;
-            _2413 = _currSceneTrailHeight._trailViewProjTexScale[1].y;
-            _2415 = _currSceneTrailHeight._trailViewProjTexScale[0].z;
-            _2416 = _currSceneTrailHeight._trailViewProjTexScale[1].z;
-            _2418 = _currSceneTrailHeight._trailViewProjTexScale[0].w;
-            _2419 = _currSceneTrailHeight._trailViewProjTexScale[1].w;
-            _2423 = mad(_2415, _2407, mad(_2412, _2406, (_2405 * _2409))) + _2418;
-            _2427 = mad(_2416, _2407, mad(_2413, _2406, (_2405 * _2410))) + _2419;
+            _2405 = (_viewPos.x - _currSceneTrailHeight._trailUpdatedPosition.x) + _222;
+            _2406 = (_viewPos.y - _currSceneTrailHeight._trailUpdatedPosition.y) + _218;
+            _2407 = (_viewPos.z - _currSceneTrailHeight._trailUpdatedPosition.z) + _224;
+            _2423 = mad((_currSceneTrailHeight._trailViewProjTexScale[0].z), _2407, mad((_currSceneTrailHeight._trailViewProjTexScale[0].y), _2406, (_2405 * (_currSceneTrailHeight._trailViewProjTexScale[0].x)))) + (_currSceneTrailHeight._trailViewProjTexScale[0].w);
+            _2427 = mad((_currSceneTrailHeight._trailViewProjTexScale[1].z), _2407, mad((_currSceneTrailHeight._trailViewProjTexScale[1].y), _2406, (_2405 * (_currSceneTrailHeight._trailViewProjTexScale[1].x)))) + (_currSceneTrailHeight._trailViewProjTexScale[1].w);
             __3__36__0__0__g_textureTrailHeight.GetDimensions(_2429.x, _2429.y);
             _2431 = (saturate(_2423) == _2423);
-            bool __defer_2388_2516 = false;
-            if (!(_2431) || ((_2431) && (!(and(and((saturate(_2427) == _2427), (_2423 > (1.0f / ((float)((int)((int)(_2429.x))))))), (_2427 > (1.0f / ((float)((int)((int)(_2429.y))))))))))) {
-              __defer_2388_2516 = true;
-            } else {
-              // [sem: _3__36__0__0__g_textureTrailHeight_sampleLod]
-              _2447 = __3__36__0__0__g_textureTrailHeight.SampleLevel(__0__4__0__0__g_staticPointClamp, float2(_2423, _2427), 0.0f);
-              if (_2447.x < 1.0f) {
-                _2453 = _currSceneTrailHeight._trailInvViewProjTexScale[1].x;
-                _2454 = _currSceneTrailHeight._trailInvViewProjTexScale[3].x;
-                _2456 = _currSceneTrailHeight._trailInvViewProjTexScale[1].y;
-                _2457 = _currSceneTrailHeight._trailInvViewProjTexScale[3].y;
-                _2459 = _currSceneTrailHeight._trailInvViewProjTexScale[1].z;
-                _2460 = _currSceneTrailHeight._trailInvViewProjTexScale[3].z;
-                _2462 = _currSceneTrailHeight._trailInvViewProjTexScale[1].w;
-                _2463 = _currSceneTrailHeight._trailInvViewProjTexScale[3].w;
-                _2480 = ((int)(uint)((int)((((_2400 + -1.0f) - _2396) + ((mad(_2459, _2447.x, mad(_2456, _2427, (_2453 * _2423))) + _2462) / (mad(_2460, _2447.x, mad(_2457, _2427, (_2454 * _2423))) + _2463))) < (_218 + 1.0f))));
-              } else {
-                _2480 = 1;
-              }
-              if (and((_2447.y < 1.0f), (_2447.y > 0.0f))) {
-                _2486 = _currSceneTrailHeight._trailInvViewProjTexScale[1].x;
-                _2487 = _currSceneTrailHeight._trailInvViewProjTexScale[3].x;
-                _2489 = _currSceneTrailHeight._trailInvViewProjTexScale[1].y;
-                _2490 = _currSceneTrailHeight._trailInvViewProjTexScale[3].y;
-                _2492 = _currSceneTrailHeight._trailInvViewProjTexScale[1].z;
-                _2493 = _currSceneTrailHeight._trailInvViewProjTexScale[3].z;
-                _2495 = _currSceneTrailHeight._trailInvViewProjTexScale[1].w;
-                _2496 = _currSceneTrailHeight._trailInvViewProjTexScale[3].w;
-                _2514 = (((int)(uint)((int)((((_2400 + 0.2f) - _2396) + ((mad(_2492, _2447.y, mad(_2489, _2427, (_2486 * _2423))) + _2495) / (mad(_2493, _2447.y, mad(_2490, _2427, (_2487 * _2423))) + _2496))) > (_218 + 1.0f)))) & _2480);
-              } else {
-                _2514 = _2480;
-              }
-              if (!(_2514 == 0)) {
-                __defer_2388_2516 = true;
-              } else {
-                _2684 = 0.0f;
-                _2685 = 0.0f;
-                _2686 = 0.0f;
-              }
-            }
-            if (__defer_2388_2516) {
-              _2521 = _currSceneTrailInteraction._trailUpdatedPosition.x;
-              _2522 = _currSceneTrailInteraction._trailUpdatedPosition.y;
-              _2523 = _currSceneTrailInteraction._trailUpdatedPosition.z;
-              _2524 = (_2395 + _222) - _2521;
-              _2525 = (_2396 + _218) - _2522;
-              _2526 = (_2397 + _224) - _2523;
-              _2528 = _currSceneTrailInteraction._trailViewProjTexScale[0].x;
-              _2529 = _currSceneTrailInteraction._trailViewProjTexScale[1].x;
-              _2531 = _currSceneTrailInteraction._trailViewProjTexScale[0].y;
-              _2532 = _currSceneTrailInteraction._trailViewProjTexScale[1].y;
-              _2534 = _currSceneTrailInteraction._trailViewProjTexScale[0].z;
-              _2535 = _currSceneTrailInteraction._trailViewProjTexScale[1].z;
-              _2537 = _currSceneTrailInteraction._trailViewProjTexScale[0].w;
-              _2538 = _currSceneTrailInteraction._trailViewProjTexScale[1].w;
-              _2542 = mad(_2534, _2526, mad(_2531, _2525, (_2528 * _2524))) + _2537;
-              _2546 = mad(_2535, _2526, mad(_2532, _2525, (_2529 * _2524))) + _2538;
+            if (!(_2431) || ((_2431) && (!(((saturate(_2427) == _2427) && (_2423 > (1.0f / ((float)((int)((int)(_2429.x))))))) && (_2427 > (1.0f / ((float)((int)((int)(_2429.y)))))))))) {
+              _2524 = (_viewPos.x + _222) - _currSceneTrailInteraction._trailUpdatedPosition.x;
+              _2525 = (_viewPos.y + _218) - _currSceneTrailInteraction._trailUpdatedPosition.y;
+              _2526 = (_viewPos.z + _224) - _currSceneTrailInteraction._trailUpdatedPosition.z;
+              _2542 = mad((_currSceneTrailInteraction._trailViewProjTexScale[0].z), _2526, mad((_currSceneTrailInteraction._trailViewProjTexScale[0].y), _2525, ((_currSceneTrailInteraction._trailViewProjTexScale[0].x) * _2524))) + (_currSceneTrailInteraction._trailViewProjTexScale[0].w);
+              _2546 = mad((_currSceneTrailInteraction._trailViewProjTexScale[1].z), _2526, mad((_currSceneTrailInteraction._trailViewProjTexScale[1].y), _2525, ((_currSceneTrailInteraction._trailViewProjTexScale[1].x) * _2524))) + (_currSceneTrailInteraction._trailViewProjTexScale[1].w);
               if (saturate(_2542) == _2542) {
                 [branch]
                 if (saturate(_2546) == _2546) {
                   // [sem: _3__36__0__0__g_textureTrailInteraction_sampleLod]
                   _2555 = __3__36__0__0__g_textureTrailInteraction.SampleLevel(__0__4__0__0__g_staticPointClamp, float2(_2542, _2546), 0.0f);
-                  _2561 = (_2555.x * 2.0f) + -1.0f;  // [sem: _3__36__0__0__g_textureTrailInteraction_sampleLod_derived]
-                  _2562 = (_2555.y * 2.0f) + -1.0f;  // [sem: _3__36__0__0__g_textureTrailInteraction_sampleLod_derived]
+                  _2561 = (_2555.x * 2.0f) + -1.0f;
+                  _2562 = (_2555.y * 2.0f) + -1.0f;
                   _2564 = rsqrt(dot(float2(_2561, _2562), float2(_2561, _2562)));  // [sem: invLength]
                   _2565 = _2561 * _2564;
                   _2566 = _2562 * _2564;
                   _2567 = saturate(_2555.w);  // [sem: expr_sat]
                   if (_2567 > 0.0f) {
                     _2580 = _2384 - _218;
-                    _2586 = sin(_1891 * 7.0f);
+                    _2586 = sin(_time.x * 7.0f);
                     _2591 = -0.0f - (_2392 * _2566);
                     _2594 = (_2566 * _2391) - (_2565 * _2393);
                     _2595 = _2565 * _2392;
@@ -2503,8 +2101,8 @@ OutputSignature main(
                     _2618 = _2385 - _2615;
                     _2628 = sin(_2606);
                     _2629 = cos(_2606);
-                    _2639 = cos(_1891 * 10.0f);
-                    _2642 = ((cos(_1891 * 2.0f) - _2639) * _2567) + _2639;
+                    _2639 = cos(_time.x * 10.0f);
+                    _2642 = ((cos(_time.x * 2.0f) - _2639) * _2567) + _2639;
                     _2651 = (frac(_119 * 0.0625f) * 2.0f) + -1.0f;
                     _2652 = (frac(_119) * 2.0f) + -1.0f;
                     _2653 = (frac(_119 * 16.0f) * 2.0f) + -1.0f;
@@ -2530,78 +2128,109 @@ OutputSignature main(
                 _2685 = 0.0f;
                 _2686 = 0.0f;
               }
-            }
-            bool __defer_2683_2777 = false;
-            if (!(_2431) || ((_2431) && (!(and(and((saturate(_2427) == _2427), (_2423 > (1.0f / ((float)((int)((int)(_2429.x))))))), (_2427 > (1.0f / ((float)((int)((int)(_2429.y))))))))))) {
-              __defer_2683_2777 = true;
             } else {
               // [sem: _3__36__0__0__g_textureTrailHeight_sampleLod]
-              _2708 = __3__36__0__0__g_textureTrailHeight.SampleLevel(__0__4__0__0__g_staticPointClamp, float2(_2423, _2427), 0.0f);
-              if (_2708.x < 1.0f) {
-                _2714 = _currSceneTrailHeight._trailInvViewProjTexScale[1].x;
-                _2715 = _currSceneTrailHeight._trailInvViewProjTexScale[3].x;
-                _2717 = _currSceneTrailHeight._trailInvViewProjTexScale[1].y;
-                _2718 = _currSceneTrailHeight._trailInvViewProjTexScale[3].y;
-                _2720 = _currSceneTrailHeight._trailInvViewProjTexScale[1].z;
-                _2721 = _currSceneTrailHeight._trailInvViewProjTexScale[3].z;
-                _2723 = _currSceneTrailHeight._trailInvViewProjTexScale[1].w;
-                _2724 = _currSceneTrailHeight._trailInvViewProjTexScale[3].w;
-                _2741 = ((int)(uint)((int)((((_2400 + -1.0f) - _2396) + ((mad(_2720, _2708.x, mad(_2717, _2427, (_2714 * _2423))) + _2723) / (mad(_2721, _2708.x, mad(_2718, _2427, (_2715 * _2423))) + _2724))) < (_218 + 1.0f))));
+              _2447 = __3__36__0__0__g_textureTrailHeight.SampleLevel(__0__4__0__0__g_staticPointClamp, float2(_2423, _2427), 0.0f);
+              if (_2447.x < 1.0f) {
+                _2480 = ((int)(uint)((int)((((_currSceneTrailHeight._trailUpdatedPosition.y + -1.0f) - _viewPos.y) + ((mad((_currSceneTrailHeight._trailInvViewProjTexScale[1].z), _2447.x, mad((_currSceneTrailHeight._trailInvViewProjTexScale[1].y), _2427, ((_currSceneTrailHeight._trailInvViewProjTexScale[1].x) * _2423))) + (_currSceneTrailHeight._trailInvViewProjTexScale[1].w)) / (mad((_currSceneTrailHeight._trailInvViewProjTexScale[3].z), _2447.x, mad((_currSceneTrailHeight._trailInvViewProjTexScale[3].y), _2427, ((_currSceneTrailHeight._trailInvViewProjTexScale[3].x) * _2423))) + (_currSceneTrailHeight._trailInvViewProjTexScale[3].w)))) < (_218 + 1.0f))));
               } else {
-                _2741 = 1;
+                _2480 = 1;
               }
-              if (and((_2708.y < 1.0f), (_2708.y > 0.0f))) {
-                _2747 = _currSceneTrailHeight._trailInvViewProjTexScale[1].x;
-                _2748 = _currSceneTrailHeight._trailInvViewProjTexScale[3].x;
-                _2750 = _currSceneTrailHeight._trailInvViewProjTexScale[1].y;
-                _2751 = _currSceneTrailHeight._trailInvViewProjTexScale[3].y;
-                _2753 = _currSceneTrailHeight._trailInvViewProjTexScale[1].z;
-                _2754 = _currSceneTrailHeight._trailInvViewProjTexScale[3].z;
-                _2756 = _currSceneTrailHeight._trailInvViewProjTexScale[1].w;
-                _2757 = _currSceneTrailHeight._trailInvViewProjTexScale[3].w;
-                _2775 = (((int)(uint)((int)((((_2400 + 0.2f) - _2396) + ((mad(_2753, _2708.y, mad(_2750, _2427, (_2747 * _2423))) + _2756) / (mad(_2754, _2708.y, mad(_2751, _2427, (_2748 * _2423))) + _2757))) > (_218 + 1.0f)))) & _2741);
+              if ((_2447.y < 1.0f) && (_2447.y > 0.0f)) {
+                _2514 = (((int)(uint)((int)((((_currSceneTrailHeight._trailUpdatedPosition.y + 0.2f) - _viewPos.y) + ((mad((_currSceneTrailHeight._trailInvViewProjTexScale[1].z), _2447.y, mad((_currSceneTrailHeight._trailInvViewProjTexScale[1].y), _2427, ((_currSceneTrailHeight._trailInvViewProjTexScale[1].x) * _2423))) + (_currSceneTrailHeight._trailInvViewProjTexScale[1].w)) / (mad((_currSceneTrailHeight._trailInvViewProjTexScale[3].z), _2447.y, mad((_currSceneTrailHeight._trailInvViewProjTexScale[3].y), _2427, ((_currSceneTrailHeight._trailInvViewProjTexScale[3].x) * _2423))) + (_currSceneTrailHeight._trailInvViewProjTexScale[3].w)))) > (_218 + 1.0f)))) & _2480);
               } else {
-                _2775 = _2741;
+                _2514 = _2480;
               }
-              if (!(_2775 == 0)) {
-                __defer_2683_2777 = true;
+              if (!(_2514 == 0)) {
+                _2524 = (_viewPos.x + _222) - _currSceneTrailInteraction._trailUpdatedPosition.x;
+                _2525 = (_viewPos.y + _218) - _currSceneTrailInteraction._trailUpdatedPosition.y;
+                _2526 = (_viewPos.z + _224) - _currSceneTrailInteraction._trailUpdatedPosition.z;
+                _2542 = mad((_currSceneTrailInteraction._trailViewProjTexScale[0].z), _2526, mad((_currSceneTrailInteraction._trailViewProjTexScale[0].y), _2525, ((_currSceneTrailInteraction._trailViewProjTexScale[0].x) * _2524))) + (_currSceneTrailInteraction._trailViewProjTexScale[0].w);
+                _2546 = mad((_currSceneTrailInteraction._trailViewProjTexScale[1].z), _2526, mad((_currSceneTrailInteraction._trailViewProjTexScale[1].y), _2525, ((_currSceneTrailInteraction._trailViewProjTexScale[1].x) * _2524))) + (_currSceneTrailInteraction._trailViewProjTexScale[1].w);
+                if (saturate(_2542) == _2542) {
+                  [branch]
+                  if (saturate(_2546) == _2546) {
+                    // [sem: _3__36__0__0__g_textureTrailInteraction_sampleLod]
+                    _2555 = __3__36__0__0__g_textureTrailInteraction.SampleLevel(__0__4__0__0__g_staticPointClamp, float2(_2542, _2546), 0.0f);
+                    _2561 = (_2555.x * 2.0f) + -1.0f;
+                    _2562 = (_2555.y * 2.0f) + -1.0f;
+                    _2564 = rsqrt(dot(float2(_2561, _2562), float2(_2561, _2562)));  // [sem: invLength]
+                    _2565 = _2561 * _2564;
+                    _2566 = _2562 * _2564;
+                    _2567 = saturate(_2555.w);  // [sem: expr_sat]
+                    if (_2567 > 0.0f) {
+                      _2580 = _2384 - _218;
+                      _2586 = sin(_time.x * 7.0f);
+                      _2591 = -0.0f - (_2392 * _2566);
+                      _2594 = (_2566 * _2391) - (_2565 * _2393);
+                      _2595 = _2565 * _2392;
+                      _2597 = rsqrt(dot(float3(_2591, _2594, _2595), float3(_2591, _2594, _2595)));  // [sem: invLength]
+                      _2598 = _2597 * _2591;
+                      _2599 = _2597 * _2594;
+                      _2600 = _2597 * _2595;
+                      _2606 = (((((_1889 * 0.9424779f) * _2567) * (1.0f / exp2(log2(max((_288 + -1.5f), 1.0f)) * 1.8f))) * max((_2555.z * 2.0f), 1.0f)) * saturate((abs(_2580) * 0.25f) - (_288 * 0.03f))) * (lerp(_2586, 1.0f, _2567));
+                      _2609 = dot(float3(_2598, _2599, _2600), float3((_2383 - _222), _2580, (_2385 - _224)));
+                      _2613 = (_2598 * _2609) + _222;
+                      _2614 = (_2599 * _2609) + _218;
+                      _2615 = (_2600 * _2609) + _224;
+                      _2616 = _2383 - _2613;
+                      _2617 = _2384 - _2614;
+                      _2618 = _2385 - _2615;
+                      _2628 = sin(_2606);
+                      _2629 = cos(_2606);
+                      _2639 = cos(_time.x * 10.0f);
+                      _2642 = ((cos(_time.x * 2.0f) - _2639) * _2567) + _2639;
+                      _2651 = (frac(_119 * 0.0625f) * 2.0f) + -1.0f;
+                      _2652 = (frac(_119) * 2.0f) + -1.0f;
+                      _2653 = (frac(_119 * 16.0f) * 2.0f) + -1.0f;
+                      _2661 = (_2567 * _118) * (0.6f - (_2567 * 0.40000004f));
+                      // [sem: expr_sat]
+                      _2662 = saturate(2.0f / _288) * rsqrt(dot(float3(_2651, _2652, _2653), float3(_2651, _2652, _2653)));
+                      _2666 = _2642 * _2661;
+                      _2684 = ((((_2613 - _2383) + (_2616 * _2629)) + (((_2617 * _2600) - (_2618 * _2599)) * _2628)) + (((_2662 * _2661) * _2651) * _2642));
+                      _2685 = ((((_2614 - _2384) + (_2617 * _2629)) + (((_2618 * _2598) - (_2616 * _2600)) * _2628)) + ((_2662 * _2666) * _2653));
+                      _2686 = ((((_2615 - _2385) + (_2618 * _2629)) + (((_2616 * _2599) - (_2617 * _2598)) * _2628)) + ((_2662 * _2652) * _2666));
+                    } else {
+                      _2684 = 0.0f;
+                      _2685 = 0.0f;
+                      _2686 = 0.0f;
+                    }
+                  } else {
+                    _2684 = 0.0f;
+                    _2685 = 0.0f;
+                    _2686 = 0.0f;
+                  }
+                } else {
+                  _2684 = 0.0f;
+                  _2685 = 0.0f;
+                  _2686 = 0.0f;
+                }
               } else {
-                _2945 = 0.0f;
-                _2946 = 0.0f;
-                _2947 = 0.0f;
+                _2684 = 0.0f;
+                _2685 = 0.0f;
+                _2686 = 0.0f;
               }
             }
-            if (__defer_2683_2777) {
-              _2782 = _prevSceneTrailInteraction._trailUpdatedPosition.x;
-              _2783 = _prevSceneTrailInteraction._trailUpdatedPosition.y;
-              _2784 = _prevSceneTrailInteraction._trailUpdatedPosition.z;
-              _2785 = (_2395 + _222) - _2782;
-              _2786 = (_2396 + _218) - _2783;
-              _2787 = (_2397 + _224) - _2784;
-              _2789 = _prevSceneTrailInteraction._trailViewProjTexScale[0].x;
-              _2790 = _prevSceneTrailInteraction._trailViewProjTexScale[1].x;
-              _2792 = _prevSceneTrailInteraction._trailViewProjTexScale[0].y;
-              _2793 = _prevSceneTrailInteraction._trailViewProjTexScale[1].y;
-              _2795 = _prevSceneTrailInteraction._trailViewProjTexScale[0].z;
-              _2796 = _prevSceneTrailInteraction._trailViewProjTexScale[1].z;
-              _2798 = _prevSceneTrailInteraction._trailViewProjTexScale[0].w;
-              _2799 = _prevSceneTrailInteraction._trailViewProjTexScale[1].w;
-              _2803 = mad(_2795, _2787, mad(_2792, _2786, (_2789 * _2785))) + _2798;
-              _2807 = mad(_2796, _2787, mad(_2793, _2786, (_2790 * _2785))) + _2799;
+            if (!(_2431) || ((_2431) && (!(((saturate(_2427) == _2427) && (_2423 > (1.0f / ((float)((int)((int)(_2429.x))))))) && (_2427 > (1.0f / ((float)((int)((int)(_2429.y)))))))))) {
+              _2785 = (_viewPos.x + _222) - _prevSceneTrailInteraction._trailUpdatedPosition.x;
+              _2786 = (_viewPos.y + _218) - _prevSceneTrailInteraction._trailUpdatedPosition.y;
+              _2787 = (_viewPos.z + _224) - _prevSceneTrailInteraction._trailUpdatedPosition.z;
+              _2803 = mad((_prevSceneTrailInteraction._trailViewProjTexScale[0].z), _2787, mad((_prevSceneTrailInteraction._trailViewProjTexScale[0].y), _2786, ((_prevSceneTrailInteraction._trailViewProjTexScale[0].x) * _2785))) + (_prevSceneTrailInteraction._trailViewProjTexScale[0].w);
+              _2807 = mad((_prevSceneTrailInteraction._trailViewProjTexScale[1].z), _2787, mad((_prevSceneTrailInteraction._trailViewProjTexScale[1].y), _2786, ((_prevSceneTrailInteraction._trailViewProjTexScale[1].x) * _2785))) + (_prevSceneTrailInteraction._trailViewProjTexScale[1].w);
               if (saturate(_2803) == _2803) {
                 [branch]
                 if (saturate(_2807) == _2807) {
                   // [sem: _3__36__0__0__g_textureTrailInteractionPrev_sampleLod]
                   _2816 = __3__36__0__0__g_textureTrailInteractionPrev.SampleLevel(__0__4__0__0__g_staticPointClamp, float2(_2803, _2807), 0.0f);
-                  _2822 = (_2816.x * 2.0f) + -1.0f;  // [sem: _3__36__0__0__g_textureTrailInteractionPrev_sampleLod_derived]
-                  _2823 = (_2816.y * 2.0f) + -1.0f;  // [sem: _3__36__0__0__g_textureTrailInteractionPrev_sampleLod_derived]
+                  _2822 = (_2816.x * 2.0f) + -1.0f;
+                  _2823 = (_2816.y * 2.0f) + -1.0f;
                   _2825 = rsqrt(dot(float2(_2822, _2823), float2(_2822, _2823)));  // [sem: invLength]
                   _2826 = _2822 * _2825;
                   _2827 = _2823 * _2825;
                   _2828 = saturate(_2816.w);  // [sem: expr_sat]
                   if (_2828 > 0.0f) {
                     _2841 = _2384 - _218;
-                    _2847 = sin(_1892 * 7.0f);
+                    _2847 = sin(_time.y * 7.0f);
                     _2852 = -0.0f - (_2392 * _2827);
                     _2855 = (_2827 * _2391) - (_2826 * _2393);
                     _2856 = _2826 * _2392;
@@ -2619,8 +2248,8 @@ OutputSignature main(
                     _2879 = _2385 - _2876;
                     _2889 = sin(_2867);
                     _2890 = cos(_2867);
-                    _2900 = cos(_1892 * 10.0f);
-                    _2903 = ((cos(_1892 * 2.0f) - _2900) * _2828) + _2900;
+                    _2900 = cos(_time.y * 10.0f);
+                    _2903 = ((cos(_time.y * 2.0f) - _2900) * _2828) + _2900;
                     _2912 = (frac(_119 * 0.0625f) * 2.0f) + -1.0f;
                     _2913 = (frac(_119) * 2.0f) + -1.0f;
                     _2914 = (frac(_119 * 16.0f) * 2.0f) + -1.0f;
@@ -2631,6 +2260,88 @@ OutputSignature main(
                     _2945 = ((((_2874 - _2383) + (_2877 * _2890)) + (((_2878 * _2861) - (_2879 * _2860)) * _2889)) + (((_2923 * _2922) * _2912) * _2903));
                     _2946 = ((((_2875 - _2384) + (_2878 * _2890)) + (((_2879 * _2859) - (_2877 * _2861)) * _2889)) + ((_2923 * _2927) * _2914));
                     _2947 = ((((_2876 - _2385) + (_2879 * _2890)) + (((_2877 * _2860) - (_2878 * _2859)) * _2889)) + ((_2923 * _2913) * _2927));
+                  } else {
+                    _2945 = 0.0f;
+                    _2946 = 0.0f;
+                    _2947 = 0.0f;
+                  }
+                } else {
+                  _2945 = 0.0f;
+                  _2946 = 0.0f;
+                  _2947 = 0.0f;
+                }
+              } else {
+                _2945 = 0.0f;
+                _2946 = 0.0f;
+                _2947 = 0.0f;
+              }
+            } else {
+              // [sem: _3__36__0__0__g_textureTrailHeight_sampleLod]
+              _2708 = __3__36__0__0__g_textureTrailHeight.SampleLevel(__0__4__0__0__g_staticPointClamp, float2(_2423, _2427), 0.0f);
+              if (_2708.x < 1.0f) {
+                _2741 = ((int)(uint)((int)((((_currSceneTrailHeight._trailUpdatedPosition.y + -1.0f) - _viewPos.y) + ((mad((_currSceneTrailHeight._trailInvViewProjTexScale[1].z), _2708.x, mad((_currSceneTrailHeight._trailInvViewProjTexScale[1].y), _2427, ((_currSceneTrailHeight._trailInvViewProjTexScale[1].x) * _2423))) + (_currSceneTrailHeight._trailInvViewProjTexScale[1].w)) / (mad((_currSceneTrailHeight._trailInvViewProjTexScale[3].z), _2708.x, mad((_currSceneTrailHeight._trailInvViewProjTexScale[3].y), _2427, ((_currSceneTrailHeight._trailInvViewProjTexScale[3].x) * _2423))) + (_currSceneTrailHeight._trailInvViewProjTexScale[3].w)))) < (_218 + 1.0f))));
+              } else {
+                _2741 = 1;
+              }
+              if ((_2708.y < 1.0f) && (_2708.y > 0.0f)) {
+                _2775 = (((int)(uint)((int)((((_currSceneTrailHeight._trailUpdatedPosition.y + 0.2f) - _viewPos.y) + ((mad((_currSceneTrailHeight._trailInvViewProjTexScale[1].z), _2708.y, mad((_currSceneTrailHeight._trailInvViewProjTexScale[1].y), _2427, ((_currSceneTrailHeight._trailInvViewProjTexScale[1].x) * _2423))) + (_currSceneTrailHeight._trailInvViewProjTexScale[1].w)) / (mad((_currSceneTrailHeight._trailInvViewProjTexScale[3].z), _2708.y, mad((_currSceneTrailHeight._trailInvViewProjTexScale[3].y), _2427, ((_currSceneTrailHeight._trailInvViewProjTexScale[3].x) * _2423))) + (_currSceneTrailHeight._trailInvViewProjTexScale[3].w)))) > (_218 + 1.0f)))) & _2741);
+              } else {
+                _2775 = _2741;
+              }
+              if (!(_2775 == 0)) {
+                _2785 = (_viewPos.x + _222) - _prevSceneTrailInteraction._trailUpdatedPosition.x;
+                _2786 = (_viewPos.y + _218) - _prevSceneTrailInteraction._trailUpdatedPosition.y;
+                _2787 = (_viewPos.z + _224) - _prevSceneTrailInteraction._trailUpdatedPosition.z;
+                _2803 = mad((_prevSceneTrailInteraction._trailViewProjTexScale[0].z), _2787, mad((_prevSceneTrailInteraction._trailViewProjTexScale[0].y), _2786, ((_prevSceneTrailInteraction._trailViewProjTexScale[0].x) * _2785))) + (_prevSceneTrailInteraction._trailViewProjTexScale[0].w);
+                _2807 = mad((_prevSceneTrailInteraction._trailViewProjTexScale[1].z), _2787, mad((_prevSceneTrailInteraction._trailViewProjTexScale[1].y), _2786, ((_prevSceneTrailInteraction._trailViewProjTexScale[1].x) * _2785))) + (_prevSceneTrailInteraction._trailViewProjTexScale[1].w);
+                if (saturate(_2803) == _2803) {
+                  [branch]
+                  if (saturate(_2807) == _2807) {
+                    // [sem: _3__36__0__0__g_textureTrailInteractionPrev_sampleLod]
+                    _2816 = __3__36__0__0__g_textureTrailInteractionPrev.SampleLevel(__0__4__0__0__g_staticPointClamp, float2(_2803, _2807), 0.0f);
+                    _2822 = (_2816.x * 2.0f) + -1.0f;
+                    _2823 = (_2816.y * 2.0f) + -1.0f;
+                    _2825 = rsqrt(dot(float2(_2822, _2823), float2(_2822, _2823)));  // [sem: invLength]
+                    _2826 = _2822 * _2825;
+                    _2827 = _2823 * _2825;
+                    _2828 = saturate(_2816.w);  // [sem: expr_sat]
+                    if (_2828 > 0.0f) {
+                      _2841 = _2384 - _218;
+                      _2847 = sin(_time.y * 7.0f);
+                      _2852 = -0.0f - (_2392 * _2827);
+                      _2855 = (_2827 * _2391) - (_2826 * _2393);
+                      _2856 = _2826 * _2392;
+                      _2858 = rsqrt(dot(float3(_2852, _2855, _2856), float3(_2852, _2855, _2856)));  // [sem: invLength]
+                      _2859 = _2858 * _2852;
+                      _2860 = _2858 * _2855;
+                      _2861 = _2858 * _2856;
+                      _2867 = (((((_1889 * 0.9424779f) * _2828) * (1.0f / exp2(log2(max((_288 + -1.5f), 1.0f)) * 1.8f))) * max((_2816.z * 2.0f), 1.0f)) * saturate((abs(_2841) * 0.25f) - (_288 * 0.03f))) * (lerp(_2847, 1.0f, _2828));
+                      _2870 = dot(float3(_2859, _2860, _2861), float3((_2383 - _222), _2841, (_2385 - _224)));
+                      _2874 = (_2859 * _2870) + _222;
+                      _2875 = (_2860 * _2870) + _218;
+                      _2876 = (_2861 * _2870) + _224;
+                      _2877 = _2383 - _2874;
+                      _2878 = _2384 - _2875;
+                      _2879 = _2385 - _2876;
+                      _2889 = sin(_2867);
+                      _2890 = cos(_2867);
+                      _2900 = cos(_time.y * 10.0f);
+                      _2903 = ((cos(_time.y * 2.0f) - _2900) * _2828) + _2900;
+                      _2912 = (frac(_119 * 0.0625f) * 2.0f) + -1.0f;
+                      _2913 = (frac(_119) * 2.0f) + -1.0f;
+                      _2914 = (frac(_119 * 16.0f) * 2.0f) + -1.0f;
+                      _2922 = (_2828 * _118) * (0.6f - (_2828 * 0.40000004f));
+                      // [sem: expr_sat]
+                      _2923 = saturate(2.0f / _288) * rsqrt(dot(float3(_2912, _2913, _2914), float3(_2912, _2913, _2914)));
+                      _2927 = _2903 * _2922;
+                      _2945 = ((((_2874 - _2383) + (_2877 * _2890)) + (((_2878 * _2861) - (_2879 * _2860)) * _2889)) + (((_2923 * _2922) * _2912) * _2903));
+                      _2946 = ((((_2875 - _2384) + (_2878 * _2890)) + (((_2879 * _2859) - (_2877 * _2861)) * _2889)) + ((_2923 * _2927) * _2914));
+                      _2947 = ((((_2876 - _2385) + (_2879 * _2890)) + (((_2877 * _2860) - (_2878 * _2859)) * _2889)) + ((_2923 * _2913) * _2927));
+                    } else {
+                      _2945 = 0.0f;
+                      _2946 = 0.0f;
+                      _2947 = 0.0f;
+                    }
                   } else {
                     _2945 = 0.0f;
                     _2946 = 0.0f;
@@ -2704,7 +2415,6 @@ OutputSignature main(
     _2990 = _2989 * _145;
     _2991 = _2989 * _146;
     _2992 = _2989 * _147;
-    _2994 = _windFluidVolumeParams.w;
     _2995 = _2956 - _218;
     _3002 = -0.0f - (_2978 * _2991);
     _3005 = (_2990 * _2978) - (_2992 * _2977);
@@ -2713,7 +2423,7 @@ OutputSignature main(
     _3009 = _3008 * _3002;
     _3010 = _3008 * _3005;
     _3011 = _3008 * _3006;
-    _3014 = max(exp2(log2(max(_2995, 0.0f)) * 0.5f), 0.0f) * _2994;
+    _3014 = max(exp2(log2(max(_2995, 0.0f)) * 0.5f), 0.0f) * _windFluidVolumeParams.w;
     _3015 = _3014 * ((((float)((uint)((uint)(_2962 & 65535)))) * 9.5875264e-05f) + -3.1415927f);
     _3016 = _2955 - _222;
     _3017 = _2957 - _224;
@@ -2757,53 +2467,14 @@ OutputSignature main(
     _3109 = _2959;
     _3110 = _2960;
   }
-  _3112 = _viewProjRelativePrev[0].x;
-  _3113 = _viewProjRelativePrev[1].x;
-  _3114 = _viewProjRelativePrev[2].x;
-  _3115 = _viewProjRelativePrev[3].x;
-  _3117 = _viewProjRelativePrev[0].y;
-  _3118 = _viewProjRelativePrev[1].y;
-  _3119 = _viewProjRelativePrev[2].y;
-  _3120 = _viewProjRelativePrev[3].y;
-  _3122 = _viewProjRelativePrev[0].z;
-  _3123 = _viewProjRelativePrev[1].z;
-  _3124 = _viewProjRelativePrev[2].z;
-  _3125 = _viewProjRelativePrev[3].z;
-  _3127 = _viewProjRelativePrev[0].w;
-  _3128 = _viewProjRelativePrev[1].w;
-  _3129 = _viewProjRelativePrev[2].w;
-  _3130 = _viewProjRelativePrev[3].w;
-  _3148 = _viewProjRelative[0].x;
-  _3149 = _viewProjRelative[1].x;
-  _3150 = _viewProjRelative[2].x;
-  _3151 = _viewProjRelative[3].x;
-  _3153 = _viewProjRelative[0].y;
-  _3154 = _viewProjRelative[1].y;
-  _3155 = _viewProjRelative[2].y;
-  _3156 = _viewProjRelative[3].y;
-  _3158 = _viewProjRelative[0].z;
-  _3159 = _viewProjRelative[1].z;
-  _3160 = _viewProjRelative[2].z;
-  _3161 = _viewProjRelative[3].z;
-  _3163 = _viewProjRelative[0].w;
-  _3164 = _viewProjRelative[1].w;
-  _3165 = _viewProjRelative[2].w;
-  _3166 = _viewProjRelative[3].w;
   _3184 = rsqrt(dot(float3(_1835, _1838, _1841), float3(_1835, _1838, _1841)));  // [sem: invLength]
-  _3201 = _variableRateShadingParams.x;
-  if (and((SV_VertexID != 0), (((int)((uint)((uint)(SV_VertexID)) % (uint)(40))) == 0))) {
+  if ((SV_VertexID != 0) && (((int)((uint)((uint)(SV_VertexID)) % (uint)(40))) == 0)) {
     if (sqrt(((_3106 * _3106) + (_3105 * _3105)) + (_3107 * _3107)) < 4.0f) {
       __3__39__0__1__g_treeSurfacePositionsCounterBufferUAV.InterlockedAdd(0, 1, _3218);
       if ((uint)_3218 < (uint)1024) {
-        _3222 = _viewPos.x;
-        _3223 = _viewPos.y;
-        _3224 = _viewPos.z;
-        _3229 = _viewPosPrev.x;
-        _3230 = _viewPosPrev.y;
-        _3231 = _viewPosPrev.z;
         TreeSurfacePositionData __struct_store_0;
-        __struct_store_0._worldPos = float4((_3222 + _3105), (_3223 + _3106), (_3224 + _3107), 1.0f);
-        __struct_store_0._worldPosPrev = float4((_3229 + _3108), (_3230 + _3109), (_3231 + _3110), 1.0f);
+        __struct_store_0._worldPos = float4((_viewPos.x + _3105), (_viewPos.y + _3106), (_viewPos.z + _3107), 1.0f);
+        __struct_store_0._worldPosPrev = float4((_viewPosPrev.x + _3108), (_viewPosPrev.y + _3109), (_viewPosPrev.z + _3110), 1.0f);
         __3__39__0__1__g_treeSurfacePositionsBufferUAV[_3218] = __struct_store_0;
       }
     }
@@ -2818,32 +2489,23 @@ OutputSignature main(
   }
   _3251 = _3249 + _152;
   _3252 = _3250 + _154;
-  _3254 = _treeParams.w;
-  if (_3254 > 0.5f) {
+  if (_treeParams.w > 0.5f) {
     _3257 = _3251 * 0.0009765625f;
     _3258 = _3252 * 0.0009765625f;
-    _3262 = _regionLayerResolution;
-    _3264 = (0.5f / _3262) + 20.0f;
+    _3264 = (0.5f / _regionLayerResolution) + 20.0f;
     _3274 = asint(__3__35__0__0__TerrainLayerTextureConstBuffer_raw_uint[((uint)((uint)((uint)((uint)((int)min((uint)(((int)((uint)(_3264 + floor(_3258))))), (uint)(39)))) << 1) + (uint)((uint)((uint)((int)min((uint)(((int)((uint)(_3264 + floor(_3257))))), (uint)(39)))) * (uint)(80))))]);
-    _3275 = _3274.z;
-    if (_3275 == 0) {
-      _3299 = _globalRegionMapOnePixelMeter;
-      _3301 = _globalRegionMapSRVIndex;
-      __0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_3301 < (uint)65000), _3301, 0))) + (uint)(0))))].GetDimensions(_3307.x, _3307.y);
-      _3313 = (((float)((int)(_3299))) * 0.5f) * ((float)((int)((int)((float)((int)((int)(_3307.x)))))));
-      _3323 = _globalRegionMapSRVIndex;
-      _3332 = (((float4)(__0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_3323 < (uint)65000), _3323, 0))) + (uint)(0))))].SampleLevel(__0__4__0__0__g_staticPointClamp, float2(saturate(((_3251 / _3313) * 0.5f) + 0.5f), saturate(((_3252 / _3313) * 0.5f) + 0.5f)), 0.0f))).x);
+    if (_3274.z == 0) {
+      __0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_globalRegionMapSRVIndex < (uint)65000), _globalRegionMapSRVIndex, 0))) + (uint)(0))))].GetDimensions(_3307.x, _3307.y);
+      _3313 = (((float)((int)(_globalRegionMapOnePixelMeter))) * 0.5f) * ((float)((int)((int)((float)((int)((int)(_3307.x)))))));
+      _3332 = (((float4)(__0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_globalRegionMapSRVIndex < (uint)65000), _globalRegionMapSRVIndex, 0))) + (uint)(0))))].SampleLevel(__0__4__0__0__g_staticPointClamp, float2(saturate(((_3251 / _3313) * 0.5f) + 0.5f), saturate(((_3252 / _3313) * 0.5f) + 0.5f)), 0.0f))).x);
     } else {
-      _3332 = (((float4)(__0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_3275 < (uint)65000), _3275, 0))) + (uint)(0))))].SampleLevel(__0__4__0__0__g_staticPointClamp, float2(((floor(frac(_3257) * _3262) + 0.5f) / _3262), (1.0f - ((floor(frac(_3258) * _3262) + 0.5f) / _3262))), 0.0f))).x);
+      _3332 = (((float4)(__0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_3274.z < (uint)65000), _3274.z, 0))) + (uint)(0))))].SampleLevel(__0__4__0__0__g_staticPointClamp, float2(((floor(frac(_3257) * _regionLayerResolution) + 0.5f) / _regionLayerResolution), (1.0f - ((floor(frac(_3258) * _regionLayerResolution) + 0.5f) / _regionLayerResolution))), 0.0f))).x);
     }
     _3338 = __3__37__0__0___terrainHeightFieldRegionInfo[((int)((uint)((_3332 * 255.0f) + 0.5f)))]._applyTerrainRulesOnObjects;
     if (!((_3338 & 2) == 0)) {
-      _3343 = _globalTextureOnePixelMeter;
-      _3346 = _globalColorMapSRVIndex;
-      __0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_3346 < (uint)65000), _3346, 0))) + (uint)(0))))].GetDimensions(_3352.x, _3352.y);
-      _3358 = (((float)((int)(_3343))) * 0.5f) * ((float)((int)((int)((float)((int)((int)(_3352.x)))))));
-      _3369 = _globalColorMapSRVIndex;
-      _3376 = __0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_3369 < (uint)65000), _3369, 0))) + (uint)(0))))].SampleLevel(__0__4__0__0__g_staticBilinearWrap, float2(saturate(((_3251 / _3358) * 0.5f) + 0.5f), (1.0f - saturate(((_3252 / _3358) * 0.5f) + 0.5f))), 0.0f);
+      __0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_globalColorMapSRVIndex < (uint)65000), _globalColorMapSRVIndex, 0))) + (uint)(0))))].GetDimensions(_3352.x, _3352.y);
+      _3358 = (((float)((int)(_globalTextureOnePixelMeter))) * 0.5f) * ((float)((int)((int)((float)((int)((int)(_3352.x)))))));
+      _3376 = __0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_globalColorMapSRVIndex < (uint)65000), _globalColorMapSRVIndex, 0))) + (uint)(0))))].SampleLevel(__0__4__0__0__g_staticBilinearWrap, float2(saturate(((_3251 / _3358) * 0.5f) + 0.5f), (1.0f - saturate(((_3252 / _3358) * 0.5f) + 0.5f))), 0.0f);
       _3381 = _3376.x;
       _3382 = _3376.y;
       _3383 = _3376.z;
@@ -2860,26 +2522,26 @@ OutputSignature main(
     _3383 = 1.0f;
     _3384 = 0.0f;
   }
-  SV_Position.x = (mad(_3158, _3107, mad(_3153, _3106, (_3148 * _3105))) + _3163);
-  SV_Position.y = (mad(_3159, _3107, mad(_3154, _3106, (_3149 * _3105))) + _3164);
-  SV_Position.z = (mad(_3160, _3107, mad(_3155, _3106, (_3150 * _3105))) + _3165);
-  SV_Position.w = (mad(_3161, _3107, mad(_3156, _3106, (_3151 * _3105))) + _3166);
+  SV_Position.x = (mad((_viewProjRelative[0].z), _3107, mad((_viewProjRelative[0].y), _3106, ((_viewProjRelative[0].x) * _3105))) + (_viewProjRelative[0].w));
+  SV_Position.y = (mad((_viewProjRelative[1].z), _3107, mad((_viewProjRelative[1].y), _3106, ((_viewProjRelative[1].x) * _3105))) + (_viewProjRelative[1].w));
+  SV_Position.z = (mad((_viewProjRelative[2].z), _3107, mad((_viewProjRelative[2].y), _3106, ((_viewProjRelative[2].x) * _3105))) + (_viewProjRelative[2].w));
+  SV_Position.w = (mad((_viewProjRelative[3].z), _3107, mad((_viewProjRelative[3].y), _3106, ((_viewProjRelative[3].x) * _3105))) + (_viewProjRelative[3].w));
   TEXCOORD.x = float(_85);
   TEXCOORD.y = float(_86);
   TEXCOORD.z = _108;
   TEXCOORD.w = 0.0f;
-  TEXCOORD_1.x = (mad(_3122, _3110, mad(_3117, _3109, (_3112 * _3108))) + _3127);
-  TEXCOORD_1.y = (mad(_3123, _3110, mad(_3118, _3109, (_3113 * _3108))) + _3128);
-  TEXCOORD_1.z = (mad(_3124, _3110, mad(_3119, _3109, (_3114 * _3108))) + _3129);
-  TEXCOORD_1.w = (mad(_3125, _3110, mad(_3120, _3109, (_3115 * _3108))) + _3130);
+  TEXCOORD_1.x = (mad((_viewProjRelativePrev[0].z), _3110, mad((_viewProjRelativePrev[0].y), _3109, ((_viewProjRelativePrev[0].x) * _3108))) + (_viewProjRelativePrev[0].w));
+  TEXCOORD_1.y = (mad((_viewProjRelativePrev[1].z), _3110, mad((_viewProjRelativePrev[1].y), _3109, ((_viewProjRelativePrev[1].x) * _3108))) + (_viewProjRelativePrev[1].w));
+  TEXCOORD_1.z = (mad((_viewProjRelativePrev[2].z), _3110, mad((_viewProjRelativePrev[2].y), _3109, ((_viewProjRelativePrev[2].x) * _3108))) + (_viewProjRelativePrev[2].w));
+  TEXCOORD_1.w = (mad((_viewProjRelativePrev[3].z), _3110, mad((_viewProjRelativePrev[3].y), _3109, ((_viewProjRelativePrev[3].x) * _3108))) + (_viewProjRelativePrev[3].w));
   NORMAL.x = (half)(half(_3184 * _1835));
   NORMAL.y = (half)(half(_3184 * _1838));
   NORMAL.z = (half)(half(_3184 * _1841));
   NORMAL.w = (half)(half((((float)((uint16_t)((int16_t)(_81 & 255)))) * 0.003921569f) * min(2.0f, _155)));
-  TEXCOORD_2.x = ((uint)((int)((int)((uint)((uint)((int)min((uint)(255), (uint)(((int)((uint)(round((float)((uint)((uint)(((uint)((uint)(_156)) >> 8) & 255))))))))))) << 24)) | (int)(_191 & 16777215)));
+  TEXCOORD_2.x = ((uint)((int)((int)((uint)((uint)((int)min((uint)(255), (uint)(((int)((uint)(round((float)((uint)((uint)(((uint)((uint)(_156)) >> 8) & 255))))))))))) << 24)) | (int)(_drawIndex & 16777215)));
   TEXCOORD_2.y = ((uint)((int)((int)((int)(((int)((uint)((uint)(saturate(_3382) * 255.0f)) << 8)) & 65280) | (int)(((int)((uint)((uint)(saturate(_3381) * 255.0f)) << 16)) & 16711680)) | (int)(((int)((uint)(saturate(_3383) * 255.0f))) & 255)) | (int)((int)((uint)((uint)(saturate(_3384) * 255.0f)) << 24))));
   SV_ClipDistance = _395;
-  SV_ShadingRate = (uint)(select((_3201 > 0.0f), 5, 0));
+  SV_ShadingRate = (uint)(select((_variableRateShadingParams.x > 0.0f), 5, 0));
   OutputSignature output_signature = { SV_Position, TEXCOORD, TEXCOORD_1, NORMAL, TEXCOORD_2, SV_ClipDistance, SV_ShadingRate };
   return output_signature;
 }

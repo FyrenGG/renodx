@@ -45,16 +45,12 @@
 //  7        = SSS/VFX (vanilla reduces 6-7 to 1% shadow via _2888 & -2 == 6)
 //  10       = Sky
 //  21, 22   = Special effect materials (vanilla zeroes cross-stencil contact for these)
-//  33, 54   = Cloth / velvet (vanilla reduces to 1% shadow)
+//  33, 53   = Cloth / velvet (vanilla reduces to 1% shadow)
 //
-// Material id caution: the game renumbered this table in 1.16.00. Ids at and above the old 38
-// shifted DOWN by one, so cloth/velvet moved 55 -> 54 and the neighbouring class moved 54 -> 53.
-// Ids at or below 33 were NOT affected, and 66 / 106 / 107 / 18 / 26 and the 11..19 foliage band
-// were likewise unchanged. Vanilla's own cross-stencil cloth test is the reference:
-//   1.15  ((_a == 33) && (_b == 33)) || (!(_a == 33) && ((_a == 55) && (_b == 55)))
-//   1.16  ((_a == 33) && (_b == 33)) || (!(_a == 33) && ((_a == 54) && (_b == 54)))
-// Re-check these constants against that expression on any future game update; a stale id here
-// silently excludes the wrong material class instead of failing.
+// Material id caution: vanilla's own cross-stencil cloth test is the reference:
+//   ((_a == 33) && (_b == 33)) || (!(_a == 33) && ((_a == 53) && (_b == 53)))
+// The game renumbers this table in some updates. Re-check these constants against that expression on any
+// future game update; a stale id here silently excludes the wrong material class instead of failing.
 
 static const int CONTACT_MICRO_STEPS = 32;
 
@@ -86,7 +82,7 @@ float ApplyContactMicroDetailShadowPrevious(
       || stencil == 21
       || stencil == 22
       || stencil == 33
-      || stencil == 54) {
+      || stencil == 53) {
     return contactShadow;
   }
 
@@ -206,7 +202,7 @@ float ApplyContactMicroDetailShadowPrevious(
         || _mst == 21u
         || _mst == 22u
         || _mst == 33u
-        || _mst == 54u) {
+        || _mst == 53u) {
       _microPrevHit = 0.0f;
       _microPrevValid = 0.0f;
       continue;

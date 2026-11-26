@@ -1,3 +1,14 @@
+// RenoDX: >>> [Patch: NativeDisplacementEntryPoint] [Version: 2.03.00]
+// Description: Preserves the native entry point so vkd3d-proton applies the
+// depth synchronization barrier required by displacement hole filling.
+// RENODX_ENTRY_POINT SSDM_FillHolesDepthDisplacementPS
+// RenoDX: <<< [Patch: NativeDisplacementEntryPoint]
+
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.18.00]
+// Description: Imports the shared RenoDX option macros required by the Microshadow Flicker Fix; this declaration changes no native output by itself.
+#include "../shared.h"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 Texture2D<uint4> __3__36__0__0__g_baseColor : register(t15, space36);
 
 Texture2D<float4> __3__36__0__0__g_normal : register(t24, space36);
@@ -270,6 +281,38 @@ OutputSignature main(
     _80 = _79 * _75;
     _81 = _79 * _76;
     _82 = _77 * _79;
+    // RenoDX: >>> [Patch: SsdmJitterStableFillHoles] [Version: 1.18.00]
+    // Description: The displacement inputs (the surface normal that sets the displacement direction
+    //              and grazing divisor, the base-colour displacement-rate byte, and the linear depth
+    //              behind the distance fade) are read at this pixel's raw index from a G-buffer that
+    //              is rasterised with a different sub-pixel temporal-AA jitter every frame, so a
+    //              pixel on a surface boundary alternates between the two adjacent surfaces and the
+    //              displaced depth it writes alternates with it; nothing downstream integrates that.
+    //              With the Microshadow Flicker Fix enabled these inputs are read at the
+    //              jitter-compensated texel, the raster sample nearest the pixel's stable centre, so
+    //              the same world feature feeds the displacement every frame. The discard tests,
+    //              material classification, position reconstruction, passthrough outputs, and the
+    //              depth-write reference keep the raw pixel so the raster convention is untouched.
+    //              Zero jitter or Off reduces to the raw texel exactly.
+    int _rndxStableX = (int)(_16);
+    int _rndxStableY = (int)(_17);
+    float _rndxRateByte = (float)((uint)((uint)(_52.z & 255)));
+    float _rndxFadeLinearZ = _35;
+    if (DISPLACED_DEPTH_FLICKER_FIX != 0.f) {
+      _rndxStableX = clamp((int)((((float)((uint)((uint)(_16)))) - _temporalAAJitter.x) + 0.5f), 0, (int)(_bufferSizeAndInvSize.x) - 1);
+      _rndxStableY = clamp((int)((((float)((uint)((uint)(_17)))) - _temporalAAJitter.y) + 0.5f), 0, (int)(_bufferSizeAndInvSize.y) - 1);
+      float4 _rndxNormalIn = __3__36__0__0__g_normal.Load(int3(_rndxStableX, _rndxStableY, 0));
+      _75 = (saturate(_rndxNormalIn.x * 1.0009785f) * 2.0f) + -1.0f;
+      _76 = (saturate(_rndxNormalIn.y * 1.0009785f) * 2.0f) + -1.0f;
+      _77 = (saturate(_rndxNormalIn.z * 1.0009785f) * 2.0f) + -1.0f;
+      _79 = rsqrt(dot(float3(_75, _76, _77), float3(_75, _76, _77)));
+      _80 = _79 * _75;
+      _81 = _79 * _76;
+      _82 = _77 * _79;
+      _rndxRateByte = (float)((uint)(((__3__36__0__0__g_baseColor.Load(int3(_rndxStableX, _rndxStableY, 0))).z) & 255));
+      _rndxFadeLinearZ = _nearFarProj.x / max(1e-07f, ((__3__36__0__0__g_depth.Load(int3(_rndxStableX, _rndxStableY, 0))).x));
+    }
+    // RenoDX: <<< [Patch: SsdmJitterStableFillHoles]
     _83 = (float)((uint)((uint)(_16)));
     _84 = (float)((uint)((uint)(_17)));
     _86 = _bufferSizeAndInvSize.z;
@@ -362,6 +405,42 @@ OutputSignature main(
     _281 = _terrainNormalParams.x;
     // [sem: expr_sat]
     _285 = saturate((_281 - _35) * 0.125f) * (((_271 * _143) * saturate(((float)((uint)((uint)(_52.z & 255)))) * 0.0050980393f)) / max(0.125f, saturate(dot(float3(_136, _138, _140), float3(_80, _81, _82)))));
+    // RenoDX: >>> [Patch: SsdmJitterStableFillHoles] [Version: 1.18.00]
+    // Description: The grazing amplifier divides by N dot V from a single texel, so on silhouette
+    //              texels the jitter-driven surface alternation is amplified up to 8x into the
+    //              displaced depth. The displacement field is a low-frequency material deform rate,
+    //              so with the Microshadow Flicker Fix enabled the divisor direction comes from the
+    //              mean of the five decoded unit normals in a one-texel cross around the stable
+    //              texel, and the amplifier's excess over 1 is scaled by that mean vector's length:
+    //              unit normals that agree keep length 1 (smooth surface, full amplifier), while
+    //              normals from different surfaces cancel toward 0 (surface boundary, amplifier
+    //              withdrawn). The bound is structural - a mean of unit vectors cannot exceed
+    //              length 1 - so smooth surfaces reproduce the native value and no new threshold is
+    //              introduced. The fade and rate factors use the jitter-stable inputs prepared
+    //              above. Off keeps the native single-texel division directly above this block.
+    if (DISPLACED_DEPTH_FLICKER_FIX != 0.f) {
+      const int2 _rndxTapOffsets[4] = { int2(1, 0), int2(-1, 0), int2(0, 1), int2(0, -1) };
+      float3 _rndxNormalSum = float3(_80, _81, _82);
+      [unroll]
+      for (int _rndxTap = 0; _rndxTap < 4; _rndxTap++) {
+        int _rndxTapX = clamp((int)(_rndxStableX) + (int)(_rndxTapOffsets[_rndxTap].x), 0, (int)(_bufferSizeAndInvSize.x) - 1);
+        int _rndxTapY = clamp((int)(_rndxStableY) + (int)(_rndxTapOffsets[_rndxTap].y), 0, (int)(_bufferSizeAndInvSize.y) - 1);
+        float4 _rndxTapTexel = __3__36__0__0__g_normal.Load(int3(_rndxTapX, _rndxTapY, 0));
+        float3 _rndxTapN = float3(
+            (saturate(_rndxTapTexel.x * 1.0009785f) * 2.0f) + -1.0f,
+            (saturate(_rndxTapTexel.y * 1.0009785f) * 2.0f) + -1.0f,
+            (saturate(_rndxTapTexel.z * 1.0009785f) * 2.0f) + -1.0f);
+        _rndxNormalSum += _rndxTapN * rsqrt(max(1e-12f, dot(_rndxTapN, _rndxTapN)));
+      }
+      float3 _rndxNormalMean = _rndxNormalSum * 0.2f;
+      float _rndxMeanLenSq = dot(_rndxNormalMean, _rndxNormalMean);
+      float _rndxCoherence = min(1.0f, sqrt(_rndxMeanLenSq));
+      float3 _rndxMeanDir = _rndxNormalMean * rsqrt(max(1e-12f, _rndxMeanLenSq));
+      float _rndxGrazing = 1.0f / max(0.125f, saturate(dot(float3(_136, _138, _140), _rndxMeanDir)));
+      float _rndxAmp = ((_rndxGrazing - 1.0f) * _rndxCoherence) + 1.0f;
+      _285 = saturate((_terrainNormalParams.x - _rndxFadeLinearZ) * 0.125f) * (((_271 * _143) * saturate(_rndxRateByte * 0.0050980393f)) * _rndxAmp);
+    }
+    // RenoDX: <<< [Patch: SsdmJitterStableFillHoles]
     if (or(((uint)((int)(_39) + (int)(-97)) < (uint)2), or(((_37.x & 126) == 2), (_39 == 20)))) {
       _297 = min(0.3f, (_285 * 1.5f));
     } else {

@@ -1,3 +1,8 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Imports the shared options and helpers used by this shader's RenoDX patches. This dependency-only prefix adds no native executable statement; removing it restores the native shader body byte-for-byte.
+#include "../shared.h"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 Texture2D<uint> __3__36__0__0__g_depthStencilHalf : register(t127, space36);
 
 Texture2D<uint2> __3__36__0__0__g_normalDepth : register(t71, space36);
@@ -622,7 +627,14 @@ void main(
           }
           _686 = ((int)((int)(uint)((int)((uint)((int)(_593) + (int)(-51)) < (uint)17))) | (int)(_580));
           // [sem: expr_sat]
-          _687 = saturate((saturate(1.0f - exp2(log2(_664) * max(_665, (((_601 * 20.0f) * (1.0f - saturate(max((_600 + -100.0f), 0.0f) * 0.05f))) / ((_600 * 0.2f) + 1.0f))))) * (1.0f - _581)) + _581);
+          // RenoDX: >>> [Patch: FoliageAORange] [Version: 1.16.00]
+          // Description: Foliage stencil pixels can retain scene AO farther into the mid-distance. The feature-off and non-foliage paths route the exact native distance fade into the otherwise unchanged AO expression.
+          float _renodxAODistanceFade = 1.0f - saturate(max((_600 + -100.0f), 0.0f) * 0.05f);
+          if (FOLIAGE_AO_STRENGTH > 0.0f && ((uint)(_65 - 12) < 7u)) {
+            _renodxAODistanceFade = 1.0f - saturate(max((_600 + -200.0f), 0.0f) * 0.005f);
+          }
+          _687 = saturate((saturate(1.0f - exp2(log2(_664) * max(_665, (((_601 * 20.0f) * (_renodxAODistanceFade)) / ((_600 * 0.2f) + 1.0f))))) * (1.0f - _581)) + _581);
+          // RenoDX: <<< [Patch: FoliageAORange]
         } else {
           _686 = _580;
           _687 = _581;  // [sem: expr_sat]
@@ -731,6 +743,12 @@ void main(
     _793 = _shadowAOParams.w;
     __3__38__0__1__g_bentConeResultUAV[int2(_55, _56)] = float4(((_780 * 0.5f) + 0.5f), ((_781 * 0.5f) + 0.5f), ((_782 * 0.5f) + 0.5f), saturate(1.0f - _771));
     _805 = ((_793 + _791) - (_793 * _791));
+    // RenoDX: >>> [Patch: FoliageAOBentConeVisibility] [Version: 1.16.00]
+    // Description: After the AO solve, the native code softens bent-cone visibility toward white by blending with the global AO strength parameter, which washes out the contact occlusion that foliage relies on. When the foliage AO feature is enabled, this block blends foliage stencil pixels (stencil ids 12-18) back toward the unsoftened bent-cone visibility so downstream diffuse lighting receives stronger leaf and grass occlusion. The blend weight is the feature strength, so at strength 0 the value is the native softened result and non-foliage stencil ids are never touched.
+    if (FOLIAGE_AO_STRENGTH > 0.0f && ((uint)(_65 - 12) < 7u)) {
+      _805 = lerp(_805, _791, FOLIAGE_AO_STRENGTH);
+    }
+    // RenoDX: <<< [Patch: FoliageAOBentConeVisibility]
     _806 = _387;
   }
   __3__38__0__1__g_sceneAOResultUAV[int2(_37, _38)] = float2(_805, _806);

@@ -1,3 +1,8 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 2.04.03]
+// Description: Imports the shared RenoDX option macros used by the Foliage Snow Patch Fix; this declaration changes no native output by itself.
+#include "../shared.h"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 struct SceneCaptureTransform {
   column_major float4x4 _captureMatrix;
   column_major float4x4 _captureMatrixInv;
@@ -182,6 +187,32 @@ SamplerState __0__4__0__0__g_staticBilinearClamp : register(s3, space4);
 uint firstbithigh_msb(int value) { return (value == 0) ? 0xFFFFFFFF : (31u - firstbithigh(value)); }
 uint firstbithigh_msb(uint value) { return (value == 0) ? 0xFFFFFFFF : (31u - firstbithigh(value)); }
 
+// RenoDX: >>> [Patch: FoliageSnowCoverEdge] [Version: 2.04.03]
+// Description: Helpers for the cover edge below. RenodxFoliageSnowLeafKey turns the three colour bytes of
+// the G-buffer base colour (leaf texture detail, so it moves with the leaf) into a value in 0..1; the
+// wide cover helper averages the cover mask over a 16-tap disk of radius 10% of the screen height; the
+// exposure helper rounds the cover to 4 steps with the leaf value as the rounding offset.
+float RenodxFoliageSnowLeafKey(uint baseColorX, uint baseColorY) {
+  float luma = (0.3f * (float)(baseColorX & 255u) + 0.6f * (float)((baseColorX >> 8) & 255u) + 0.1f * (float)((baseColorY >> 8) & 255u)) / 255.0f;
+  return min(abs(frac(luma * 12.0f) * 2.0f - 1.0f), 0.999f);
+}
+
+float RenodxFoliageSnowWideCover(float2 uv) {
+  float2 radius = float2(0.10f * (_screenSizeAndInvSize.y * _screenSizeAndInvSize.z), 0.10f);
+  float sum = 0.0f;
+  [unroll] for (int i = 0; i < 16; ++i) {
+    float angle = i * 2.3999632f;
+    float4 mask = __3__36__0__0__g_puddleMask.SampleLevel(__0__4__0__0__g_staticBilinearClamp, uv + float2(cos(angle), sin(angle)) * (sqrt((i + 0.5f) / 16.0f) * radius), 0.0f);
+    sum += (1.0f - mask.y) * mask.x;
+  }
+  return sum / 16.0f;
+}
+
+float RenodxFoliageSnowExposure(float mask, float leafKey) {
+  return saturate(floor(mask * 4.0f + leafKey) / 4.0f);
+}
+// RenoDX: <<< [Patch: FoliageSnowCoverEdge]
+
 uint4 main(
   precise noperspective float4 SV_Position : SV_Position,
   linear float2 TEXCOORD : TEXCOORD
@@ -325,7 +356,7 @@ uint4 main(
   _26 = (uint)(SV_Position.x);
   _27 = (uint)(SV_Position.y);
   _29 = __3__36__0__0__g_depth.Load(int3(_26, _27, 0));  // [sem: _3__36__0__0__g_depth_load]
-  if (or((_29.x < 1e-07f), (_29.x == 1.0f))) {
+  if ((_29.x < 1e-07f) || (_29.x == 1.0f)) {
     if (true) discard;
   }
   _37 = (TEXCOORD.x * 2.0f) + -1.0f;
@@ -410,7 +441,7 @@ uint4 main(
   }
   _228 = _paramShading.y;
   bool __defer_225_241 = false;
-  if (!(!(_228 >= 2.0f)) || ((!(_228 >= 2.0f)) && (!(or((_226 == 20), or(((_226 & -4) == 16), or((_226 == 13), and((_226 == 12), (_228 >= 1.0f))))))))) {
+  if (!(!(_228 >= 2.0f)) || ((!(_228 >= 2.0f)) && (!((_226 == 20) || (((_226 & -4) == 16) || ((_226 == 13) || ((_226 == 12) && (_228 >= 1.0f)))))))) {
     __defer_225_241 = true;
   } else {
   }
@@ -435,7 +466,26 @@ uint4 main(
   } else {
     _303 = 0.0f;  // [sem: expr_sat]
   }
-  _308 = (((1.0f - _245.y) * _245.x) * saturate(exp2(log2(_248 + 0.5f) * 5.0f))) * (_303 + (saturate((((exp2(log2(dot(float3(sqrt(_268 * _262.x), sqrt(_268 * _262.y), sqrt(_268 * _262.z)), float3(0.0f, 1.0f, 0.0f))) * (2.0f - (_255 * 1.4f))) * ((_255 * 2.4f) + 0.6f)) + -0.5f) * 3.5f) + 0.5f) * _288));
+  // RenoDX: >>> [Patch: FoliageSnowCoverEdge] [Version: 2.04.03]
+  // Description: The snow amount (_308) is scaled by a screen-space cover mask (g_puddleMask, the same
+  // one puddles use). The mask is low resolution and its edge shifts a little every frame, and the leaf
+  // tests below compare the scaled amount against per-leaf thresholds, so across a partly covered strip
+  // each small mask change switched leaves between snow and bare: a hard edge that crawled and flickered
+  // under partial cover such as open wooden frames. The mask is also a coarse blob that stays put while
+  // leaves sway through it, and any cover above zero gave downward-facing leaves full snow, so the
+  // blob's outline showed as a sharp, still shape on moving plants. On, the mask is averaged over a
+  // wide disk, then rounded to 4 steps with a rounding offset per leaf pixel: downward-facing leaves
+  // gain snow one by one as cover rises from 0 to 0.25 instead of all at once, so the outline fades
+  // over a wide band, and the average stays at the native value. The offset comes from the leaf's base
+  // colour, so the pattern moves with the leaf (an offset fixed per world cell left a still speckle).
+  // At a fern view under a watchtower this drew 4.67% snow pixels per frame against 4.47% native.
+  // Off keeps the native scaling.
+  float _renodxSnowExposure = (1.0f - _245.y) * _245.x;
+  if (FOLIAGE_SNOW_PATCH_FIX == 1.f) {
+    _renodxSnowExposure = RenodxFoliageSnowExposure(RenodxFoliageSnowWideCover(float2(TEXCOORD.x, TEXCOORD.y)), RenodxFoliageSnowLeafKey(__3__38__0__1__g_gbufferBaseColorUAV[int2(_26, _27)].x, (uint)_132));
+  }
+  _308 = (_renodxSnowExposure * saturate(exp2(log2(_248 + 0.5f) * 5.0f))) * (_303 + (saturate((((exp2(log2(dot(float3(sqrt(_268 * _262.x), sqrt(_268 * _262.y), sqrt(_268 * _262.z)), float3(0.0f, 1.0f, 0.0f))) * (2.0f - (_255 * 1.4f))) * ((_255 * 2.4f) + 0.6f)) + -0.5f) * 3.5f) + 0.5f) * _288));
+  // RenoDX: <<< [Patch: FoliageSnowCoverEdge]
   if (!_293) {
     _311 = _temperatureSnowStart;
     _313 = _temperatureSnowEnd;
@@ -445,7 +495,7 @@ uint4 main(
   }
   bool __defer_317_531 = false;
   bool __defer_317_407 = false;
-  if (or((_226 == 16), ((uint)((int)((uint)((uint)(_226)) + (uint)(-17))) < (uint)2))) {
+  if ((_226 == 16) || ((uint)((int)((uint)((uint)(_226)) + (uint)(-17))) < (uint)2)) {
     __3__36__0__0__g_captureScene.GetDimensions(_325.x, _325.y);
     _327 = _sceneCapture[0]._captureMatrixRelativePosition.x;
     _328 = _84 - _327;
@@ -460,7 +510,7 @@ uint4 main(
     _342 = _338 + mad(_335, _330, (_332 * _328));
     _345 = mad(_336, _330, (_333 * _328)) + _339;
     if (saturate(_342) == _342) {
-      if (and(and((saturate(_345) == _345), (_342 > (1.0f / ((float)((int)((int)(_325.x))))))), (_345 > (1.0f / ((float)((int)((int)(_325.y)))))))) {
+      if (((saturate(_345) == _345) && (_342 > (1.0f / ((float)((int)((int)(_325.x))))))) && (_345 > (1.0f / ((float)((int)((int)(_325.y))))))) {
         // [sem: _3__36__0__0__g_terrainMeshHeightDepth_sampleLod]
         _365 = __3__36__0__0__g_terrainMeshHeightDepth.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_342, _345), 0.0f);
         _370 = _sceneCapture[0]._captureMatrixInv[1].x;

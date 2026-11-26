@@ -51,10 +51,10 @@
 //   3        the game zeroes contact shadow for this class
 //   6, 7     waterfalls, translucent effects (a march over them hits what is behind)
 //   21, 22   special effect materials (the game zeroes cross-class contact for these)
-//   33, 54   cloth and velvet (the game reduces these to 1%)
-// The game renumbered its material table in 1.16.00 (ids from 38 up moved down by one, so cloth moved 55 -> 54). Its own
-// cross-class cloth test is the reference: ((a == 33) && (b == 33)) || ((a == 54) && (b == 54)). Check these lists against
-// that expression after a game update; a stale id excludes the wrong class without any error.
+//   33, 53   cloth and velvet (the game reduces these to 1%)
+// The game's people range is 51 to 67 (66 hair and leaves, 53 cloth and velvet). Its own cross-class cloth test is the
+// reference: ((a == 33) && (b == 33)) || ((a == 53) && (b == 53)). The game renumbers this table in some updates: check
+// these lists against that expression after every game update; a stale id excludes the wrong class without any error.
 
 #ifndef CRIMSONDESERT_MICRO_DETAIL_SHADOWS_HLSLI
 #define CRIMSONDESERT_MICRO_DETAIL_SHADOWS_HLSLI
@@ -125,18 +125,18 @@ static const float3 MICRO_SHADOW_MEDIUM_TINT = float3(1.35f, 0.70f, 1.55f);
 static const float MICRO_SHADOW_CROSSING_TOLERANCE = 1.25f;
 
 bool MicroShadowExcludedClass(uint id) {
-  return id == 2u || id == 3u || id == 6u || id == 7u || id == 10u || id == 21u || id == 22u || id == 33u || id == 54u;
+  return id == 2u || id == 3u || id == 6u || id == 7u || id == 10u || id == 21u || id == 22u || id == 33u || id == 53u;
 }
 
 // Cloth and velvet: left alone close up, but counted as casters in the distant range.
 bool MicroShadowClothClass(uint id) {
-  return id == 33u || id == 54u;
+  return id == 33u || id == 53u;
 }
 
-// People and animals with what they wear and carry (the game's 52 to 66). Found by painting class ranges in a town
-// scene: figures fall in this range as a whole; buildings, ground, carts and plants are all in 0 to 19.
+// People and animals with what they wear and carry (the game's 51 to 66). Found by painting
+// class ranges in a town scene: figures fall in this range as a whole; buildings, ground, carts and plants are all in 0 to 19.
 bool MicroShadowBodyClass(uint id) {
-  return id >= 52u && id <= 66u;
+  return id >= 51u && id <= 66u;
 }
 
 // Grass, leaves and other plant classes (the game's 11 to 19, 66 and 107).
@@ -409,9 +409,10 @@ static const float FIGURE_SHADOW_REACH_MAX = 8.0f;
 static const float FIGURE_SHADOW_THICKNESS = 0.3f;
 static const float FIGURE_SHADOW_STEP = 0.14f;
 
-// Classes only people and what they wear use: skin, armour and gear (52 to 65, 67) and cloth (33, 54).
+// Classes only people and what they wear use: skin, armour and gear (51 to 65, 67) and cloth (33, 53): the game's people
+// range 51 to 67 without 66.
 bool FigureCasterClass(uint id) {
-  return (id >= 52u && id <= 65u) || id == 67u || id == 33u || id == 54u;
+  return (id >= 51u && id <= 65u) || id == 67u || id == 33u || id == 53u;
 }
 
 // Class 66 is hair, and also leaves. A pixel of it counts as part of a person when a pixel a quarter of a metre to

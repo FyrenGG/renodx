@@ -1,3 +1,8 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Imports "../shared.h" for the effective RenoDX option gates and injected constants used below.
+#include "../shared.h"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 Texture3D<float4> __3__36__0__0__g_texFroxel : register(t142, space36);
 
 Texture2D<float4> __3__36__0__0__g_sceneColor : register(t16, space36);
@@ -1113,9 +1118,38 @@ float4 main(
     _559 = _218 / _534;
     _560 = _219 / _534;
     _561 = _220 / _534;
-    _578 = (((_546.z + _541.z) + _551.z) + _555.z) / _534;
-    _581 = (((_546.y + _541.y) + _551.y) + _555.y) / _534;
-    _584 = (((_546.x + _541.x) + _551.x) + _555.x) / _534;
+    // RenoDX: >>> [Patch: BloomExposureDecodeMatch] [Version: 1.16.00]
+    // Description: The glare/bloom buffer is written pre-multiplied by whatever exposure value the
+    //              histogram/auto-exposure pass used when it encoded it, and this pass divides that
+    //              factor back out. The native path always divides by the instantaneous exposure
+    //              (_exposure0.x). When the RenoDX improved auto-exposure path is active the encode
+    //              side uses the slow/filtered exposure instead, so dividing by the instantaneous
+    //              value here leaves a mismatched scale and bloom visibly pumps or flickers as the
+    //              exposure adapts. This block selects the matching slow-filtered exposure
+    //              (_exposure4.z, floored to avoid a divide by zero) whenever the improved
+    //              auto-exposure path is enabled, and falls back to the untouched native
+    //              _exposure0.x otherwise.
+    //              Specular-glare build: only the g_glareResult (bloom) decode is changed. The native
+    //              specular-glare addend decoded just above (_559/_560/_561 from the blurred
+    //              g_SpecularGlareSource sum) is not written by RenoDX and keeps its native divide.
+    float _bloomDecodeExp = (IMPROVED_AUTO_EXPOSURE >= 1) ? max(_exposure4.z, 0.001f) : _exposure0.x;
+    _578 = (((_546.z + _541.z) + _551.z) + _555.z) / _bloomDecodeExp;
+    _581 = (((_546.y + _541.y) + _551.y) + _555.y) / _bloomDecodeExp;
+    _584 = (((_546.x + _541.x) + _551.x) + _555.x) / _bloomDecodeExp;
+    // RenoDX: <<< [Patch: BloomExposureDecodeMatch]
+
+    // RenoDX: >>> [Patch: BloomStrength] [Version: 1.16.00]
+    // Description: Scales the decoded bloom/glare contribution before it is mixed into the scene
+    //              colour so the effect's overall intensity becomes user controllable. The scale is
+    //              1.0 at the default setting, which reproduces the native bloom amount exactly,
+    //              and 0.0 removes bloom entirely.
+    {
+      float _bloomScale = BLOOM_STRENGTH;
+      _578 *= _bloomScale;
+      _581 *= _bloomScale;
+      _584 *= _bloomScale;
+    }
+    // RenoDX: <<< [Patch: BloomStrength]
     _592 = ((((_559 * 0.61312f) + _523) + (_560 * 0.33951f)) + (_561 * 0.04737f)) + ((((_581 * 0.33951f) + (_584 * 0.61312f)) + (_578 * 0.04737f)) * 0.25f);
     _602 = ((((_559 * 0.0702f) + _524) + (_560 * 0.91636f)) + (_561 * 0.01345f)) + ((((_581 * 0.91636f) + (_584 * 0.0702f)) + (_578 * 0.01345f)) * 0.25f);
     _612 = ((((_559 * 0.02062f) + _525) + (_560 * 0.10958f)) + (_561 * 0.8698f)) + ((((_581 * 0.10958f) + (_584 * 0.02062f)) + (_578 * 0.8698f)) * 0.25f);
@@ -1683,9 +1717,56 @@ float4 main(
     _2147 = _297 * 2.0f;
     _2148 = _298 * 2.0f;
     _2154 = saturate(sqrt((_2147 * _2147) + (_2148 * _2148)) * 25.0f);  // [sem: expr_sat]
-    _2162 = (_220 + _890.z) / _534;
-    _2165 = (_219 + _890.y) / _534;
-    _2168 = (_218 + _890.x) / _534;
+    // RenoDX: >>> [Patch: BloomExposureDecodeMatch] [Version: 1.16.00]
+    // Description: High-motion branch counterpart of the bloom decode fix. The glare/bloom buffer is
+    //              stored pre-multiplied by the exposure value used when it was encoded, and this
+    //              pass divides that factor back out. The native path always divides by the instantaneous
+    //              exposure (_exposure0.x); when the RenoDX improved auto-exposure path is active the
+    //              encode side uses the slow/filtered exposure, so the native divisor leaves a
+    //              mismatched scale and bloom pumps as the exposure adapts. This block selects the
+    //              matching slow-filtered exposure (_exposure4.z, floored to avoid a divide by zero)
+    //              when the improved auto-exposure path is enabled and otherwise keeps the native
+    //              _exposure0.x divisor.
+    //              Specular-glare build: the compiler folded the native specular-glare addend
+    //              (_218/_219/_220, the blurred g_SpecularGlareSource sum) into the same divide as the
+    //              bloom sample _890, so the bloom sample is decoded into its own locals here, scaled
+    //              by the BloomStrength block, and recombined with the untouched native specular
+    //              addend in the block after it.
+    float _bloomDecodeExp2 = (IMPROVED_AUTO_EXPOSURE >= 1) ? max(_exposure4.z, 0.001f) : _exposure0.x;
+    float _rndx_bloom2x = _890.x / _bloomDecodeExp2;  // [sem: _3__36__0__0__g_glareResult_sampleLod_derived]
+    float _rndx_bloom2y = _890.y / _bloomDecodeExp2;  // [sem: _3__36__0__0__g_glareResult_sampleLod_derived]
+    float _rndx_bloom2z = _890.z / _bloomDecodeExp2;  // [sem: _3__36__0__0__g_glareResult_sampleLod_derived]
+    // RenoDX: <<< [Patch: BloomExposureDecodeMatch]
+
+    // RenoDX: >>> [Patch: BloomStrength] [Version: 1.16.00]
+    // Description: High-motion branch counterpart of the bloom intensity control. Scales the decoded
+    //              bloom/glare contribution before it is mixed into the scene colour. The scale is
+    //              1.0 at the default setting, reproducing the native bloom amount exactly, and 0.0
+    //              removes bloom entirely.
+    {
+      float _bloomScale2 = BLOOM_STRENGTH;
+      _rndx_bloom2x *= _bloomScale2;
+      _rndx_bloom2y *= _bloomScale2;
+      _rndx_bloom2z *= _bloomScale2;
+    }
+    // RenoDX: <<< [Patch: BloomStrength]
+
+    // RenoDX: >>> [Patch: BloomExposureDecodeMatch] [Version: 1.16.00]
+    // Description: Specular-glare build recombination (see the decode block above). The decoded and
+    //              scaled bloom addend is added to the native specular-glare addend, which keeps its
+    //              own instantaneous _exposure0.x divide because RenoDX does not change how the
+    //              specular glare source is encoded. With the improved auto-exposure path off and
+    //              bloom strength at 1.0 the folded native expression is used bit for bit.
+    if ((IMPROVED_AUTO_EXPOSURE >= 1) || (BLOOM_STRENGTH != 1.0f)) {
+      _2162 = (_220 / _534) + _rndx_bloom2z;
+      _2165 = (_219 / _534) + _rndx_bloom2y;
+      _2168 = (_218 / _534) + _rndx_bloom2x;
+    } else {
+      _2162 = (_220 + _890.z) / _534;
+      _2165 = (_219 + _890.y) / _534;
+      _2168 = (_218 + _890.x) / _534;
+    }
+    // RenoDX: <<< [Patch: BloomExposureDecodeMatch]
     _2173 = ((((_2154 * (_2144 - _523)) + _523) + (_2168 * 0.61312f)) + (_2165 * 0.33951f)) + (_2162 * 0.04737f);
     _2180 = ((((_2154 * (_2145 - _524)) + _524) + (_2168 * 0.0702f)) + (_2165 * 0.91636f)) + (_2162 * 0.01345f);
     _2187 = ((((_2154 * (_2146 - _525)) + _525) + (_2168 * 0.02062f)) + (_2165 * 0.10958f)) + (_2162 * 0.8698f);

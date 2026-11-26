@@ -423,7 +423,7 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
   // fails — the draw simply never matches, RR is never detected, and every RR-gated setting silently
   // greys out. Verify with tools/crimsondesert/shader-port/audit-addon-hash-literals.py, which checks
   // every literal here against the old and new package indexes.
-  constexpr uint32_t kDlssRayReconstructionDetectorHash = 0xEA5B6880u;  // PrepareDlssRRCS
+  constexpr uint32_t kDlssRayReconstructionDetectorHash = 0x662CAE4Bu;  // PrepareDlssRRCS
   auto add_rr_detector = [&shaders](uint32_t hash) {
     if (auto it = shaders.find(hash); it != shaders.end()) {
       MarkShaderDraw(it->second, &rr_draw);
@@ -444,7 +444,7 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
   // rendering by themselves, but mark night_shader_active for transition timing.
   // Game version 1.16.00 merged the two SceneShadowTiledNight build variants into a single
   // shader, so the former A/B hash pair is now one hash.
-  constexpr uint32_t kSceneShadowTiledNightHash = 0xA9A30FD1u;  // SceneShadowTiledNightCS
+  constexpr uint32_t kSceneShadowTiledNightHash = 0x1EE254E2u;  // SceneShadowTiledNightCS
   for (uint32_t hash : {kSceneShadowTiledNightHash}) {
     if (auto it = shaders.find(hash); it != shaders.end()) {
       MarkShaderDraw(it->second, &night_shader_active);
@@ -477,10 +477,10 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
            0x88E6D00Bu,
            0x66929B70u,
            0xF86FBF5Bu,
-           0x040A7085u,
+           0xEF78AB85u,
            0x140BC2CFu,
-           0x74A3B07Eu,
-           0x437119F3u,
+           0x52500F07u,
+           0x85BE7356u,
            0x41884040u,
            0x0059908Du,
            0x840E72F7u,
@@ -488,15 +488,15 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
            0xB6438353u,
            0x155B3FB9u,
            0x20F49B0Cu,
-           0x50AC1989u,
+           0xE345C09Bu,
            0xA6E88065u,
            0x0E4F8D0Eu,
            0xEE811687u,
-           0x4A8BE873u,
+           0xF0D88E48u,
            0x7943BF7Du,
-           0xA4451E3Fu,
+           0x65A8454Fu,
            0x6C545628u,
-           0xD3D19F3Cu,
+           0x1EFF07C9u,
            0x7DB66758u,
            0xCFC508D0u,
            0x1539BEF1u,
@@ -509,12 +509,12 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
            0xFC54CFDCu,
            0x7C532760u,
            0x4449404Fu,
-           0xEFB3E8CEu,
+           0xD3E8D007u,
            0x25B5660Eu,
            0x0DA3C57Du,
            0xE92F8A57u,
            0x2BC89048u,
-           0x2C2DB9CDu,
+           0xA049B628u,
            0x24BCCBC2u,
            0x9E614D8Cu,
            0x8E794A6Au,
@@ -525,11 +525,11 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
            0x45B66876u,
            0x502F8F37u,
            0x0E5CA890u,
-           0x5CAB1F39u,
+           0xE803A05Bu,
            0x7ABA92DBu,
            0x61F45573u,
            0xCC2FDA2Fu,
-           0xDAF9D74Cu,
+           0xEA81395Eu,
            0x50F72482u,
            0x91E79BDDu,
            0xB21895EFu,
@@ -540,10 +540,10 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
            0x356F52F3u,
            0xD270C02Cu,
            0x8E9C1A8Fu,
-           0x0140938Au,
+           0x2606CEEFu,
            0x7FA4FF15u,
            0x25C1BDE0u,
-           0x8B71E89Eu,
+           0x7CE783DDu,
            0x7D16EDCFu,
            0x0C06D6DFu,
            0xA51E4C71u,
@@ -552,40 +552,40 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
            0xAD768FBEu,
            0xE7EC12CEu,
            0x1174DEC7u,
-           0xE8716575u,
+           0x05C9CF7Au,
            0xDCE53C85u,
            0x50E434D7u,
            0x32FC21DAu,
-           0xCAB6EE0Eu,
+           0x969F3146u,
            0x6FFE0CFFu,
            0x26E0141Bu,
            0x8D783759u,
            0x9243FE40u,
-           0x9AECEC3Au,
+           0x811CD150u,
            0x5D8EA5D2u,
            0x11FC1CCEu,
            0x907CEAE9u,
            0x5F32DAE4u,
-           0xFA0625BAu,
+           0xBFE4732Eu,
            0x8EA1FDE6u,
            0x89F12AD8u,
            0x85D45A77u,
-           0x530EA650u,
+           0xAF59A97Du,
            0xA49939A5u,
            0xE8FD9856u,
-           0xCBBAF08Du,
-           0x09748C96u,
+           0xBA3384A2u,
+           0x6274D485u,
            0x6158C406u,
            0x95685CAEu,
            0xB3BEF563u,
-           0xBDA2751Bu,
+           0x3526C8D8u,
            0x7F5BF2E8u,
            0x0032D237u,
            0x9713E383u,
            0x0458EA58u,
            0xC05966E9u,
-           0x1E2B33A9u,
-           0x27843A5Cu,
+           0xA51F5BE9u,
+           0x857A0529u,
            0x42DAC63Bu,
            0xBBA86C29u,
            0x5F418F74u,
@@ -593,25 +593,25 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
            0x0E51455Fu,
            0xA2138D48u,
            0xED32E6ECu,
-           0x4D8748F7u,
+           0x8599BE4Du,
            0xF2588F12u,
            0x1BC8A06Eu,
            0x3634B1BEu,
            0xB938A09Fu,
            0xD14909D2u,
            0x3A99BE32u,
-           0xE0EE164Au,
+           0xE8B788B4u,
            0x13DFE098u,
-           0x713BFEB2u,
+           0x01BD3689u,
            0xE7CB4983u,
            0x91DEC1BFu,
-           0x2D661859u,
+           0xAA74A2C3u,
            0x310D5E6Eu,
            0x78B54D67u,
-           0xA7693364u,
-           0xE947DFE8u,
+           0x20706C3Cu,
+           0xC81EFD7Cu,
            0xEAFB0497u,
-           0xF54FA50Fu,
+           0x28775FF5u,
            0xFF4207FDu,
        }) {
     if (auto it = shaders.find(hash); it != shaders.end()) {
@@ -625,9 +625,9 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
   // black, so no scene pass can be running there. While none has drawn recently the
   // UI/HUD skip stays inert.
   // 2.04.00 builds the histogram twice: without and with the specular glare source.
-  constexpr uint32_t kAdaptExposureDetectorHash = 0xC100F61Fu;           // AdaptExposureCS
-  constexpr uint32_t kExposureHistogramDetectorHash = 0x3D16D4D4u;       // Histogram-AWB CS
-  constexpr uint32_t kExposureHistogramGlareDetectorHash = 0x85889149u;  // Histogram-AWB CS, specular glare
+  constexpr uint32_t kAdaptExposureDetectorHash = 0xF65B9320u;           // AdaptExposureCS
+  constexpr uint32_t kExposureHistogramDetectorHash = 0xAEFA0BA0u;       // Histogram-AWB CS
+  constexpr uint32_t kExposureHistogramGlareDetectorHash = 0x059BFA79u;  // Histogram-AWB CS, specular glare
   constexpr uint32_t kBloomDownsampleDetectorHash = 0x47E69540u;         // BloomDownsampleCS
   for (uint32_t hash : {kAdaptExposureDetectorHash, kExposureHistogramDetectorHash,
                         kExposureHistogramGlareDetectorHash, kBloomDownsampleDetectorHash}) {
@@ -652,9 +652,9 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
   // draw the glint inside it, so with a pixel shader that lacks the fix the sprite would come out as a plain
   // square. A draw is swapped only when it uses this vertex shader together with one of these pixel shaders;
   // any other pairing keeps the game's own shaders on both sides. That includes the low-resolution particle
-  // passes (pixel shaders 0x6B2B79D1 and 0x77393C62), which the fix leaves alone.
-  static constexpr uint32_t FINE_PARTICLE_VERTEX_SHADER = 0xA4DFD5F8u;
-  static constexpr std::array<uint32_t, 2> FINE_PARTICLE_PIXEL_SHADERS = {0xBEB374B7u, 0x6B8C5E3Au};
+  // passes (pixel shaders 0x0878AC06 and 0xA54BF04D), which the fix leaves alone.
+  static constexpr uint32_t FINE_PARTICLE_VERTEX_SHADER = 0xB1E79828u;
+  static constexpr std::array<uint32_t, 2> FINE_PARTICLE_PIXEL_SHADERS = {0x364C2F4Eu, 0x34EC95A8u};
   const auto is_fine_particle_pair = [](reshade::api::command_list* cmd_list) {
     auto* state = renodx::utils::shader::GetCurrentState(cmd_list);
     if (state == nullptr) return false;

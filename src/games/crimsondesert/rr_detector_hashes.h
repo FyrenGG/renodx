@@ -11,14 +11,14 @@
 // Ray reconstruction path of EvaluateSpecularRadianceCS, for the RR detector in addon.cpp.
 //
 // The family (package paths shadercache__/c8755039_792725e4_5_ba21fc61_3_*) has 288 permutations
-// since 2.04.02. Game 2.05.00 (Steam build 26636972) rebuilt all 288; the hashes below are that
-// build's. Exactly half bind the game's own tiled radiance cache (g_tiledRadianceCacheOctahedron,
-// g_tiledRadianceCacheOctahedronHitDistance, g_tiledRadianceCachePlane) and half do not. The half
-// without the cache is the ray reconstruction path, which both upscalers select. Hashes here are the
-// 2.05.00 successors, by package path, of the ones seen running in 2.04:
-//   - DLSS Ray Reconstruction runs 0xD308165E (the old single detector),
-//   - FSR Ray Regeneration runs 0xABCDC70A (9070 XT debug log) and never runs the DLSS
-//     prep pass, while FSR with Ray Regeneration off runs cache-side variants (0xDDECF72E,
+// since 2.04.02. Game 2.05.00 (Steam build 26636972) and 2.06.00 (Steam build 26949954) each rebuilt all 288.
+// Exactly half bind the game's own tiled radiance cache (g_tiledRadianceCacheOctahedron,
+// g_tiledRadianceCacheOctahedronHitDistance, g_tiledRadianceCachePlane) and half do not (checked again on the
+// 2.06.00 bindings). The half without the cache is the ray reconstruction path, which both upscalers select.
+// Hashes here are the 2.06.00 successors, by package path, of the ones seen running in 2.04:
+//   - DLSS Ray Reconstruction runs 0x3F0A995B (the old single detector),
+//   - FSR Ray Regeneration runs 0xE823F99B (9070 XT debug log) and never runs the DLSS
+//     prep pass, while FSR with Ray Regeneration off runs cache-side variants (2.04 hashes 0xDDECF72E,
 //     0x97436BD6, 0x63EE02E0).
 // The other options of the family (water, surfels, indirect cache quality) pick among these 144, so
 // one hash per vendor is not enough.
@@ -29,30 +29,30 @@
 namespace renodx::games::crimsondesert {
 
 inline constexpr std::array<uint32_t, 144> kRayReconstructionSpecularHashes = {
-    0x7B5E0CE2u, 0x87E399C1u, 0xFF2722E0u, 0xFFE39F84u, 0xEB3A2448u, 0x1452F3DDu,
-    0xB2C8E832u, 0x88A2CCC5u, 0xCAC258E0u, 0x9F061D99u, 0x4651E514u, 0x268FEE49u,
-    0x2193C09Cu, 0x6D098D7Du, 0x878C2866u, 0x4E696FBCu, 0x9CDACD8Cu, 0x29C7F3A6u,
-    0x111A66D5u, 0x20593106u, 0x1CA9DE71u, 0x53998F0Du, 0x03C6326Cu, 0xF6C5FDF2u,
-    0xC903F755u, 0xDF7EE0D6u, 0x7B8CD651u, 0x370147B2u, 0xBB8F2B8Du, 0xA96CBDCAu,
-    0xBCB5E3DAu, 0x0E0FBBA2u, 0xC2A3CA98u, 0x18519B01u, 0xF2C92B3Au, 0x8B91F3BEu,
-    0x900C67C3u, 0xC0358B44u, 0x052EBAF4u, 0x15077655u, 0x0A164929u, 0x075D2879u,
-    0x4E4B6B2Eu, 0xD120577Cu, 0x3DCE85C4u, 0x12B8BE7Du, 0xFC1431B5u, 0xA2813480u,
-    0x7CAED864u, 0x187B5025u, 0x478648D6u, 0x10574545u, 0xE44CCB47u, 0x568A12DFu,
-    0x46D0F195u, 0x19DFDBECu, 0xC4ECEC50u, 0x6B0946CCu, 0x5465EF83u, 0x29798785u,
-    0xC6558825u, 0xDC4B1466u, 0x2BEDA2B5u, 0x420AE83Fu, 0x6930A910u, 0xAF30EBD6u,
-    0xABB5585Cu, 0xC23F142Cu, 0x37E9D146u, 0xA2B357BEu, 0x005BC89Du, 0xEE3B40FFu,
-    0x8A7735BEu, 0xDD75E601u, 0x78FE02BAu, 0x9FD9F446u, 0x31CFD820u, 0x5C31DBEDu,
-    0x008C009Du, 0x1B6F6DE6u, 0x2131AD3Du, 0x5FC6BA92u, 0x8DC50649u, 0x703A983Fu,
-    0xB48E905Bu, 0xAE64D796u, 0xC83BD2C1u, 0xC1E6470Fu, 0x528E7DA1u, 0xD2A9ABEDu,
-    0x1119D507u, 0xDF4E08DDu, 0x4C74F7ACu, 0x8A1DBBA4u, 0x9D1E366Au, 0x5E9A89EEu,
-    0x280E236Du, 0x44542C8Du, 0x42B70816u, 0x32376C1Eu, 0x276E1CFFu, 0x982F68DBu,
-    0x3FF5EE6Cu, 0x63A716B7u, 0xE63C5676u, 0xDF75A3B9u, 0x5A013394u, 0x118EEF33u,
-    0x24EA87C8u, 0x6B5E3494u, 0xB1CB5F76u, 0x72641E88u, 0x656F4052u, 0x1C940BE5u,
-    0x7C6275F4u, 0x98F167C8u, 0xEFBB614Fu, 0x26A6943Eu, 0x4A9518FCu, 0xC27FA296u,
-    0xD14485CAu, 0xABCDC70Au, 0xF88AF0A8u, 0x5EB47920u, 0xD308165Eu, 0xA5838DD1u,
-    0x763B395Fu, 0x125BA354u, 0xDD6A2B3Fu, 0x44C8C650u, 0xBE4A098Au, 0x93E1DC1Cu,
-    0x43DF2EB2u, 0xC6122C36u, 0x87A17EFBu, 0x700114F4u, 0xCBEF9E73u, 0xEEF92CA7u,
-    0x948E4CAFu, 0x46405330u, 0x41EDE6ACu, 0x8C0A97A4u, 0x71AFE38Fu, 0xB105330Du,
+    0x9BAA4F75u, 0x8262BE2Bu, 0x460031EDu, 0xB7F36012u, 0x72E89200u, 0xF862E4D4u,
+    0x6BCEA080u, 0x0A451838u, 0xF243012Eu, 0x4D9F1628u, 0xE43E4B80u, 0x2FF766B7u,
+    0xB6CF645Cu, 0x2E6D6BC8u, 0x4CD04F45u, 0x5F12FF52u, 0x74DD3BDDu, 0xA814A03Au,
+    0x35E2199Eu, 0x0ECDBD14u, 0x675E1333u, 0x0E65FED8u, 0x25D187D3u, 0x887AA250u,
+    0xAAAFA582u, 0xF67AE401u, 0x9A6F58DFu, 0x7F56E5D4u, 0x85344A4Du, 0x5E2C6303u,
+    0x7BD55E68u, 0xB6197F89u, 0x39F86933u, 0x3EE8717Cu, 0x7068818Bu, 0x91E3BAB0u,
+    0x1FCD11E0u, 0x30B63EBBu, 0xA5C89293u, 0xE33E0996u, 0x081FFAB9u, 0xD064E5FFu,
+    0x1C993BD8u, 0xBC7E6326u, 0x31EC9112u, 0x0E4DC654u, 0x7FC681F9u, 0x578F7028u,
+    0xC4C3E24Bu, 0x64D8FAE4u, 0xA32A7F75u, 0x03F9C5F8u, 0x3D6D2BA0u, 0x2720DC06u,
+    0xB47610F8u, 0xA121D937u, 0x4CB7EE35u, 0xB97362D9u, 0x0C845940u, 0xAAE285C9u,
+    0x6EAEAB64u, 0xC03B814Fu, 0xD16F6E03u, 0x4B02A233u, 0x525DD400u, 0xF9BF7B40u,
+    0x5DFB5A4Eu, 0x84F07767u, 0x3E246F09u, 0xC7BB21A3u, 0xE77359DDu, 0xA18E5826u,
+    0xDCD0EE2Fu, 0xADD4E3A2u, 0xDFBB8B71u, 0xFE87F66Du, 0xCAC1622Du, 0x0A121E74u,
+    0x1D0C44C0u, 0x17C9EE4Du, 0x6BDDD2C3u, 0x94B5AC23u, 0xD2E2D0EFu, 0x9777EB2Cu,
+    0xADD7ADD2u, 0x3F78E4EBu, 0xC79DE0BAu, 0xA5C5B502u, 0x1BE09319u, 0xEC3C21B3u,
+    0x474F002Fu, 0x710833E8u, 0xFE815085u, 0xDFAA0CE3u, 0x7AAE8D43u, 0xA0FE394Eu,
+    0x7F5F009Du, 0x752C8C08u, 0xF8F77993u, 0xBC8CC77Au, 0x4D6414EBu, 0x2EA5C63Bu,
+    0x3ED08C42u, 0x1CA2ED49u, 0x9EC2EC0Au, 0x6ABE651Cu, 0x9C93D531u, 0x82F447FBu,
+    0x7DB89C2Eu, 0x35CCC220u, 0x93281D16u, 0x4C28EBE8u, 0xD83D7305u, 0xA379F3B8u,
+    0xB13F65E9u, 0x9AB0661Bu, 0xC346BC53u, 0x1ED12123u, 0x0B5C7596u, 0xA1FA8BD4u,
+    0x70E13413u, 0xE823F99Bu, 0x342D4EEFu, 0x01077FAEu, 0x3F0A995Bu, 0xE65FECB4u,
+    0xE5014B7Bu, 0x09FE6E8Fu, 0x11C11180u, 0x048BC1B3u, 0x486F5C1Eu, 0xD9DEC714u,
+    0x324A14BAu, 0x11D7C6D6u, 0x440D66BEu, 0xA6B4EFA5u, 0x7569F35Au, 0x3ECE0E8Au,
+    0xC7984CC7u, 0x628444ACu, 0x064DC3ADu, 0x452D7E00u, 0x9793BDDBu, 0x6AB6B35Du,
 };
 
 }  // namespace renodx::games::crimsondesert

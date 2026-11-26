@@ -1,4 +1,4 @@
-// A copy of the game's sun shadow ray generation library 0x2171AF5D (unchanged from 2.04.08 to 2.05.01). One branch
+// A copy of the game's sun shadow ray generation library 0x0268E8E2 (unchanged from 2.04.08 to 2.05.01). One branch
 // operand is changed so a pixel is traced whether or not it lies inside the per-frame shadow cascades, and a ray that
 // starts outside those cascades is lifted off the surface along the normal by 1 mm per metre of the pixel's view
 // depth (never less than the game's own start): the ray tracing world holds simpler models far from the camera, and
@@ -12,7 +12,7 @@
 
 namespace rt_shadow_range {
 
-inline constexpr uint32_t PAYLOAD_NATIVE_HASH = 0x2171AF5Du;
+inline constexpr uint32_t PAYLOAD_NATIVE_HASH = 0x0268E8E2u;
 inline constexpr uint8_t PAYLOAD[] = {
     0x44, 0x58, 0x42, 0x43, 0x48, 0xF5, 0x4B, 0xC4, 0x4C, 0xB7, 0xCE, 0x64, 0x40, 0xC7, 0xA4, 0x48, 0x08, 0x73, 0xA5, 0xEF, 0x01, 0x00, 0x00, 0x00,
     0x90, 0x5C, 0x00, 0x00, 0x06, 0x00, 0x00, 0x00, 0x38, 0x00, 0x00, 0x00, 0x48, 0x00, 0x00, 0x00, 0x78, 0x00, 0x00, 0x00, 0x40, 0x06, 0x00, 0x00,

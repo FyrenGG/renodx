@@ -137,7 +137,7 @@
 #define RT_VISIBILITY_RANGE                    (RT_VISIBILITY_RANGE_STEP == 0u ? 150.0f : RT_VISIBILITY_RANGE_STEP == 1u ? 200.0f : RT_VISIBILITY_RANGE_STEP == 2u ? 300.0f : RT_VISIBILITY_RANGE_STEP == 3u ? 400.0f : RT_VISIBILITY_RANGE_STEP == 4u ? 600.0f : RT_VISIBILITY_RANGE_STEP == 5u ? 800.0f : RT_VISIBILITY_RANGE_STEP == 6u ? 1200.0f : 0.0f)
 // Test build selector for the game's own long contact march: 0 as the game runs it, 1 the previous tuning of it
 // (more samples, gains, fixed direction) without the previous micro shadow code, 2 more samples only as the ray
-// traced shadows run out, 3 the same with a reach sized from the light's height (see SceneShadowTiled_0xD517F0F0).
+// traced shadows run out, 3 the same with a reach sized from the light's height (see SceneShadowTiled_0x67550D2B).
 #define MICRO_SHADOW_LAB_MARCH                 ((float)((CUSTOM_FLAGS2_AS_UINT >> 22u) & 3u))
 #define MICRO_SHADOW_LAB_OLD_MARCH             ((MICRO_SHADOW_LAB_PREVIOUS != 0.f || MICRO_SHADOW_LAB_MARCH == 1.f) ? 1.f : 0.f)
 #define MICRO_SHADOW_LAB_MARCH_SAMPLES         (MICRO_SHADOW_QUALITY == MICRO_SHADOW_QUALITY_LOW ? 24.0f : 32.0f)

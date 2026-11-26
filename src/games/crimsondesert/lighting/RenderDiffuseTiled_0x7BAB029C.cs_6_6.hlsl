@@ -1,3 +1,11 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Imports the shared options and helpers used by this shader's RenoDX patches. This dependency-only prefix adds no native executable statement; removing it restores the native shader body byte-for-byte.
+#include "../shared.h"
+#include "diffuse_brdf.hlsli"
+#include "foliage_common.hlsli"
+#include "purkinje_common.hlsli"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 Texture2D<float4> __3__36__0__0__g_puddleMask : register(t136, space36);
 
 Texture2D<float4> __3__36__0__0__g_climateSandTex : register(t137, space36);
@@ -337,6 +345,12 @@ void main(
   uint3 SV_GroupThreadID : SV_GroupThreadID,
   uint SV_GroupIndex : SV_GroupIndex
 ) {
+  // RenoDX: >>> [Patch: FoliageTransmissionState] [Version: 1.16.00]
+  // Description: Declares per-invocation foliage transmission accumulators at main-function scope so the structurally consolidated lighting branch can write them and the later clean-decompile output join can consume them. They remain zero when the gated hook does not run.
+  float _rndx_foliageTransR = 0.0f;
+  float _rndx_foliageTransG = 0.0f;
+  float _rndx_foliageTransB = 0.0f;
+  // RenoDX: <<< [Patch: FoliageTransmissionState]
   int _65;
   int _66;
   int4 _74;
@@ -1483,6 +1497,25 @@ void main(
       _458 = _303;
       _459 = _304;
     }
+    // RenoDX: >>> [Patch: FoliageColorCorrect] [Version: 1.16.00]
+    // Description: Applies RenoDX foliage color shaping to foliage stencil materials (stencil ids
+    //              12..18) right after the shader has resolved the direct-diffuse base color for the
+    //              pixel. Vanilla foliage albedo reads flat and yellow-green under strong sun, so the
+    //              helper re-balances hue and saturation. The shadow-map visibility term from
+    //              g_sceneShadowColor is passed in so foliage that is shadowed is not pushed through
+    //              the fully sunlit shaping curve, which would otherwise make shaded leaves glow.
+    //              Gated by FOLIAGE_COLOR_CORRECT; at 0 the block does not execute.
+    if (FOLIAGE_COLOR_CORRECT > 0.0f && ((uint)(_112 - 12) < 7u)) {
+      float3 _rndx_fcBaseColor = float3(float(_457), float(_458), float(_459));
+      half4 _rndx_fcShadow = __3__36__0__0__g_sceneShadowColor.Load(int3(_94, _96, 0));
+      float _rndx_fcShadowVis = saturate(dot(float3(_rndx_fcShadow.xyz), float3(0.2126f, 0.7152f, 0.0722f)));
+      float3 _rndx_fcCorrected = FoliageColorCorrect(_rndx_fcBaseColor, _sunDirection.xyz, _rndx_fcShadowVis, float3(1.0f, 1.0f, 1.0f));
+      float3 _rndx_fscColor = FoliageSelectiveColor(_rndx_fcCorrected);
+      _457 = half(_rndx_fscColor.x);
+      _458 = half(_rndx_fscColor.y);
+      _459 = half(_rndx_fscColor.z);
+    }
+    // RenoDX: <<< [Patch: FoliageColorCorrect]
     _460 = float(_278);
     _461 = float(_279);
     _462 = float(_280);
@@ -2426,9 +2459,64 @@ void main(
     _2622 = _2621 * (((_2538 * 0.33951f) + (_2537 * 0.61312f)) + (_2539 * 0.04737f));
     _2623 = _2621 * (((_2538 * 0.91636f) + (_2537 * 0.0702f)) + (_2539 * 0.01345f));
     _2624 = _2621 * (((_2538 * 0.10958f) + (_2537 * 0.02062f)) + (_2539 * 0.8698f));
-    _2640 = (((_2622 * 0.61312f) + (_2623 * 0.33951f)) + (_2624 * 0.04737f)) * _2428;
-    _2641 = (((_2622 * 0.0702f) + (_2623 * 0.91636f)) + (_2624 * 0.01345f)) * _2428;
-    _2642 = (((_2622 * 0.02062f) + (_2623 * 0.10958f)) + (_2624 * 0.8698f)) * _2428;
+    // RenoDX: >>> [Patch: DirectLightMatrixFix] [Version: 1.16.00]
+    // Description: The direct beam's atmospheric transmittance is converted to working space on the three
+    //              lines above, and the game converts the result a second time here. The conversion's rows
+    //              sum to one, so applying it twice keeps the overall brightness and only pulls the colour
+    //              toward grey, which strips the warmth the transmittance itself carries. On uses the single
+    //              conversion and keeps every other factor, including the cloud blend already folded into
+    //              the inputs and the trailing sun/moon scalar, so low-sun light keeps the colour of the sky
+    //              it arrives through. Off is the exact vanilla expression.
+    _2640 = (DIRECT_LIGHT_MATRIX_FIX != 0.f)
+                ? (_2622 * _2428)
+                : ((((_2622 * 0.61312f) + (_2623 * 0.33951f)) + (_2624 * 0.04737f)) * _2428);
+    _2641 = (DIRECT_LIGHT_MATRIX_FIX != 0.f)
+                ? (_2623 * _2428)
+                : ((((_2622 * 0.0702f) + (_2623 * 0.91636f)) + (_2624 * 0.01345f)) * _2428);
+    _2642 = (DIRECT_LIGHT_MATRIX_FIX != 0.f)
+                ? (_2624 * _2428)
+                : ((((_2622 * 0.02062f) + (_2623 * 0.10958f)) + (_2624 * 0.8698f)) * _2428);
+    // RenoDX: <<< [Patch: DirectLightMatrixFix]
+    // RenoDX: >>> [Patch: DawnDuskDirectLightTint] [Version: 1.16.00]
+    // Description: Applies the weather-driven dawn/dusk hue shift to the active sun or moon colour. Vanilla
+    //              reddens direct light only through atmospheric transmittance, which leaves twilight
+    //              sunlight closer to neutral than the sky it arrives through, so lit surfaces read cool
+    //              against a warm horizon. This shifts the direct light in LMS toward the current dawn/dusk
+    //              weather preset. The helper attenuates that shift to a tenth of the inscatter shift
+    //              because direct light is high energy and feeds the BRDF on every surface, and it clamps
+    //              the result to non-negative.
+    //              Placed immediately before the Purkinje shift and after the native cloud and atmosphere
+    //              transforms, so the ordering is physical: the atmosphere colours the light, then the
+    //              scotopic response reacts to the light that actually arrives. It is also before the scene
+    //              shadow and ambient-occlusion channels are consumed, matching the Purkinje placement.
+    //              Triple-gated and inert by default: DAWN_DUSK_IMPROVEMENTS here, the helper returns its
+    //              input unchanged when DawnDuskFactor is 0 (outside the twilight window) or when the
+    //              weather preset is identity, and CUSTOM_WEATHER_EDITING additionally requires Ray
+    //              Reconstruction (shared.h). Off is bit-exact vanilla.
+    if (DAWN_DUSK_IMPROVEMENTS == 1.f) {
+      float3 _rndx_dd_direct = WeatherDirectLightCorrection(
+          float3(_2640, _2641, _2642), DawnDuskFactor(_sunDirection.y));
+      _2640 = _rndx_dd_direct.x;
+      _2641 = _rndx_dd_direct.y;
+      _2642 = _rndx_dd_direct.z;
+    }
+    // RenoDX: <<< [Patch: DawnDuskDirectLightTint]
+    // RenoDX: >>> [Patch: PurkinjeDirectLight] [Version: 1.16.00]
+    // Description: Applies the scotopic direct-light shift only after the active sun or moon color has
+    //              passed through the native cloud and atmosphere transforms and before scene shadow or
+    //              ambient-occlusion channels are consumed. The moon predicate reuses the native
+    //              sun-above-horizon selector and the shader's sun-versus-moon elevation rule.
+    //              The explicit feature gate performs no RGB write when disabled; the helper repeats the
+    //              same gate and returns its input for all inactive cases.
+    if (PURKINJE_EFFECT == 1.f) {
+      bool _rndx_purkinje_is_moon = !_2332 && (_sunDirection.y <= _moonDirection.y);
+      float3 _rndx_purkinje_light = ApplyPurkinjeShift(
+          float3(_2640, _2641, _2642), _sunDirection.y, _rndx_purkinje_is_moon);
+      _2640 = _rndx_purkinje_light.x;
+      _2641 = _rndx_purkinje_light.y;
+      _2642 = _rndx_purkinje_light.z;
+    }
+    // RenoDX: <<< [Patch: PurkinjeDirectLight]
     _2644 = _lightingParams.x;
     _2645 = float(_2293.x);  // [sem: _3__36__0__0__g_sceneShadowColor_load_derived]
     _2646 = float(_2293.y);  // [sem: _3__36__0__0__g_sceneShadowColor_load_derived]
@@ -2517,7 +2605,22 @@ void main(
     _2749 = saturate(dot(float3(_2727, _2728, _2729), float3(_2738, _2739, _2740)));  // [sem: expr_sat]
     _2751 = float(max(0.010002136h, _2287));
     _2752 = saturate(_2741);  // [sem: _2741_sat]
-    _2753 = _2751 * _2751;
+    // RenoDX: >>> [Patch: MaterialSpecularAA] [Version: 1.16.00]
+    // Description: Squaring the raw material roughness here produces the GGX alpha used by every
+    //              direct-light specular branch below. On surfaces whose shading normal varies rapidly
+    //              within a pixel, a low roughness leaves the specular lobe narrower than the pixel
+    //              footprint, which shimmers and crawls under camera motion. This block widens the
+    //              roughness first using a normal-derivative (NDF) filter driven by the current
+    //              shading normal, so the lobe covers at least the pixel footprint. Gated by
+    //              SPECULAR_AA; at 0 the filtered roughness is the unmodified material roughness and
+    //              the squared value below is unchanged. `_rndx_spec_rough` is also reused by the
+    //              diffraction hook further down.
+    float _rndx_spec_rough = _2751;
+    if (SPECULAR_AA > 0.0f) {
+      _rndx_spec_rough = NDFFilterRoughnessCS(float3(_2713, _2714, _2715), _2751, SPECULAR_AA);
+    }
+    _2753 = _rndx_spec_rough * _rndx_spec_rough;
+    // RenoDX: <<< [Patch: MaterialSpecularAA]
     _2754 = _2753 * _2753;
     _2755 = 1.0f - _2754;
     _2756 = 1.0f - _2749;
@@ -2528,7 +2631,21 @@ void main(
     _2767 = 1.0f - _2744;
     _2768 = _2767 * _2767;
     // [sem: expr_sat]
-    _2796 = saturate((_2752 * 0.31830987f) * ((((((1.0f - ((_2762 * _2762) * (_2761 * 0.75f))) * (1.0f - ((_2768 * _2768) * (_2767 * 0.75f)))) - _2760) * saturate((_2755 * 2.2f) + -0.5f)) + _2760) + ((exp2(-0.0f - (max(((_2755 * 73.2f) + -21.2f), 8.9f) * sqrt(_2746))) * _2749) * ((((_2755 * 34.5f) + -59.0f) * _2755) + 24.5f))));
+    // RenoDX: >>> [Patch: MaterialDiffuseBRDF] [Version: 1.16.00]
+    // Description: Replaces the vanilla direct-light diffuse scalar with the RenoDX diffuse BRDF
+    //              when a non-default diffuse model is selected. The vanilla expression is a
+    //              Lambert term with a fitted multi-scatter/retro-reflection correction; the
+    //              replacement is an energy-conserving rough-diffuse model that additionally
+    //              depends on the light-view angle, which keeps rough dielectrics from losing
+    //              energy at grazing angles. With DIFFUSE_BRDF_MODE below 1 the else branch runs
+    //              the vanilla expression unchanged.
+    if (DIFFUSE_BRDF_MODE >= 1.0f) {
+      float _eon_LdotV = dot(float3(_2727, _2728, _2729), float3(_464, _466, _468));
+      _2796 = _2752 * EON_DiffuseScalar(_2752, _2744, _eon_LdotV, _2751);
+    } else {
+      _2796 = saturate((_2752 * 0.31830987f) * ((((((1.0f - ((_2762 * _2762) * (_2761 * 0.75f))) * (1.0f - ((_2768 * _2768) * (_2767 * 0.75f)))) - _2760) * saturate((_2755 * 2.2f) + -0.5f)) + _2760) + ((exp2(-0.0f - (max(((_2755 * 73.2f) + -21.2f), 8.9f) * sqrt(_2746))) * _2749) * ((((_2755 * 34.5f) + -59.0f) * _2755) + 24.5f))));
+    }
+    // RenoDX: <<< [Patch: MaterialDiffuseBRDF]
     _2797 = _2682 & 126;
     bool __branch_chain_2726;
     if (or((_2682 == 98), (_2797 == 96))) {
@@ -2606,6 +2723,73 @@ void main(
       _2922 = 0.0f;
       _2923 = 0.0f;
     }
+    // RenoDX: >>> [Patch: MaterialDiffraction] [Version: 1.16.00]
+    // Description: Adds a wavelength-dependent tint and speckle to specular highlights on
+    //              materials with a metal/specular weight, approximating the iridescence of
+    //              finely structured surfaces that a single-lobe GGX cannot produce; the effect
+    //              is blended by the material weight so dielectrics are unaffected. Gated by
+    //              DIFFRACTION; at 0 the branch does not execute and the specular RGB is
+    //              untouched.
+    if (DIFFRACTION > 0.0f && _2816 > 0.0f) {
+      float3 _rndx_dShift = DiffractionShiftAndSpeckleCS(
+          _2746, _2744, _rndx_spec_rough,
+          float2(_104, _105), _116,
+          float3(_2738, _2739, _2740),
+          float3(_2713, _2714, _2715),
+          float3(_2819, _2820, _2821));
+      float3 _rndx_dMod = lerp(1.0f, _rndx_dShift, DIFFRACTION * _2816);
+      _2921 *= _rndx_dMod.x;
+      _2922 *= _rndx_dMod.y;
+      _2923 *= _rndx_dMod.z;
+    }
+    // RenoDX: <<< [Patch: MaterialDiffraction]
+    // RenoDX: >>> [Patch: MaterialSmoothTerminator] [Version: 1.16.00]
+    // Description: Softens the geometric shadow terminator after this branch has resolved its diffuse
+    //              scalar and specular RGB. The factor is derived from the matched N.L, V.H, and N.H
+    //              roles and multiplies all four resolved outputs at their shared post-branch boundary.
+    //              The entire mutation is inside the SMOOTH_TERMINATOR gate; at 0 no output is written.
+    if (SMOOTH_TERMINATOR > 0.0f) {
+      float _rndx_c2 = CallistoSmoothTerminator(_2752, _2749, _2746, SMOOTH_TERMINATOR, 0.5f);
+      _2796 *= _rndx_c2;
+      _2921 *= _rndx_c2;
+      _2922 *= _rndx_c2;
+      _2923 *= _rndx_c2;
+    }
+    // RenoDX: <<< [Patch: MaterialSmoothTerminator]
+    // RenoDX: >>> [Patch: FoliageTransmission] [Version: 1.16.00]
+    // Description: Vanilla shades foliage stencil materials (stencil ids 12..18) with an opaque
+    //              diffuse lobe, so leaves lit from behind go black instead of glowing. This block
+    //              adds a back-lit transmission term for those materials during direct diffuse
+    //              lighting: the _rndx_foliageTrans* accumulators declared here hold the light that
+    //              the helper reports passing through the leaf, which is added into the direct
+    //              diffuse output at the [Patch: FoliageTransmission] add-back block below, plus a
+    //              replacement scale for the front-facing diffuse lobe so total energy stays
+    //              bounded. When the helper reports no scale, a wrapped-diffuse fallback derived
+    //              from the raw N.L is used instead. Gated by FOLIAGE_TRANSMISSION; at 0 the
+    //              transmission accumulators stay zero and the vanilla diffuse term is untouched.
+    if (FOLIAGE_TRANSMISSION > 0.0f && ((uint)(_112 - 12) < 7u)) {
+      FoliageTransmissionResult _rndx_ftResult = FoliageTransmission(
+          float3(_464, _466, _468),
+          float3(_2727, _2728, _2729),
+          float3(_2669, _2670, _2671),
+          _2741,
+          float3(_2819, _2820, _2821),
+          float3(_2645, _2646, _2647),
+          float3(_2730, _2731, _2732),
+          FOLIAGE_TRANSMISSION_THICKNESS);
+
+      _rndx_foliageTransR = _rndx_ftResult.transmission.x;
+      _rndx_foliageTransG = _rndx_ftResult.transmission.y;
+      _rndx_foliageTransB = _rndx_ftResult.transmission.z;
+
+      if (_rndx_ftResult.diffuseScale > 0.0f) {
+        _2796 *= _rndx_ftResult.diffuseScale;
+      } else {
+        float _rndx_wrap = 0.25f * (1.0f - FOLIAGE_TRANSMISSION_THICKNESS);
+        _2796 = max(0.0f, (_2741 + _rndx_wrap) / (1.0f + _rndx_wrap)) * 0.31830987334251404f * 0.75f;
+      }
+    }
+    // RenoDX: <<< [Patch: FoliageTransmission]
     if (or(_2655, (_2797 == 6))) {
       _2932 = ((max(0.0f, (0.3f - _2741)) * 0.23190688f) + _2796);
     } else {
@@ -2624,6 +2808,12 @@ void main(
     _2953 = (_2947 * _2730) + (_1260 * _1202);
     _2954 = (_2948 * _2731) + (_1261 * _1202);
     _2955 = (_2949 * _2732) + (_1262 * _1202);
+    // RenoDX: >>> [Patch: FoliageTransmission] [Version: 1.16.00]
+    // Description: Adds the gated foliage transmission accumulated above to the three clean-decompile direct-diffuse outputs after all native component equations have completed. With the feature disabled the accumulators are zero, so this insertion is exactly neutral.
+    _2953 += _rndx_foliageTransR;
+    _2954 += _rndx_foliageTransG;
+    _2955 += _rndx_foliageTransB;
+    // RenoDX: <<< [Patch: FoliageTransmission]
     _2957 = _frameNumber.x;
     _2958 = (uint)((uint)(_2957)) * (uint)(13);
     [branch]
@@ -2865,6 +3055,24 @@ void main(
         _3487 = _3466;
         _3488 = _3467;
       }
+      // RenoDX: >>> [Patch: FoliageFinalAO] [Version: 1.16.00]
+      // Description: Applies RenoDX foliage ambient-occlusion darkening to the final direct-lit scene
+      //              color for foliage stencil materials (stencil ids 12..18). Vanilla leaves the
+      //              direct sun contribution on foliage almost entirely unoccluded, so dense canopies
+      //              read flat and over-bright. The screen-space AO term is blended in proportionally
+      //              to how directly lit the pixel is, taken from the shadow-map colour, so already
+      //              shadowed foliage is not darkened twice. Gated by FOLIAGE_AO_STRENGTH; at 0 the
+      //              block does not execute, and the lerp keeps the multiplier at exactly 1.0 for
+      //              fully shadowed pixels.
+      if (FOLIAGE_AO_STRENGTH > 0.0f && ((uint)(_112 - 12) < 7u)) {
+        half4 _rndx_shadow = __3__36__0__0__g_sceneShadowColor.Load(int3(_94, _96, 0));
+        float _rndx_directRatio = saturate(dot(float3(_rndx_shadow.xyz), float3(0.333f, 0.333f, 0.333f)));
+        float _rndx_ao = lerp(1.0f, float(_362.x), _rndx_directRatio * FOLIAGE_AO_STRENGTH);
+        _3486 *= _rndx_ao;
+        _3487 *= _rndx_ao;
+        _3488 *= _rndx_ao;
+      }
+      // RenoDX: <<< [Patch: FoliageFinalAO]
       __3__38__0__1__g_sceneColorUAV[int2(_94, _96)] = float4(_3486, _3487, _3488, 1.0f);
     }
   }

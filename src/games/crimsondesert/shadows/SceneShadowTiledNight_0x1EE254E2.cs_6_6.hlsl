@@ -1331,6 +1331,17 @@ void main(
       }
       // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
       _1757 = select(_1644, 10, 8);
+      // RenoDX: >>> [Patch: ContactMarchNativeUnits] [Version: 2.06.00]
+      // Description: The game's sample count is also its unit for the ray's shortest length (a step is never under
+      //              one pixel), the first sample's distance and the hit fade. With the raised count those units
+      //              shrank: rays shorter than the count were stretched to it and every pixel's first sample sat
+      //              on its neighbouring texel, a one-pixel depth test that the per-frame jitter flips on stone
+      //              relief. The raised count now only adds samples between the game's own, at most one per
+      //              pixel of ray, and the start and fade stay in the game's steps. Off with Displaced Surface
+      //              Flicker Fix off; with the tuning off the count is the game's and nothing changes.
+      int _rndxMarchNativeCount = _1757;
+      float _rndxMarchUnit = 1.0f;
+      // RenoDX: <<< [Patch: ContactMarchNativeUnits]
       // RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
       // Description: The vanilla screen-space contact-shadow ray takes only 8 or 10 march steps depending
       //              on the material class, which undersamples thin and small occluders and leaves gaps in
@@ -1446,6 +1457,13 @@ void main(
       _1930 = _1901 / _1905;
       _1934 = ((mad(_1881, _1911, mad(_1876, _1910, (_1871 * _1909))) + _1886) / _1927) - _1928;
       _1935 = ((mad(_1882, _1911, mad(_1877, _1910, (_1872 * _1909))) + _1887) / _1927) - _1929;
+      // RenoDX: >>> [Patch: ContactMarchNativeUnits] [Version: 2.06.00]
+      if (DISPLACED_DEPTH_FLICKER_FIX != 0.f && _1757 > _rndxMarchNativeCount) {
+        float _rndxRayPx = max(((_826 * 0.5f) * abs(_1934)), ((_827 * 0.5f) * abs(_1935)));
+        _1757 = (int)clamp(floor(_rndxRayPx), float(_rndxMarchNativeCount), float(_1757));
+        _rndxMarchUnit = float(_rndxMarchNativeCount) / float(_1757);
+      }
+      // RenoDX: <<< [Patch: ContactMarchNativeUnits]
       _1938 = 1.0f / ((float)((uint)((uint)(_1757))));
       _1949 = max(_1938, (1.0f / min(1.0f, (max(((_826 * 0.5f) * abs(_1934)), ((_827 * 0.5f) * abs(_1935))) * _1938))));
       _1950 = _1949 * (((mad(_1883, _1911, mad(_1878, _1910, (_1873 * _1909))) + _1888) / _1927) - _1930);
@@ -1456,7 +1474,9 @@ void main(
       _1972 = (_1934 * 0.5f) * _1970;
       _1974 = (_1935 * -0.5f) * _1970;
       _1975 = _1950 * _1938;
-      _1982 = max(_1834, (1.0f / max((abs(_1972) * _826), (abs(_1974) * _827))));
+      // RenoDX: >>> [Patch: ContactMarchNativeUnits] [Version: 2.06.00]
+      _1982 = max(_1834 / _rndxMarchUnit, (1.0f / max((abs(_1972) * _826), (abs(_1974) * _827))));
+      // RenoDX: <<< [Patch: ContactMarchNativeUnits]
       _1989 = 0.5f / _826;
       _1991 = (((_1928 * 0.5f) + 0.5f) + (_1982 * _1972));
       _1992 = ((0.5f - (_1929 * 0.5f)) + (_1982 * _1974));
@@ -1592,7 +1612,9 @@ void main(
             _2143 = ((_2016 * _1972) + _1991);
             _2144 = ((_2016 * _1974) + _1992);
             _2145 = ((_2016 * _1975) + _1993);
-            _2146 = (_2016 + _1994);
+            // RenoDX: >>> [Patch: ContactMarchNativeUnits] [Version: 2.06.00]
+            _2146 = ((_2016 * _rndxMarchUnit) + _1994);
+            // RenoDX: <<< [Patch: ContactMarchNativeUnits]
             _2147 = _2013;
           } else {
             _2143 = _1991;
@@ -1627,7 +1649,9 @@ void main(
       }
       if (__loop_exit_1990 == 0) {
         if (!_2015) {
-          _2151 = (saturate((_1998 - _2013) / (_1998 - _1993)) - min(_1994, _2016));
+          // RenoDX: >>> [Patch: ContactMarchNativeUnits] [Version: 2.06.00]
+          _2151 = (saturate((_1998 - _2013) / (_1998 - _1993)) - min(_1994 / _rndxMarchUnit, _2016));
+          // RenoDX: <<< [Patch: ContactMarchNativeUnits]
         } else {
           _2151 = 0.0f;
         }

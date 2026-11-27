@@ -264,18 +264,27 @@ inline float MapReach() { return std::clamp(std::round(map_reach), kMinMapReach,
 // The Character Shadow Count row.
 inline int Bodies() { return std::clamp(static_cast<int>(std::lround(character_count)), 1, kMaxBodies); }
 
-// False when the game's own settings run the sun shadow pass in a variant without the contact micro shadows.
-inline bool MicroShadowsDrawn() {
-  if (settings::Source() == nullptr) return true;  // not known yet: say nothing
-  return internal::game_contact_shadow.Game() != 0 && internal::game_shadow_high_quality.Game() != 0;
+namespace internal {
+// The two answers below, read from the game's settings once per present (Tick). About eight menu rows ask for them
+// every frame the overlay draws; each fresh read is several guarded memory reads.
+inline std::atomic<bool> micro_shadows_drawn = true;
+inline std::atomic<bool> traced_sun_shadows_on = true;
+
+inline void ReadGameShadowState() {
+  const bool known = settings::Source() != nullptr;  // not known yet: say nothing
+  micro_shadows_drawn.store(!known || (game_contact_shadow.Game() != 0 && game_shadow_high_quality.Game() != 0),
+                            std::memory_order_relaxed);
+  traced_sun_shadows_on.store(!known || (game_ray_tracing.Game() != 0 && game_traced_sun.Game() != 0),
+                              std::memory_order_relaxed);
 }
+}  // namespace internal
+
+// False when the game's own settings run the sun shadow pass in a variant without the contact micro shadows.
+inline bool MicroShadowsDrawn() { return internal::micro_shadows_drawn.load(std::memory_order_relaxed); }
 
 // False when the game's settings have ray traced sun shadows off. The ray traced rows are greyed out then and
 // their values are not applied.
-inline bool TracedSunShadowsOn() {
-  if (settings::Source() == nullptr) return true;  // not known yet: say nothing
-  return internal::game_ray_tracing.Game() != 0 && internal::game_traced_sun.Game() != 0;
-}
+inline bool TracedSunShadowsOn() { return internal::traced_sun_shadows_on.load(std::memory_order_relaxed); }
 
 inline bool CharacterCountAvailable() {
   return !internal::searched || (internal::bodies_per_frame.Bound() && internal::skinning_budget.Bound());
@@ -307,6 +316,7 @@ inline int BoxFixAtLaunch() { return internal::box_fix_launch; }
 // Once per present. `game_values` is true under the Off profile: everything is as the game ships it.
 inline void Tick(bool game_values) {
   if (!internal::searched) internal::Find();
+  internal::ReadGameShadowState();
 
   const bool fix = flash_fix != 0.f && !game_values;
   internal::skin_while_rebuilding.Write({static_cast<uint8_t>(fix ? 0xEB : 0x7C)});

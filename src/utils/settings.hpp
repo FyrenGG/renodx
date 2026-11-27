@@ -687,10 +687,25 @@ static bool IsHotkeyPressed(reshade::api::effect_runtime* runtime, int hotkey) {
          && HasHotkeyAlt(hotkey) == IsAltDown(runtime);
 }
 
+// An edited row is written to the ini once its edit ends, not on every frame of a slider drag: the value applies
+// live every frame as before, and the saved values are the same ones the per-frame writes ended on.
+static bool save_pending = false;
+static int presents_without_overlay = 0;
+
+static void FlushPendingSave() {
+  if (!save_pending) return;
+  save_pending = false;
+  if (preset_index != 0) {
+    SaveSettings();
+  }
+  SaveGlobalSettings();
+}
+
 // Runs first
 // https://pthom.github.io/imgui_manual_online/manual/imgui_manual.html
 static void OnRegisterOverlay(reshade::api::effect_runtime* runtime) {
   is_capturing_hotkey = false;
+  presents_without_overlay = 0;
 
   bool changed_preset = false;
   bool has_drawn_presets = !use_presets;
@@ -973,10 +988,10 @@ static void OnRegisterOverlay(reshade::api::effect_runtime* runtime) {
     draw_presets();
   }
   if (!changed_preset && any_change) {
-    if (preset_index != 0) {
-      SaveSettings();
-    }
-    SaveGlobalSettings();
+    save_pending = true;
+  }
+  if (!ImGui::IsAnyItemActive()) {
+    FlushPendingSave();
   }
 }
 
@@ -989,12 +1004,15 @@ static void SelectPreset(int new_preset_index) {
   const int max_index = static_cast<int>(preset_strings.size()) - 1;
   if (new_preset_index < 0 || new_preset_index > max_index) return;
 
+  FlushPendingSave();  // an edit still in progress belongs to the profile it was made in
   preset_index = new_preset_index;
   LoadCurrentPreset();
   SaveGlobalSettings();
 }
 
 static void OnReShadePresent(reshade::api::effect_runtime* runtime) {
+  // The overlay stopped drawing (closed mid-edit): save what was edited.
+  if (save_pending && ++presents_without_overlay > 2) FlushPendingSave();
   if (runtime == nullptr || is_capturing_hotkey) return;
 
   for (size_t i = 0; i < active_preset_hotkey_settings.size(); i++) {
@@ -1015,6 +1033,7 @@ static bool OnReShadeOpenOverlay(
     reshade::api::input_source /*source*/) {
   if (!open) {
     is_capturing_hotkey = false;
+    FlushPendingSave();
   }
   return false;
 }

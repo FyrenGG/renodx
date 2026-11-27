@@ -4759,6 +4759,19 @@ void main(
   _4398 = dot(float3(_4391, _4392, _4393), float3(0.212671f, 0.71516f, 0.072169f));
   _4399 = min((max(0.01f, _4395) * 2048.0f), _4398);
   _4403 = max(1e-09f, _4398);
+  // RenoDX: >>> [Patch: BounceLightFlashClamp] [Version: 2.05.00]
+  // Description: Bounce Light Flash Clamp row: a single very bright bounce hit is limited in luminance to the cap
+  // the sky term already has (max(0.01, exposure) x 2048) before the inverse-PDF weight, so one lucky ray does not
+  // light a dark room for a frame. Off (Vanilla) performs no work.
+  if (BOUNCE_FLASH_CLAMP == 1.f) {
+    const float rndx_cap = max(0.01f, _4395) * 2048.0f;
+    const float rndx_l = dot(float3(_4368, _4369, _4370), float3(0.212671f, 0.71516f, 0.072169f));
+    const float rndx_k = min(1.0f, rndx_cap / max(1e-9f, rndx_l));
+    _4368 *= rndx_k;
+    _4369 *= rndx_k;
+    _4370 *= rndx_k;
+  }
+  // RenoDX: <<< [Patch: BounceLightFlashClamp]
   _4413 = ((__3__36__0__0__g_raytracingDiffuseRayInversePDF.Load(int3(_74, _75, 0))).x) * 2.0f;
   _4414 = _4413 * (((_4399 * _4391) / _4403) + (_4372 * _4368));
   _4415 = _4413 * (((_4399 * _4392) / _4403) + (_4372 * _4369));

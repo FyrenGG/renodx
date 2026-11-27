@@ -3052,6 +3052,25 @@ renodx::utils::settings::Settings settings = {
         .on_change = []() { shadow_rows::TidyNumber("BounceLightSampleCount"); },
         .is_visible = []() { return current_settings_mode == rendering_group; },
     },
+    // The cap is the one the game already puts on the sky term of the same sum. It acts on the hit's radiance before
+    // the inverse-PDF weight, so it trims any hit above the cap, not only rare ones: a real bright patch (a sunlit
+    // wall seen from a dark room) loses its excess too. Photo-mode pairs on 2.05 showed shaded areas within noise.
+    new renodx::utils::settings::Setting{
+        .key = "BounceLightFlashClamp",
+        .binding = &shader_injection.custom_flags,
+        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
+        .default_value = 0.f,
+        .packed_values = {0u, CUSTOM_FLAGS__BOUNCE_FLASH_CLAMP},
+        .can_reset = true,
+        .label = "Bounce Light Flash Clamp",
+        .section = "Performance (WIP)",
+        .tooltip = "2048x Exposure caps how bright one ray of bounce light can be, the limit the game already puts\n"
+                   "on sky light, so single rays stop flashing bright spots in dark rooms. Bounce light from very bright\n"
+                   "spots, such as a sunlit wall seen from a dark room, is cut too and can come out a little darker.",
+        .labels = {"No Cap (Vanilla)", "2048x Exposure"},
+        .tint = rendering,
+        .is_visible = []() { return current_settings_mode == rendering_group; },
+    },
     // The temporal bounce light pass (0x9812102A) reads its sample count from bits 0-9 and the sample age from bits
     // 10-15 of the reservoir, but writes them the other way round, so the count the spatial pass sees is 1 on every
     // frame a new ray wins. Fixed writes each where it is read. The game's code gives two limits for the count: its
@@ -3355,23 +3374,6 @@ renodx::utils::settings::Settings settings = {
                    "Off = normal UI/HUD rendering.",
         .labels = {"Off", "On"},
         .is_visible = []() { return current_settings_mode == experimental_group; },
-    },
-    new renodx::utils::settings::Setting{
-        .key = "TonemapDebugMode",
-        .binding = &shader_injection.custom_flags,
-        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
-        .default_value = 0.f,
-        .packed_values = {0u, CUSTOM_FLAGS__TONEMAP_DEBUG_BIT0, CUSTOM_FLAGS__TONEMAP_DEBUG_BIT1, CUSTOM_FLAGS__TONEMAP_DEBUG_BIT0 | CUSTOM_FLAGS__TONEMAP_DEBUG_BIT1},
-        .can_reset = true,
-        .label = "Tonemap Debug",
-        .section = "Debug",
-        .tooltip = "Diagnostic overlay for the Crimson Desert tonemap passes.\n"
-                   "Off = normal rendering.\n"
-                   "Graph = RenoDX graph through HDR/SDR tonemapping.\n"
-                   "Stats = HDR canvas panel with perceptual AE anchors.\n"
-                   "Both = graph and stats together.",
-        .labels = {"Off", "Graph", "Stats", "Both"},
-        .is_visible = []() { return debug; },
     },
     new renodx::utils::settings::Setting{
         .key = "SDRHDRToggle",

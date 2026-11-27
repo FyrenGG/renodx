@@ -369,6 +369,11 @@
 #define CUSTOM_TONEMAP_DEBUG                   0
 #define CUSTOM_TONEMAP_DEBUG_GRAPH             ((CUSTOM_FLAGS_AS_UINT & CUSTOM_FLAGS__TONEMAP_DEBUG_BIT0) != 0u ? 1.f : 0.f)
 #define CUSTOM_TONEMAP_DEBUG_STATS             ((CUSTOM_FLAGS_AS_UINT & CUSTOM_FLAGS__TONEMAP_DEBUG_BIT1) != 0u ? 1.f : 0.f)
+// Bounce Light Flash Clamp row: the Graph bit of Tonemap Debug. The shader side of Tonemap Debug is compiled out
+// (CUSTOM_TONEMAP_DEBUG 0) and there is no Tonemap Debug row, so the bit is free. Not bit 30 of custom_flags_2, which
+// must stay clear (see there).
+#define CUSTOM_FLAGS__BOUNCE_FLASH_CLAMP        CUSTOM_FLAGS__TONEMAP_DEBUG_BIT0
+#define BOUNCE_FLASH_CLAMP                     ((CUSTOM_FLAGS_AS_UINT & CUSTOM_FLAGS__BOUNCE_FLASH_CLAMP) != 0u ? 1.f : 0.f)
 #define FOLIAGE_SHADOW_SENSITIVITY             0
 #define AE_DARK_POWER_OUTDOOR                  0.45f
 #define AE_DARK_POWER_INDOOR                   0.55f

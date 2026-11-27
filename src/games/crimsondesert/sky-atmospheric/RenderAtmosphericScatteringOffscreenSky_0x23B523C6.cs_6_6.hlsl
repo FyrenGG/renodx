@@ -6419,7 +6419,7 @@ void main(
           _5335 = exp2(((_5200 * _5156) + _5324) * -1.442695f);
           // RenoDX: >>> [Patch: DawnDuskCloudReddening] [Version: 1.13.00]
           // Description: Attenuates only the exact green and blue members of this native RGB transmittance triplet using the path-specific cloud optical depth; red is unchanged and the helper returns identity unless all feature gates are active.
-          float _rndx_cloud_red_2_5335 = CloudReddeningFactor((_5160 * (_5015 + _5191)), _dawnDuskFactor, true);
+          float _rndx_cloud_red_2_5335 = CloudReddeningFactor((_5191 * (_5015 + _5160)), _dawnDuskFactor, true);
           _5334 *= _rndx_cloud_red_2_5335;
           _5335 *= _rndx_cloud_red_2_5335;
           // RenoDX: <<< [Patch: DawnDuskCloudReddening]

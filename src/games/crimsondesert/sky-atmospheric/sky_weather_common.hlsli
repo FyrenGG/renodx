@@ -123,25 +123,48 @@ DawnDuskWeather GetDawnDuskWeather() {
 }
 
 // ============================================================================
+// Working colour space
+// ============================================================================
+//
+// Every colour and tint these helpers receive is in the renderer's working
+// space: the sky in-scatter, the ambient SH and the direct light all reach it
+// from sRGB through the game's 0.6131 / 0.3395 / 0.0474 conversion
+// (SKY_VANILLA_RGB_TO_WORKING in sky_spectral_common.hlsli, CUSTOM_CS_MAT in
+// lighting/purkinje_common.hlsli). The cone scales are defined on BT.709
+// colour, so the LMS step goes through BT.709 and comes back.
+
+static const float3x3 WEATHER_BT709_TO_WORKING = float3x3(
+  0.6131200194358826f, 0.3395099937915802f, 0.047370001673698425f,
+  0.07020000368356705f, 0.9163600206375122f, 0.013450000435113907f,
+  0.02061999961733818f, 0.10958000272512436f, 0.8697999715805054f);
+
+static const float3x3 WEATHER_WORKING_TO_BT709 = float3x3(
+   1.705049991607666f,   -0.6217899918556213f, -0.08325999975204468f,
+  -0.13026000559329987f,  1.1407999992370605f,  -0.01054999977350235f,
+  -0.024000000208616257f,-0.12896999716758728f,  1.1529699563980103f);
+
+// Scales the L, M, S cone channels of a working-space colour.
+float3 WeatherScaleCones(float3 working, float3 scales) {
+  float3 lms = renodx::color::lms::from::BT709(mul(WEATHER_WORKING_TO_BT709, working));
+  lms *= scales;
+  return mul(WEATHER_BT709_TO_WORKING, renodx::color::bt709::from::LMS(lms));
+}
+
+// ============================================================================
 // Core LMS colour correction
 // ============================================================================
 //
-// Scales individual L, M, S cone channels on a BT.709 linear colour.
+// Scales individual L, M, S cone channels on a working-space colour or tint.
 // dawnDuskFactor interpolates between identity (1,1,1) and the weather
 // scales so the effect ramps smoothly with the dawn/dusk window.
 
-float3 WeatherColorCorrect(float3 bt709, DawnDuskWeather weather, float dawnDuskFactor) {
-  if (dawnDuskFactor == 0.f) return bt709;
-  if (weather.L == 1.f && weather.M == 1.f && weather.S == 1.f) return bt709;
-
-  float3 lms = renodx::color::lms::from::BT709(bt709);
+float3 WeatherColorCorrect(float3 working, DawnDuskWeather weather, float dawnDuskFactor) {
+  if (dawnDuskFactor == 0.f) return working;
+  if (weather.L == 1.f && weather.M == 1.f && weather.S == 1.f) return working;
 
   // Interpolate scales toward identity based on dawnDuskFactor
   float3 scales = lerp(1.f, float3(weather.L, weather.M, weather.S), dawnDuskFactor);
-  lms *= scales;
-
-  float3 result = renodx::color::bt709::from::LMS(lms);
-  return max(result, 0.f);
+  return max(WeatherScaleCones(working, scales), 0.f);
 }
 
 // ============================================================================
@@ -236,13 +259,9 @@ float3 WeatherDirectLightCorrection(float3 lightRGB, float dawnDuskFactor) {
   // so the same shift gets amplified across every surface.
   float directLightAtten = 0.10f;
 
-  float3 lms = renodx::color::lms::from::BT709(lightRGB);
   float3 fullScales = float3(weather.L, weather.M, weather.S);
   float3 scales = lerp(1.f, fullScales, dawnDuskFactor * directLightAtten);
-  lms *= scales;
-
-  float3 result = renodx::color::bt709::from::LMS(lms);
-  return max(result, 0.f);
+  return max(WeatherScaleCones(lightRGB, scales), 0.f);
 }
 
 // ============================================================================

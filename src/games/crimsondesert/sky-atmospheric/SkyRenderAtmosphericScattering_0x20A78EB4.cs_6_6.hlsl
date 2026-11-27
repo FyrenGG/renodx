@@ -6628,7 +6628,7 @@ void main(
           //              condition fails the factor is exactly 1.0 and the multiplies are bit-exact
           //              no-ops.
           // [CLOUD_REDDENING] boost G/B extinction at cloud-dense steps
-          float _cloudRedFactor = CloudReddeningFactor((_5261 * (_5142 + _5292)), _dawnDuskFactor, false);
+          float _cloudRedFactor = CloudReddeningFactor((_5292 * (_5142 + _5261)), _dawnDuskFactor, false);
           _5307 *= 1.f;               // R unchanged
           _5308 *= _cloudRedFactor;   // G attenuated
           _5309 *= _cloudRedFactor;   // B attenuated
@@ -6678,7 +6678,7 @@ void main(
           _5441 = exp2(((_5301 * _5257) + _5430) * -1.442695f);
           // RenoDX: >>> [Patch: DawnDuskCloudReddening] [Version: 1.13.00]
           // Description: Attenuates only the exact green and blue members of this native RGB transmittance triplet using the path-specific cloud optical depth; red is unchanged and the helper returns identity unless all feature gates are active.
-          float _rndx_cloud_red_2_5441 = CloudReddeningFactor((_5261 * (_5143 + _5292)), _dawnDuskFactor, false);
+          float _rndx_cloud_red_2_5441 = CloudReddeningFactor((_5292 * (_5143 + _5261)), _dawnDuskFactor, false);
           _5440 *= _rndx_cloud_red_2_5441;
           _5441 *= _rndx_cloud_red_2_5441;
           // RenoDX: <<< [Patch: DawnDuskCloudReddening]
@@ -6734,7 +6734,7 @@ void main(
             //              condition fails the factor is exactly 1.0 and the multiplies are bit-exact
             //              no-ops.
             // [CLOUD_REDDENING] boost G/B extinction at cloud-dense steps
-            float _cloudRedFactor3 = CloudReddeningFactor((_5261 * ((_5142 * 0.20000000298023224f) + _5292)), _dawnDuskFactor, false);
+            float _cloudRedFactor3 = CloudReddeningFactor((_5292 * ((_5142 * 0.2f) + _5261)), _dawnDuskFactor, false);
             _5529 *= 1.f;                // R unchanged
             _5530 *= _cloudRedFactor3;   // G attenuated
             _5531 *= _cloudRedFactor3;   // B attenuated

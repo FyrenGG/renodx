@@ -6883,7 +6883,7 @@ void main(
           //              condition fails the factor is exactly 1.0 and the multiplies are bit-exact
           //              no-ops.
           // [CLOUD_REDDENING] boost G/B extinction at cloud-dense steps
-          float _cloudRedFactor = CloudReddeningFactor((_5227 + _5404), _dawnDuskFactor, false);
+          float _cloudRedFactor = CloudReddeningFactor(_5405, _dawnDuskFactor, false);
           _5419 *= 1.f;               // R unchanged
           _5420 *= _cloudRedFactor;   // G attenuated
           _5421 *= _cloudRedFactor;   // B attenuated
@@ -6933,7 +6933,7 @@ void main(
           _5552 = exp2(((_5413 * _5369) + _5541) * -1.442695f);
           // RenoDX: >>> [Patch: DawnDuskCloudReddening] [Version: 1.13.00]
           // Description: Attenuates only the exact green and blue members of this native RGB transmittance triplet using the path-specific cloud optical depth; red is unchanged and the helper returns identity unless all feature gates are active.
-          float _rndx_cloud_red_2_5552 = CloudReddeningFactor((_5228 + _5404), _dawnDuskFactor, false);
+          float _rndx_cloud_red_2_5552 = CloudReddeningFactor((_5404 * (_5228 + _5373)), _dawnDuskFactor, false);
           _5551 *= _rndx_cloud_red_2_5552;
           _5552 *= _rndx_cloud_red_2_5552;
           // RenoDX: <<< [Patch: DawnDuskCloudReddening]
@@ -6993,7 +6993,7 @@ void main(
           //              condition fails the factor is exactly 1.0 and the multiplies are bit-exact
           //              no-ops.
           // [CLOUD_REDDENING] boost G/B extinction at cloud-dense steps
-          float _cloudRedFactor3 = CloudReddeningFactor((_5227 + _5404), _dawnDuskFactor, false);
+          float _cloudRedFactor3 = CloudReddeningFactor(_5405, _dawnDuskFactor, false);
           _5624 *= 1.f;                // R unchanged
           _5625 *= _cloudRedFactor3;   // G attenuated
           _5626 *= _cloudRedFactor3;   // B attenuated
@@ -7052,7 +7052,7 @@ void main(
             //              condition fails the factor is exactly 1.0 and the multiplies are bit-exact
             //              no-ops.
             // [CLOUD_REDDENING] boost G/B extinction at cloud-dense steps
-            float _cloudRedFactor4 = CloudReddeningFactor(((_5227 * 0.20000000298023224f) + _5404), _dawnDuskFactor, false);
+            float _cloudRedFactor4 = CloudReddeningFactor(_5721, _dawnDuskFactor, false);
             _5729 *= 1.f;                // R unchanged
             _5730 *= _cloudRedFactor4;   // G attenuated
             _5731 *= _cloudRedFactor4;   // B attenuated
@@ -7086,7 +7086,7 @@ void main(
             //              condition fails the factor is exactly 1.0 and the multiplies are bit-exact
             //              no-ops.
             // [CLOUD_REDDENING] boost G/B extinction at cloud-dense steps
-            float _cloudRedFactor5 = CloudReddeningFactor(((_5227 * 0.20000000298023224f) + _5404), _dawnDuskFactor, false);
+            float _cloudRedFactor5 = CloudReddeningFactor(_5721, _dawnDuskFactor, false);
             _5781 *= 1.f;                // R unchanged
             _5782 *= _cloudRedFactor5;   // G attenuated
             _5783 *= _cloudRedFactor5;   // B attenuated
@@ -9071,7 +9071,7 @@ void main(
           _9540 = exp2(((_9532 * _9493) + _9527) * -1.442695f);
           // RenoDX: >>> [Patch: DawnDuskCloudReddening] [Version: 1.13.00]
           // Description: Attenuates only the exact green and blue members of this native RGB transmittance triplet using the path-specific cloud optical depth; red is unchanged and the helper returns identity unless all feature gates are active.
-          float _rndx_cloud_red_6_9540 = CloudReddeningFactor((_9389 + _9492), _dawnDuskFactor, false);
+          float _rndx_cloud_red_6_9540 = CloudReddeningFactor(_9524, _dawnDuskFactor, false);
           _9539 *= _rndx_cloud_red_6_9540;
           _9540 *= _rndx_cloud_red_6_9540;
           // RenoDX: <<< [Patch: DawnDuskCloudReddening]
@@ -9129,7 +9129,7 @@ void main(
           _9664 = exp2(((_9532 * _9488) + _9653) * -1.442695f);
           // RenoDX: >>> [Patch: DawnDuskCloudReddening] [Version: 1.13.00]
           // Description: Attenuates only the exact green and blue members of this native RGB transmittance triplet using the path-specific cloud optical depth; red is unchanged and the helper returns identity unless all feature gates are active.
-          float _rndx_cloud_red_7_9664 = CloudReddeningFactor((_9390 + _9492), _dawnDuskFactor, false);
+          float _rndx_cloud_red_7_9664 = CloudReddeningFactor((_9523 * (_9390 + _9492)), _dawnDuskFactor, false);
           _9663 *= _rndx_cloud_red_7_9664;
           _9664 *= _rndx_cloud_red_7_9664;
           // RenoDX: <<< [Patch: DawnDuskCloudReddening]
@@ -9152,7 +9152,7 @@ void main(
           _9738 = exp2(((_9532 * _9723) + _9727) * -1.442695f);
           // RenoDX: >>> [Patch: DawnDuskCloudReddening] [Version: 1.13.00]
           // Description: Attenuates only the exact green and blue members of this native RGB transmittance triplet using the path-specific cloud optical depth; red is unchanged and the helper returns identity unless all feature gates are active.
-          float _rndx_cloud_red_8_9738 = CloudReddeningFactor((_9389 + _9492), _dawnDuskFactor, false);
+          float _rndx_cloud_red_8_9738 = CloudReddeningFactor(_9524, _dawnDuskFactor, false);
           _9737 *= _rndx_cloud_red_8_9738;
           _9738 *= _rndx_cloud_red_8_9738;
           // RenoDX: <<< [Patch: DawnDuskCloudReddening]

@@ -439,28 +439,28 @@ void main(
         int2 rndx_wide_pick = rndx_home;
         for (int rndx_ring = 1; rndx_ring <= SMOKE_FIX_COMPOSITE_REACH && rndx_wide_weight == 0.0f; ++rndx_ring) {
           // A ring has four sides of 2 * ring texels each.
-          for (int rndx_i = 0; rndx_i < 8 * rndx_ring; ++rndx_i) {
-            int rndx_side = rndx_i / (2 * rndx_ring);
-            int rndx_along = rndx_i - rndx_side * 2 * rndx_ring - rndx_ring;
-            int2 rndx_offset = (rndx_side == 0)   ? int2(rndx_along, -rndx_ring)
-                               : (rndx_side == 1) ? int2(rndx_ring, rndx_along)
-                               : (rndx_side == 2) ? int2(-rndx_along, rndx_ring)
-                                                  : int2(-rndx_ring, -rndx_along);
-            int2 rndx_tap = rndx_home + rndx_offset;
-            if (all(rndx_tap >= 0) && all(rndx_tap < int2(rndx_wide_width, rndx_wide_height))) {
-              float rndx_depth = _nearFarProj.x / max(1e-07f, __3__36__0__0__g_atmosphericScatteringDepth.Load(int3(rndx_tap, 0)).x);
-              float rndx_far = max(_125, rndx_depth);
-              float rndx_mismatch = (rndx_far > 0.0f) ? ((rndx_far - min(_125, rndx_depth)) / rndx_far) : 0.0f;
-              if (rndx_mismatch <= SMOKE_FIX_DEPTH_MATCH) {
-                float2 rndx_distance = abs(rndx_position - (float2(rndx_tap) + 0.5f));
-                float2 rndx_tent = max(0.0f, (rndx_ring + 1.0f) - rndx_distance);
-                float rndx_tap_weight = rndx_tent.x * rndx_tent.y * exp2(-100.0f * rndx_mismatch);
-                rndx_wide_sum += rndx_tap_weight * __3__36__0__0__g_offScreenParticleAlphaBlend.Load(int3(rndx_tap, 0));
-                rndx_wide_weight += rndx_tap_weight;
-                float rndx_range = dot(rndx_distance, rndx_distance);
-                if (rndx_range < rndx_wide_near) {
-                  rndx_wide_near = rndx_range;
-                  rndx_wide_pick = rndx_tap;
+          for (int rndx_side = 0; rndx_side < 4; ++rndx_side) {
+            for (int rndx_along = -rndx_ring; rndx_along < rndx_ring; ++rndx_along) {
+              int2 rndx_offset = (rndx_side == 0)   ? int2(rndx_along, -rndx_ring)
+                                 : (rndx_side == 1) ? int2(rndx_ring, rndx_along)
+                                 : (rndx_side == 2) ? int2(-rndx_along, rndx_ring)
+                                                    : int2(-rndx_ring, -rndx_along);
+              int2 rndx_tap = rndx_home + rndx_offset;
+              if (all(rndx_tap >= 0) && all(rndx_tap < int2(rndx_wide_width, rndx_wide_height))) {
+                float rndx_depth = _nearFarProj.x / max(1e-07f, __3__36__0__0__g_atmosphericScatteringDepth.Load(int3(rndx_tap, 0)).x);
+                float rndx_far = max(_125, rndx_depth);
+                float rndx_mismatch = (rndx_far > 0.0f) ? ((rndx_far - min(_125, rndx_depth)) / rndx_far) : 0.0f;
+                if (rndx_mismatch <= SMOKE_FIX_DEPTH_MATCH) {
+                  float2 rndx_distance = abs(rndx_position - (float2(rndx_tap) + 0.5f));
+                  float2 rndx_tent = max(0.0f, (rndx_ring + 1.0f) - rndx_distance);
+                  float rndx_tap_weight = rndx_tent.x * rndx_tent.y * exp2(-100.0f * rndx_mismatch);
+                  rndx_wide_sum += rndx_tap_weight * __3__36__0__0__g_offScreenParticleAlphaBlend.Load(int3(rndx_tap, 0));
+                  rndx_wide_weight += rndx_tap_weight;
+                  float rndx_range = dot(rndx_distance, rndx_distance);
+                  if (rndx_range < rndx_wide_near) {
+                    rndx_wide_near = rndx_range;
+                    rndx_wide_pick = rndx_tap;
+                  }
                 }
               }
             }

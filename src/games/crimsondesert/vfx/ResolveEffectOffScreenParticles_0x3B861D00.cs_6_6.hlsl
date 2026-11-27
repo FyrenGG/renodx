@@ -416,29 +416,29 @@ void main(
       int2 rndx_wide_pick = int2(_200, _201);
       for (int rndx_ring = 2; rndx_ring <= SMOKE_FIX_SEARCH_REACH && rndx_wide_weight == 0.0f; ++rndx_ring) {
         // A ring has four sides of 2 * ring texels each.
-        for (int rndx_i = 0; rndx_i < 8 * rndx_ring; ++rndx_i) {
-          int rndx_side = rndx_i / (2 * rndx_ring);
-          int rndx_along = rndx_i - rndx_side * 2 * rndx_ring - rndx_ring;
-          int2 rndx_offset = (rndx_side == 0)   ? int2(rndx_along, -rndx_ring)
-                             : (rndx_side == 1) ? int2(rndx_ring, rndx_along)
-                             : (rndx_side == 2) ? int2(-rndx_along, rndx_ring)
-                                                : int2(-rndx_ring, -rndx_along);
-          int2 rndx_tap = int2(_140, _141) + rndx_offset;
-          if (all(rndx_tap >= 0) && all(rndx_tap < int2(rndx_quarter_width, rndx_quarter_height))) {
-            // The same borrowed depth the game uses for a quarter-size texel this frame.
-            int rndx_probe = _global_2[(((int)_frameNumber.x) + rndx_tap.x) & 3];
-            float rndx_depth = _152 / max(1e-07f, __3__36__0__0__g_atmosphericScatteringDepth.Load(int3((rndx_probe % 2) + (rndx_tap.x << 1), (rndx_probe / 2) + (rndx_tap.y << 1), 0)).x);
-            float rndx_far = max(_154, rndx_depth);
-            float rndx_mismatch = (rndx_far > 0.0f) ? ((rndx_far - min(_154, rndx_depth)) / rndx_far) : 0.0f;
-            if (rndx_mismatch <= SMOKE_FIX_DEPTH_MATCH) {
-              float2 rndx_distance = abs((float2((int)_29, (int)_30) + 0.5f) * 0.5f - (float2(rndx_tap) + 0.5f));
-              float2 rndx_tent = max(0.0f, (rndx_ring + 0.5f) - rndx_distance);
-              float rndx_tap_weight = rndx_tent.x * rndx_tent.y * exp2(-100.0f * rndx_mismatch);
-              rndx_wide_sum += rndx_tap_weight * __3__36__0__0__g_offScreenParticleAlphaBlendQuarter.Load(int3(rndx_tap, 0));
-              rndx_wide_weight += rndx_tap_weight;
-              if (rndx_mismatch < rndx_wide_best) {
-                rndx_wide_best = rndx_mismatch;
-                rndx_wide_pick = rndx_tap;
+        for (int rndx_side = 0; rndx_side < 4; ++rndx_side) {
+          for (int rndx_along = -rndx_ring; rndx_along < rndx_ring; ++rndx_along) {
+            int2 rndx_offset = (rndx_side == 0)   ? int2(rndx_along, -rndx_ring)
+                               : (rndx_side == 1) ? int2(rndx_ring, rndx_along)
+                               : (rndx_side == 2) ? int2(-rndx_along, rndx_ring)
+                                                  : int2(-rndx_ring, -rndx_along);
+            int2 rndx_tap = int2(_140, _141) + rndx_offset;
+            if (all(rndx_tap >= 0) && all(rndx_tap < int2(rndx_quarter_width, rndx_quarter_height))) {
+              // The same borrowed depth the game uses for a quarter-size texel this frame.
+              int rndx_probe = _global_2[(((int)_frameNumber.x) + rndx_tap.x) & 3];
+              float rndx_depth = _152 / max(1e-07f, __3__36__0__0__g_atmosphericScatteringDepth.Load(int3((rndx_probe % 2) + (rndx_tap.x << 1), (rndx_probe / 2) + (rndx_tap.y << 1), 0)).x);
+              float rndx_far = max(_154, rndx_depth);
+              float rndx_mismatch = (rndx_far > 0.0f) ? ((rndx_far - min(_154, rndx_depth)) / rndx_far) : 0.0f;
+              if (rndx_mismatch <= SMOKE_FIX_DEPTH_MATCH) {
+                float2 rndx_distance = abs((float2((int)_29, (int)_30) + 0.5f) * 0.5f - (float2(rndx_tap) + 0.5f));
+                float2 rndx_tent = max(0.0f, (rndx_ring + 0.5f) - rndx_distance);
+                float rndx_tap_weight = rndx_tent.x * rndx_tent.y * exp2(-100.0f * rndx_mismatch);
+                rndx_wide_sum += rndx_tap_weight * __3__36__0__0__g_offScreenParticleAlphaBlendQuarter.Load(int3(rndx_tap, 0));
+                rndx_wide_weight += rndx_tap_weight;
+                if (rndx_mismatch < rndx_wide_best) {
+                  rndx_wide_best = rndx_mismatch;
+                  rndx_wide_pick = rndx_tap;
+                }
               }
             }
           }

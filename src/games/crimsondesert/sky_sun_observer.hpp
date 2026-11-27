@@ -5,241 +5,301 @@
 
 #pragma once
 
+#include <d3d12.h>
+
+#include <array>
+#include <atomic>
 #include <chrono>
 #include <mutex>
 #include <optional>
-#include <shared_mutex>
-#include <unordered_map>
 
-#include "../../utils/shader.hpp"
+#include <include/reshade.hpp>
+
 #include "./aurora_session.hpp"
-#include "./sky_sun_descriptors.hpp"
 
+// Reads the sun's height from the game's scene constants.
+//
+// The game keeps the scene constants its shaders bind in GPU-only memory and fills them every frame
+// with a buffer copy from memory it writes on the CPU. The observer listens to buffer copies only:
+//  - Learning: for a short window it looks at the source of small copies and keeps the destinations
+//    whose source holds scene constants, which is a unit sun direction and a frame number that goes
+//    up from one frame to the next in the same destination.
+//  - Tracking: after that every copy costs one compare with the learned destination, and four times
+//    a second the sun is read from the source of a copy into it.
+// It never maps GPU-only memory and adds no GPU copy, state change or wait.
 namespace renodx::games::crimsondesert::sky_sun {
-
-struct __declspec(uuid("fbf0494e-5e9d-4545-b5c3-e6c887f0741e")) DeviceData {
-  SceneDescriptors descriptors;
-  std::shared_mutex mutex;
-  std::unordered_map<uint64_t, SceneBinding> scene_bindings;
-  std::shared_mutex layout_mutex;
-};
-
-struct __declspec(uuid("c2e3b7e4-1894-4a20-a787-dde4107d5352")) CommandListData {
-  reshade::api::pipeline_layout layout = {0};
-  std::optional<SceneBinding> scene;
-  reshade::api::buffer_range root_buffer = {};
-  reshade::api::descriptor_table table = {0};
-
-  void Clear() {
-    layout = {0};
-    scene.reset();
-    root_buffer = {};
-    table = {0};
-  }
-};
 
 inline std::mutex sample_mutex;
 inline std::optional<SceneSunSample> pending_sample;
 inline AuroraSampleGate sample_gate;
+// Set by Use() when the hooks are attached for this launch.
+inline bool attached = false;
 
+// Outcome of the last read attempt, for Debug Logging.
+enum class ReadResult : int {
+  kNotTried,
+  kNoCopySeen,
+  kCopySourceNotCpuVisible,
+  kNotSunData,
+  kNotRepeating,
+  kBadRange,
+  kMapFailed,
+  kSample,
+};
+inline std::atomic<int> last_result = static_cast<int>(ReadResult::kNotTried);
+
+inline const char* ReadResultText(int result) {
+  switch (static_cast<ReadResult>(result)) {
+    case ReadResult::kNoCopySeen:     return "the game made no small buffer copy that could hold the scene constants";
+    case ReadResult::kCopySourceNotCpuVisible:
+      return "the game's small buffer copies come from GPU-only memory";
+    case ReadResult::kNotSunData:     return "no buffer copy carried a sun direction";
+    case ReadResult::kNotRepeating:
+      return "buffer copies carried a sun direction, but none went to the same buffer with a rising frame number";
+    case ReadResult::kBadRange:       return "the copy into the scene constants names a range outside its source";
+    case ReadResult::kMapFailed:      return "the memory the scene constants are copied from could not be mapped";
+    case ReadResult::kSample:         return "reading";
+    default:                          return "no buffer copy looked at yet";
+  }
+}
+
+enum Mode : int { kIdle, kLearn, kTrack };
+inline std::atomic<int> mode = kIdle;
+// The learned destination of the scene constants' copy. copy_offset is guarded by sample_mutex.
+inline std::atomic<uint64_t> copy_target = 0;
+inline uint64_t copy_offset = 0;
+
+// Learning looks at copies of this size only. The scene constants are a few kilobytes; geometry and
+// texture uploads are skipped unread.
+inline constexpr uint64_t kLearnMaxCopyBytes = 16384;
+// Copies looked at per frame while a learning window is open.
+inline constexpr int kLearnCopiesPerFrame = 512;
+// Learning runs for the first 10 s, then for 1 s in every 30 s until it succeeds.
+inline constexpr int64_t kLearnFirstWindowMs = 10000;
+inline constexpr int64_t kLearnPeriodMs = 30000;
+inline constexpr int64_t kLearnWindowMs = 1000;
+// Tracking goes back to learning after this long without a sample (the game made a new buffer).
+inline constexpr int64_t kLostMs = 5000;
+
+inline std::atomic<int> learn_budget = 0;
+// Counts since learning started, for Debug Logging: copies looked at, those from CPU-readable
+// memory, those with a sun direction.
+inline std::atomic<uint32_t> learn_seen = 0;
+inline std::atomic<uint32_t> learn_readable = 0;
+inline std::atomic<uint32_t> learn_decoded = 0;
+
+// Guarded by sample_mutex.
+struct Candidate {
+  uint64_t buffer = 0;
+  uint64_t offset = 0;
+  uint32_t frame = 0;
+  unsigned rises = 0;
+};
+inline std::array<Candidate, 16> candidates = {};
+inline size_t candidate_next = 0;
+inline int64_t learn_since_ms = 0;
+inline int64_t last_sample_ms = 0;
+
+inline int64_t NowMs() {
+  return std::chrono::duration_cast<std::chrono::milliseconds>(
+             std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+// The caller holds sample_mutex.
+inline void StartLearning(int64_t now_ms) {
+  copy_target.store(0, std::memory_order_relaxed);
+  candidates = {};
+  candidate_next = 0;
+  learn_since_ms = now_ms;
+  learn_seen.store(0, std::memory_order_relaxed);
+  learn_readable.store(0, std::memory_order_relaxed);
+  learn_decoded.store(0, std::memory_order_relaxed);
+  mode.store(kLearn, std::memory_order_relaxed);
+}
+
+// Once per present. Returns the sample read since the last call and runs the learn/track schedule.
 inline std::optional<SceneSunSample> Consume(bool enabled) {
   const std::lock_guard lock(sample_mutex);
   auto sample = pending_sample;
   pending_sample.reset();
-  const auto now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
-                          std::chrono::steady_clock::now().time_since_epoch()).count();
+  const int64_t now_ms = NowMs();
   sample_gate.OnPresent(enabled, now_ms);
+  if (!attached) return sample;
+  int current = mode.load(std::memory_order_relaxed);
+  if (!enabled) {
+    if (current != kIdle) {
+      learn_budget.store(0, std::memory_order_relaxed);
+      mode.store(kIdle, std::memory_order_relaxed);
+    }
+    return sample;
+  }
+  if (current == kIdle) {
+    if (copy_target.load(std::memory_order_relaxed) != 0) {
+      last_sample_ms = now_ms;
+      mode.store(current = kTrack, std::memory_order_relaxed);
+    } else {
+      StartLearning(now_ms);
+      current = kLearn;
+    }
+  }
+  if (current == kTrack) {
+    if (sample.has_value()) {
+      last_sample_ms = now_ms;
+    } else if (now_ms - last_sample_ms > kLostMs) {
+      StartLearning(now_ms);
+      current = kLearn;
+    }
+  }
+  if (current == kLearn) {
+    const int64_t elapsed = now_ms - learn_since_ms;
+    const bool window = elapsed < kLearnFirstWindowMs || elapsed % kLearnPeriodMs < kLearnWindowMs;
+    learn_budget.store(window ? kLearnCopiesPerFrame : 0, std::memory_order_relaxed);
+    const uint32_t seen = learn_seen.load(std::memory_order_relaxed);
+    const ReadResult why = learn_decoded.load(std::memory_order_relaxed) != 0 ? ReadResult::kNotRepeating
+                           : seen == 0                                         ? ReadResult::kNoCopySeen
+                           : learn_readable.load(std::memory_order_relaxed) == 0
+                               ? ReadResult::kCopySourceNotCpuVisible
+                               : ReadResult::kNotSunData;
+    last_result.store(static_cast<int>(why), std::memory_order_relaxed);
+  }
   return sample;
 }
 
-inline void OnInitDevice(reshade::api::device* device) {
-  if (device->get_api() == reshade::api::device_api::d3d12) renodx::utils::data::Create<DeviceData>(device);
-}
-
-inline void OnDestroyDevice(reshade::api::device* device) {
-  renodx::utils::data::Delete<DeviceData>(device);
-}
-
-inline void OnInitPipelineLayout(reshade::api::device* device, uint32_t count,
-                                 const reshade::api::pipeline_layout_param* params,
-                                 reshade::api::pipeline_layout layout) {
-  auto* data = renodx::utils::data::Get<DeviceData>(device);
-  if (data == nullptr || layout.handle == 0) return;
-  const auto scene = ResolveSceneBinding({params, count});
-  const std::unique_lock lock(data->layout_mutex);
-  if (scene) data->scene_bindings.insert_or_assign(layout.handle, *scene);
-  else data->scene_bindings.erase(layout.handle);
-}
-
-inline void OnDestroyPipelineLayout(reshade::api::device* device, reshade::api::pipeline_layout layout) {
-  if (auto* data = renodx::utils::data::Get<DeviceData>(device)) {
-    const std::unique_lock lock(data->layout_mutex);
-    data->scene_bindings.erase(layout.handle);
+// True when the buffer's memory can be mapped and read on the CPU: upload and readback heaps, custom
+// heaps with CPU pages, and GPU upload heaps. Default heaps and reserved resources cannot.
+inline bool CpuReadable(reshade::api::resource buffer) {
+  constexpr int kGpuUploadHeap = 5;  // D3D12_HEAP_TYPE_GPU_UPLOAD
+  D3D12_HEAP_PROPERTIES heap = {};
+  D3D12_HEAP_FLAGS flags = D3D12_HEAP_FLAG_NONE;
+  if (FAILED(reinterpret_cast<ID3D12Resource*>(buffer.handle)->GetHeapProperties(&heap, &flags))) return false;
+  switch (heap.Type) {
+    case D3D12_HEAP_TYPE_UPLOAD:
+    case D3D12_HEAP_TYPE_READBACK:
+      return true;
+    case D3D12_HEAP_TYPE_CUSTOM:
+      return heap.CPUPageProperty == D3D12_CPU_PAGE_PROPERTY_WRITE_COMBINE
+             || heap.CPUPageProperty == D3D12_CPU_PAGE_PROPERTY_WRITE_BACK;
+    default:
+      return static_cast<int>(heap.Type) == kGpuUploadHeap;
   }
 }
 
-inline bool OnUpdateDescriptorTables(reshade::api::device* device, uint32_t count,
-                                     const reshade::api::descriptor_table_update* updates) {
-  if (count == 0) return false;
-  auto* data = renodx::utils::data::Get<DeviceData>(device);
-  if (data == nullptr) return false;
-  const std::unique_lock lock(data->mutex);
-  for (uint32_t i = 0; i < count; ++i) {
-    const auto& update = updates[i];
-    const bool cbv = update.type == reshade::api::descriptor_type::constant_buffer;
-    if (update.count == 0 || (!cbv && data->descriptors.Empty())) continue;
-    reshade::api::descriptor_heap heap = {};
-    uint32_t offset = 0;
-    device->get_descriptor_heap_offset(update.table, update.binding, update.array_offset, &heap, &offset);
-    data->descriptors.Update(heap.handle, offset, update.count,
-                             cbv ? static_cast<const reshade::api::buffer_range*>(update.descriptors) : nullptr);
+// Decodes scene constants that start at offset in a CPU-readable buffer. The decode reads 20 bytes;
+// upload memory is write-combined and slow to read in bulk.
+inline std::optional<SceneSunSample> ReadSun(reshade::api::device* device, reshade::api::resource buffer,
+                                             uint64_t offset, ReadResult& result) {
+  const auto desc = device->get_resource_desc(buffer);
+  if (desc.type != reshade::api::resource_type::buffer
+      || offset > desc.buffer.size || kSceneSunBytes > desc.buffer.size - offset) {
+    result = ReadResult::kBadRange;
+    return std::nullopt;
+  }
+  void* mapped = nullptr;
+  if (!device->map_buffer_region(buffer, offset, kSceneSunBytes, reshade::api::map_access::read_only, &mapped)
+      || mapped == nullptr) {
+    result = ReadResult::kMapFailed;
+    return std::nullopt;
+  }
+  const auto sample = DecodeSceneSun({static_cast<const std::byte*>(mapped), kSceneSunBytes});
+  device->unmap_buffer_region(buffer);
+  result = sample.has_value() ? ReadResult::kSample : ReadResult::kNotSunData;
+  return sample;
+}
+
+// One small copy inside a learning window. The destination is learned once its source has held a
+// sun direction three times with the frame number rising by a few frames each time.
+inline void Learn(reshade::api::device* device, reshade::api::resource source, uint64_t source_offset,
+                  reshade::api::resource dest, uint64_t dest_offset) {
+  if (device->get_api() != reshade::api::device_api::d3d12
+      || learn_budget.fetch_sub(1, std::memory_order_relaxed) <= 0) return;
+  learn_seen.fetch_add(1, std::memory_order_relaxed);
+  if (!CpuReadable(source)) return;
+  learn_readable.fetch_add(1, std::memory_order_relaxed);
+  ReadResult result = ReadResult::kNotTried;
+  const auto sample = ReadSun(device, source, source_offset, result);
+  if (!sample.has_value()) return;
+  learn_decoded.fetch_add(1, std::memory_order_relaxed);
+  const std::lock_guard lock(sample_mutex);
+  if (mode.load(std::memory_order_relaxed) != kLearn) return;
+  Candidate* candidate = nullptr;
+  for (auto& entry : candidates) {
+    if (entry.buffer == dest.handle && entry.offset == dest_offset) candidate = &entry;
+  }
+  if (candidate == nullptr) {
+    candidates[candidate_next] = {dest.handle, dest_offset, sample->frame, 0};
+    candidate_next = (candidate_next + 1) % candidates.size();
+    return;
+  }
+  const uint32_t step = sample->frame - candidate->frame;
+  if (step == 0) return;  // another view of the same frame
+  candidate->rises = step <= 8 ? candidate->rises + 1 : 0;
+  candidate->frame = sample->frame;
+  if (candidate->rises < 2) return;
+  copy_offset = dest_offset;
+  copy_target.store(dest.handle, std::memory_order_relaxed);
+  last_sample_ms = NowMs();
+  if (!pending_sample.has_value()) pending_sample = sample;
+  last_result.store(static_cast<int>(ReadResult::kSample), std::memory_order_relaxed);
+  learn_budget.store(0, std::memory_order_relaxed);
+  mode.store(kTrack, std::memory_order_relaxed);
+}
+
+// A copy into the learned destination. Reads at most one sample per permit of the sample gate.
+inline void Track(reshade::api::device* device, reshade::api::resource source, uint64_t source_offset,
+                  uint64_t dest_offset, uint64_t size) {
+  if (size < kSceneSunBytes) return;
+  const std::lock_guard lock(sample_mutex);
+  if (dest_offset != copy_offset || pending_sample.has_value() || !sample_gate.TryAcquire()) return;
+  ReadResult result = ReadResult::kCopySourceNotCpuVisible;
+  if (CpuReadable(source)) pending_sample = ReadSun(device, source, source_offset, result);
+  last_result.store(static_cast<int>(result), std::memory_order_relaxed);
+}
+
+// Every buffer copy the game records passes here. While tracking, and for copies that are not the
+// scene constants, the cost is two loads and a compare.
+inline bool OnCopyBufferRegion(reshade::api::command_list* cmd_list,
+                               reshade::api::resource source, uint64_t source_offset,
+                               reshade::api::resource dest, uint64_t dest_offset, uint64_t size) {
+  const int current = mode.load(std::memory_order_relaxed);
+  if (current == kTrack) {
+    if (dest.handle == copy_target.load(std::memory_order_relaxed)) {
+      Track(cmd_list->get_device(), source, source_offset, dest_offset, size);
+    }
+  } else if (current == kLearn && size >= kSceneSunBytes && size <= kLearnMaxCopyBytes
+             && learn_budget.load(std::memory_order_relaxed) > 0) {
+    Learn(cmd_list->get_device(), source, source_offset, dest, dest_offset);
   }
   return false;
 }
 
-inline bool OnCopyDescriptorTables(reshade::api::device* device, uint32_t count,
-                                   const reshade::api::descriptor_table_copy* copies) {
-  if (count == 0) return false;
-  auto* data = renodx::utils::data::Get<DeviceData>(device);
-  if (data == nullptr) return false;
-  const std::unique_lock lock(data->mutex);
-  if (data->descriptors.Empty()) return false;
-  for (uint32_t i = 0; i < count; ++i) {
-    const auto& copy = copies[i];
-    if (copy.count == 0) continue;
-    reshade::api::descriptor_heap source_heap = {}, dest_heap = {};
-    uint32_t source_offset = 0, dest_offset = 0;
-    device->get_descriptor_heap_offset(copy.source_table, copy.source_binding, copy.source_array_offset,
-                                       &source_heap, &source_offset);
-    device->get_descriptor_heap_offset(copy.dest_table, copy.dest_binding, copy.dest_array_offset,
-                                       &dest_heap, &dest_offset);
-    data->descriptors.Copy(source_heap.handle, source_offset, dest_heap.handle, dest_offset, copy.count);
-  }
-  return false;
-}
-
-inline void OnInitCommandList(reshade::api::command_list* cmd_list) {
-  renodx::utils::data::Create<CommandListData>(cmd_list);
-}
-
-inline void OnDestroyCommandList(reshade::api::command_list* cmd_list) {
-  renodx::utils::data::Delete<CommandListData>(cmd_list);
-}
-
-inline void OnResetCommandList(reshade::api::command_list* cmd_list) {
-  if (auto* data = renodx::utils::data::Get<CommandListData>(cmd_list)) data->Clear();
-}
-
-inline CommandListData* SetLayout(reshade::api::command_list* cmd_list, reshade::api::pipeline_layout layout) {
-  auto* data = renodx::utils::data::Get<CommandListData>(cmd_list);
-  if (data == nullptr || data->layout == layout) return data;
-  data->Clear();
-  data->layout = layout;
-  // Cache the resolved value (or its absence) until this command list changes layout.
-  if (auto* device_data = renodx::utils::data::Get<DeviceData>(cmd_list->get_device())) {
-    const std::shared_lock lock(device_data->layout_mutex);
-    if (const auto it = device_data->scene_bindings.find(layout.handle); it != device_data->scene_bindings.end()) {
-      data->scene = it->second;
+// A whole-resource copy, in case the game fills the scene constants that way.
+inline bool OnCopyResource(reshade::api::command_list* cmd_list,
+                           reshade::api::resource source, reshade::api::resource dest) {
+  const int current = mode.load(std::memory_order_relaxed);
+  if (current == kTrack) {
+    if (dest.handle == copy_target.load(std::memory_order_relaxed)) {
+      Track(cmd_list->get_device(), source, 0, 0, UINT64_MAX);
+    }
+  } else if (current == kLearn && learn_budget.load(std::memory_order_relaxed) > 0) {
+    auto* device = cmd_list->get_device();
+    if (device->get_api() != reshade::api::device_api::d3d12) return false;
+    const auto desc = device->get_resource_desc(source);
+    if (desc.type == reshade::api::resource_type::buffer
+        && desc.buffer.size >= kSceneSunBytes && desc.buffer.size <= kLearnMaxCopyBytes) {
+      Learn(device, source, 0, dest, 0);
     }
   }
-  return data;
-}
-
-inline void OnBindDescriptorTables(reshade::api::command_list* cmd_list,
-                                   reshade::api::shader_stage stages,
-                                   reshade::api::pipeline_layout layout,
-                                   uint32_t first, uint32_t count, const reshade::api::descriptor_table* tables) {
-  if (!renodx::utils::bitwise::HasFlag(stages, reshade::api::shader_stage::compute)) return;
-  auto* data = SetLayout(cmd_list, layout);
-  if (data == nullptr || !data->scene || data->scene->root || tables == nullptr) return;
-  const auto param = data->scene->param;
-  if (param >= first && param - first < count) data->table = tables[param - first];
-}
-
-inline void OnPushDescriptors(reshade::api::command_list* cmd_list,
-                              reshade::api::shader_stage stages,
-                              reshade::api::pipeline_layout layout, uint32_t param_index,
-                              const reshade::api::descriptor_table_update& update) {
-  if (!renodx::utils::bitwise::HasFlag(stages, reshade::api::shader_stage::compute)) return;
-  auto* data = SetLayout(cmd_list, layout);
-  if (data == nullptr || !data->scene || !data->scene->root || data->scene->param != param_index
-      || update.type != reshade::api::descriptor_type::constant_buffer
-      || update.descriptors == nullptr) return;
-  const auto binding = data->scene->binding;
-  if (binding >= update.binding && binding - update.binding < update.count) {
-    data->root_buffer = static_cast<const reshade::api::buffer_range*>(update.descriptors)[binding - update.binding];
-  }
-}
-
-inline reshade::api::buffer_range FindSceneBuffer(reshade::api::command_list* cmd_list,
-                                                 reshade::api::pipeline_layout layout) {
-  const auto* bindings = renodx::utils::data::Get<CommandListData>(cmd_list);
-  if (bindings == nullptr || bindings->layout != layout || !bindings->scene) return {};
-  if (bindings->scene->root) return bindings->root_buffer;
-  if (bindings->table.handle == 0) return {};
-  auto* device = cmd_list->get_device();
-  auto* data = renodx::utils::data::Get<DeviceData>(device);
-  if (data == nullptr) return {};
-  reshade::api::descriptor_heap heap = {};
-  uint32_t offset = 0;
-  device->get_descriptor_heap_offset(bindings->table, bindings->scene->binding, 0, &heap, &offset);
-  const std::shared_lock lock(data->mutex);
-  return data->descriptors.Find(heap.handle, offset);
-}
-
-inline void Observe(reshade::api::command_list* cmd_list) {
-  if (!sample_gate.TryAcquire()) return;
-  auto* device = cmd_list->get_device();
-  if (device->get_api() != reshade::api::device_api::d3d12) return;
-  // An unreadable source leaves the current night intact; it is never
-  // interpreted as daylight or a setting change.
-  const std::lock_guard lock(sample_mutex);
-  if (pending_sample.has_value()) return;
-  auto* shaders = renodx::utils::shader::GetCurrentState(cmd_list);
-  if (shaders == nullptr) return;
-  auto* compute = renodx::utils::shader::GetCurrentComputeState(shaders);
-  renodx::utils::shader::PopulateStageState(compute);
-  if (compute->pipeline_details == nullptr) return;
-  const auto buffer = FindSceneBuffer(cmd_list, compute->pipeline_details->layout);
-  if (buffer.buffer.handle == 0 || buffer.size < kSceneSunBytes) return;
-  const auto desc = device->get_resource_desc(buffer.buffer);
-  // Reading an upload allocation needs no GPU copy, barrier, fence or wait.
-  // Never attempt to map a GPU-only constant buffer.
-  if (desc.type != reshade::api::resource_type::buffer
-      || (desc.heap != reshade::api::memory_heap::cpu_to_gpu && desc.heap != reshade::api::memory_heap::cpu_only)
-      || buffer.offset > desc.buffer.size || kSceneSunBytes > desc.buffer.size - buffer.offset) return;
-  void* mapped = nullptr;
-  if (!device->map_buffer_region(buffer.buffer, buffer.offset, kSceneSunBytes,
-                                 reshade::api::map_access::read_only, &mapped)) return;
-  if (mapped != nullptr) pending_sample = DecodeSceneSun({static_cast<const std::byte*>(mapped), kSceneSunBytes});
-  device->unmap_buffer_region(buffer.buffer);
+  return false;
 }
 
 inline void Use(DWORD reason) {
   if (reason == DLL_PROCESS_ATTACH) {
-    reshade::register_event<reshade::addon_event::init_device>(OnInitDevice);
-    reshade::register_event<reshade::addon_event::destroy_device>(OnDestroyDevice);
-    reshade::register_event<reshade::addon_event::init_pipeline_layout>(OnInitPipelineLayout);
-    reshade::register_event<reshade::addon_event::destroy_pipeline_layout>(OnDestroyPipelineLayout);
-    reshade::register_event<reshade::addon_event::update_descriptor_tables>(OnUpdateDescriptorTables);
-    reshade::register_event<reshade::addon_event::copy_descriptor_tables>(OnCopyDescriptorTables);
-    reshade::register_event<reshade::addon_event::init_command_list>(OnInitCommandList);
-    reshade::register_event<reshade::addon_event::destroy_command_list>(OnDestroyCommandList);
-    reshade::register_event<reshade::addon_event::reset_command_list>(OnResetCommandList);
-    reshade::register_event<reshade::addon_event::push_descriptors>(OnPushDescriptors);
-    reshade::register_event<reshade::addon_event::bind_descriptor_tables>(OnBindDescriptorTables);
+    attached = true;
+    reshade::register_event<reshade::addon_event::copy_buffer_region>(OnCopyBufferRegion);
+    reshade::register_event<reshade::addon_event::copy_resource>(OnCopyResource);
   } else if (reason == DLL_PROCESS_DETACH) {
-    reshade::unregister_event<reshade::addon_event::init_device>(OnInitDevice);
-    reshade::unregister_event<reshade::addon_event::destroy_device>(OnDestroyDevice);
-    reshade::unregister_event<reshade::addon_event::init_pipeline_layout>(OnInitPipelineLayout);
-    reshade::unregister_event<reshade::addon_event::destroy_pipeline_layout>(OnDestroyPipelineLayout);
-    reshade::unregister_event<reshade::addon_event::update_descriptor_tables>(OnUpdateDescriptorTables);
-    reshade::unregister_event<reshade::addon_event::copy_descriptor_tables>(OnCopyDescriptorTables);
-    reshade::unregister_event<reshade::addon_event::init_command_list>(OnInitCommandList);
-    reshade::unregister_event<reshade::addon_event::destroy_command_list>(OnDestroyCommandList);
-    reshade::unregister_event<reshade::addon_event::reset_command_list>(OnResetCommandList);
-    reshade::unregister_event<reshade::addon_event::push_descriptors>(OnPushDescriptors);
-    reshade::unregister_event<reshade::addon_event::bind_descriptor_tables>(OnBindDescriptorTables);
+    reshade::unregister_event<reshade::addon_event::copy_buffer_region>(OnCopyBufferRegion);
+    reshade::unregister_event<reshade::addon_event::copy_resource>(OnCopyResource);
   }
 }
 

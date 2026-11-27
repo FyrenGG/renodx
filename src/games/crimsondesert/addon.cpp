@@ -293,13 +293,18 @@ bool rr_draw = false;
 // Presents since the last Ray Reconstruction detector dispatch (see OnPresent).
 int presents_since_rr_draw = 1000;
 
-// Shadow-dispatch proxy for dawn/dusk weather transitions. Aurora keeps its
-// own session because missing dispatches do not establish that daytime occurred.
+// Night shadow pass detector, the fallback for dawn/dusk weather transitions while the sky sun
+// observer has no recent sample. SceneShadowTiledNight runs only with ray traced sun/moon shadows
+// Off. Aurora keeps its own session because missing dispatches do not establish that daytime occurred.
 bool night_shader_active = false;
 bool night_shader_was_active = false;
 bool night_shader_state_initialized = false;
 int night_check_counter = 0;
 renodx::games::crimsondesert::AuroraSession aurora_session;
+renodx::games::crimsondesert::DuskEndEdge dawn_dusk_sun_edge;
+std::chrono::steady_clock::time_point dawn_dusk_last_sun_sample{};
+// Set by each re-roll, cleared by daylight, so the observer and the fallback roll once per night.
+bool dawn_dusk_rolled_this_night = false;
 uint32_t dawn_dusk_day_counter = 0;
 std::chrono::steady_clock::time_point dawn_dusk_blend_start{};
 float dawn_dusk_blend_duration = 60.f;  // seconds to crossfade between presets
@@ -335,6 +340,27 @@ void RerollAuroraSessionSeed() {
       & kAuroraSessionSeedMask;
   if (seed_bits == 0u) seed_bits = 1u;
   shader_injection.aurora_night_seed = renodx::games::crimsondesert::EncodeAuroraSessionSeed(seed_bits);
+}
+
+// Dynamic Dawn/Dusk Hues: next preset. The raw counter is the seed so the shader can find the
+// previous preset at day - 1 and crossfade from it.
+void RerollDawnDuskWeather() {
+  dawn_dusk_day_counter++;
+  shader_injection.dawn_dusk_weather_seed = static_cast<float>(dawn_dusk_day_counter) / 65535.f;
+  dawn_dusk_blend_start = std::chrono::steady_clock::now();
+  dawn_dusk_rolled_this_night = true;
+}
+
+// The line under Dynamic Dawn/Dusk Hues while its new look each day waits for a restart: the sky sun observer is
+// attached only at start, and without it only the night shadow pass re-rolls, which runs with ray traced sun/moon
+// shadows Off. Null otherwise.
+const char* DawnDuskHuesNote() {
+  if ((CUSTOM_FLAGS_AS_UINT & CUSTOM_FLAGS__CUSTOM_WEATHER_EDITING) == 0u || !RR_ENABLED
+      || DAWN_DUSK_IMPROVEMENTS != 1.f || renodx::games::crimsondesert::sky_sun::attached
+      || !renodx::games::crimsondesert::engine::shadows::TracedSunShadowsOn()) {
+    return nullptr;
+  }
+  return "Restart the game for a new look each day.";
 }
 
 renodx::mods::shader::CustomShader CreateDetectionShader(
@@ -398,18 +424,6 @@ void AttachReplacementMasterGate(renodx::mods::shader::CustomShaders& shaders) {
 
 renodx::mods::shader::CustomShaders custom_shaders = [] {
   auto shaders = renodx::mods::shader::CustomShaders{__ALL_CUSTOM_SHADERS};
-
-  // Read the visible sky's sun elevation for confirmed day-to-night transitions.
-  // The matching SceneConstantBuffer layout is documented in aurora_session.hpp.
-  if (auto it = shaders.find(0x36371F38); it != shaders.end()) {
-    auto previous_on_replace = std::move(it->second.on_replace);
-    it->second.on_replace = [previous_on_replace = std::move(previous_on_replace)](reshade::api::command_list* cmd_list) {
-      if ((CUSTOM_FLAGS_AS_UINT & CUSTOM_FLAGS__AURORA_BOREALIS) != 0u) {
-        renodx::games::crimsondesert::sky_sun::Observe(cmd_list);
-      }
-      return previous_on_replace == nullptr || previous_on_replace(cmd_list);
-    };
-  }
 
   // Ray Reconstruction/Regeneration detectors:
   // - kDlssRayReconstructionDetectorHash: DLSS RR prep signal, observed when NVIDIA Ray Reconstruction is enabled.
@@ -2123,6 +2137,12 @@ renodx::utils::settings::Settings settings = {
         .is_visible = []() { return current_settings_mode == rendering_group; },
     },
     new renodx::utils::settings::Setting{
+        .value_type = renodx::utils::settings::SettingValueType::CUSTOM,
+        .section = "Atmosphere / Weather",
+        .on_draw = []() { return DrawShadowNote(DawnDuskHuesNote(), true); },
+        .is_visible = []() { return current_settings_mode == rendering_group && DawnDuskHuesNote() != nullptr; },
+    },
+    new renodx::utils::settings::Setting{
         .key = "PurkinjeEffect",
         .binding = &shader_injection.custom_flags,
         .value_type = renodx::utils::settings::SettingValueType::INTEGER,
@@ -3384,13 +3404,74 @@ void OnPresent(reshade::api::command_queue* /*queue*/,
   // Seed at startup, on deliberate re-enable, or at sunset after observed daylight.
   // RR recovery and shadow-dispatch gaps preserve the current night's variation.
   const bool aurora_requested_enabled = (custom_flags & CUSTOM_FLAGS__AURORA_BOREALIS) != 0u;
-  const auto scene_sun = renodx::games::crimsondesert::sky_sun::Consume(aurora_requested_enabled);
+  const bool weather_requested_enabled = (custom_flags & CUSTOM_FLAGS__CUSTOM_WEATHER_EDITING) != 0u;
+  const auto scene_sun = renodx::games::crimsondesert::sky_sun::Consume(
+      aurora_requested_enabled || weather_requested_enabled);
   if (aurora_session.Update(aurora_requested_enabled, scene_sun)) {
     RerollAuroraSessionSeed();
   }
 
-  // The weather proxy crossfades its changes instead of replacing the aurora
-  // session when a shadow dispatch disappears and returns.
+  // Dynamic Dawn/Dusk Hues takes a new preset once per night, from the sky sun observer when it
+  // has a recent sample, otherwise from the night shadow pass below.
+  const auto now = std::chrono::steady_clock::now();
+  if (scene_sun.has_value()) dawn_dusk_last_sun_sample = now;
+  const bool sun_observer_live = dawn_dusk_last_sun_sample != std::chrono::steady_clock::time_point{}
+                                 && now - dawn_dusk_last_sun_sample < std::chrono::seconds(10);
+  const bool dusk_ended = dawn_dusk_sun_edge.Update(scene_sun);
+
+  // Debug Logging trail of the re-roll: whether the observer reads the sun (or why not, after 10 s without a
+  // sample), and each daylight and sunset it acts on.
+  if (weather_requested_enabled && debug_log::Enabled()) {
+    namespace sky_sun = renodx::games::crimsondesert::sky_sun;
+    static std::chrono::steady_clock::time_point trail_since = now;
+    static int logged_result = -1;
+    static bool was_daylight = false;
+    constexpr int kSample = static_cast<int>(sky_sun::ReadResult::kSample);
+    if (!sky_sun::attached) {
+      if (logged_result == -1) {
+        debug_log::Write("dawn/dusk hues: the sky sun observer is not attached in this launch (Dynamic Dawn/Dusk Hues"
+                         " and the aurora were off at start); new presets come only from the night shadow pass,"
+                         " which runs with ray traced sun/moon shadows Off");
+        logged_result = 0;
+      }
+    } else if (scene_sun.has_value()) {
+      if (logged_result != kSample) {
+        debug_log::Write("dawn/dusk hues: the sky sun observer reads the sun (height %.3f), from the memory the"
+                         " game copies its scene constants from",
+                         scene_sun->elevation);
+        logged_result = kSample;
+      }
+    } else if (!sun_observer_live && now - trail_since >= std::chrono::seconds(10)) {
+      const int result = sky_sun::last_result.load(std::memory_order_relaxed);
+      if (result != logged_result && result != kSample) {
+        debug_log::Write("dawn/dusk hues: the sky sun observer has no sample for 10 s: %s"
+                         " (small copies looked at %u, from CPU-readable memory %u, with a sun direction %u)",
+                         sky_sun::ReadResultText(result),
+                         sky_sun::learn_seen.load(std::memory_order_relaxed),
+                         sky_sun::learn_readable.load(std::memory_order_relaxed),
+                         sky_sun::learn_decoded.load(std::memory_order_relaxed));
+        logged_result = result;
+      }
+    }
+    const bool daylight = dawn_dusk_sun_edge.DaylightConfirmed();
+    if (daylight != was_daylight && scene_sun.has_value()) {
+      if (daylight) {
+        debug_log::Write("dawn/dusk hues: daylight seen (sun height %.3f), the next dusk picks a new preset",
+                         scene_sun->elevation);
+      } else if (dawn_dusk_sun_edge.Evening() || dusk_ended) {
+        debug_log::Write("dawn/dusk hues: sunset seen (sun height %.3f)", scene_sun->elevation);
+      }
+    }
+    was_daylight = daylight;
+  }
+
+  if (dusk_ended && !dawn_dusk_rolled_this_night) {
+    RerollDawnDuskWeather();
+    debug_log::Write("dawn/dusk hues: new preset for day %u, from the sky sun observer (sun height %.3f)",
+                     dawn_dusk_day_counter, scene_sun.has_value() ? scene_sun->elevation : 0.f);
+  }
+  if (dawn_dusk_sun_edge.DaylightConfirmed()) dawn_dusk_rolled_this_night = false;
+
   night_check_counter++;
   if (night_check_counter >= 30) {
     if (!night_shader_state_initialized) {
@@ -3398,13 +3479,13 @@ void OnPresent(reshade::api::command_queue* /*queue*/,
       // save as a new dusk transition.
       night_shader_state_initialized = true;
     } else if (night_shader_active && !night_shader_was_active) {
-      // Re-roll dawn/dusk weather seed at dusk (rising edge of night).
-      // Start a blend from old preset to new preset so there's no hard pop.
-      // Pass the raw counter as the seed (not hashed) so the shader can
-      // derive the previous preset via sessionIndex - 1.
-      dawn_dusk_day_counter++;
-      shader_injection.dawn_dusk_weather_seed = static_cast<float>(dawn_dusk_day_counter) / 65535.f;
-      dawn_dusk_blend_start = std::chrono::steady_clock::now();
+      if (!sun_observer_live && !dawn_dusk_rolled_this_night) {
+        RerollDawnDuskWeather();
+        debug_log::Write("dawn/dusk hues: new preset for day %u, from the night shadow pass", dawn_dusk_day_counter);
+      }
+    } else if (!night_shader_active && night_shader_was_active && !sun_observer_live) {
+      // The night pass stopping is the fallback's evidence of daylight.
+      dawn_dusk_rolled_this_night = false;
     }
     night_shader_was_active = night_shader_active;
     night_shader_active = false;
@@ -3742,24 +3823,26 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
 
   renodx::utils::settings::Use(fdw_reason, &settings, &OnPresetOff);
   renodx::mods::shader::Use(fdw_reason, custom_shaders, &shader_injection);
-  // The sun observer listens to every descriptor write, descriptor copy and root descriptor bind the
-  // game makes, and only the aurora reads it. It is attached only when the aurora is on in the loaded
-  // settings or saved on in any profile, so switching profiles keeps the sunset re-roll; ReShade's
-  // event lists cannot change once the game renders. Turned on for the first time later in a
-  // session, the aurora still runs, without the sunset re-roll until the next start.
-  const auto aurora_wanted = []() {
-    if ((CUSTOM_FLAGS_AS_UINT & CUSTOM_FLAGS__AURORA_BOREALIS) != 0u) return true;
+  // The sun observer listens to every buffer copy the game records (one compare each once it knows the
+  // scene constants), and only the aurora's new look each night and Dynamic Dawn/Dusk Hues' new preset each
+  // day read it. It is attached only when one of them is on in the loaded settings or saved on in any
+  // profile, so switching profiles keeps the sunset re-roll; ReShade's event lists cannot change once
+  // the game renders. Turned on for the first time later in a session, both still run, without the
+  // sunset re-roll until the next start (the hues keep the night shadow pass, which runs with ray
+  // traced sun/moon shadows Off).
+  const auto observer_wanted = []() {
+    if ((CUSTOM_FLAGS_AS_UINT & (CUSTOM_FLAGS__AURORA_BOREALIS | CUSTOM_FLAGS__CUSTOM_WEATHER_EDITING)) != 0u) return true;
     const int profiles = static_cast<int>(renodx::utils::settings::preset_strings.size());
     for (int index = 1; index < profiles; ++index) {
-      int saved = 0;
-      if (reshade::get_config_value(nullptr, renodx::utils::settings::GetPresetName(index).c_str(), "AuroraBorealis", saved)
-          && saved != 0) {
-        return true;
+      const std::string profile = renodx::utils::settings::GetPresetName(index);
+      for (const char* key : {"AuroraBorealis", "CustomWeatherEditing"}) {
+        int saved = 0;
+        if (reshade::get_config_value(nullptr, profile.c_str(), key, saved) && saved != 0) return true;
       }
     }
     return false;
   };
-  if (fdw_reason != DLL_PROCESS_ATTACH || aurora_wanted()) {
+  if (fdw_reason != DLL_PROCESS_ATTACH || observer_wanted()) {
     renodx::games::crimsondesert::sky_sun::Use(fdw_reason);
   }
   renodx::utils::random::Use(fdw_reason);

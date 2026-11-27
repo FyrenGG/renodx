@@ -5,7 +5,7 @@
 // Dawn/Dusk Weather Variation System
 //
 // Randomises dawn/dusk colour grading each day cycle using a seed that re-rolls
-// on the night→day transition (falling edge of SceneShadowTiledNight).
+// once per night, after the dawn/dusk window closes (OnPresent in addon.cpp).
 //
 // Colour manipulation is done by scaling individual L, M, S cone channels
 // in Stockman-Sharp LMS space.

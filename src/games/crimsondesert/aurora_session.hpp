@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <cstddef>
@@ -28,16 +29,14 @@ struct SceneSunSample {
   float elevation;
 };
 
-// Visible SkyMaterial / SceneConstantBuffer contract. Verify this group when
-// porting the visible sky shader referenced by the observer hook in addon.cpp.
-inline constexpr uint32_t kSceneSunRegister = 18;
-inline constexpr uint32_t kSceneSunSpace = 35;
+// SceneConstantBuffer contract: byte offsets of _frameNumber.x and _sunDirection. Verify
+// this group against the visible sky shader (SkyMaterial) when porting to a new game version.
 inline constexpr size_t kSceneFrameOffset = 32;
 inline constexpr size_t kSceneSunOffset = 672;
 inline constexpr size_t kSceneSunBytes = kSceneSunOffset + sizeof(float) * 4;
 
 // Solar transitions are slow compared with rendering. Permit one read attempt
-// per 250 ms, including unreadable sources, instead of polling every sky dispatch.
+// per 250 ms, including unreadable sources, instead of reading on every copy.
 class AuroraSampleGate {
  public:
   void OnPresent(bool enabled, int64_t now_ms) {
@@ -114,6 +113,67 @@ class AuroraSession {
   bool initialized_ = false;
   bool was_requested_enabled_ = false;
   bool day_armed_ = false;
+  unsigned day_samples_ = 0;
+  std::optional<uint32_t> last_frame_;
+};
+
+// The dawn/dusk hues are zero once the sun height is below this value
+// (DawnDuskFactor in sky-atmospheric/sky_dawn_dusk_common.hlsli).
+inline constexpr float kDuskEndSunHeight = -0.17f;
+
+// One edge per evening for Dynamic Dawn/Dusk Hues, after the same daylight
+// confirmation as AuroraSession. It fires once the sun has set and then either
+// leaves the dawn/dusk window, stops sinking (a night whose lowest sun stays
+// inside the window), or daylight returns without either (a time skip), so a
+// new preset takes over while the dawn/dusk hues are off or at their weakest.
+class DuskEndEdge {
+ public:
+  [[nodiscard]] bool Update(std::optional<SceneSunSample> sun) {
+    if (!sun.has_value() || !std::isfinite(sun->elevation)
+        || sun->elevation < -1.f || sun->elevation > 1.f
+        || (last_frame_.has_value() && sun->frame == *last_frame_)) {
+      return false;
+    }
+    const bool frame_went_back = last_frame_.has_value()
+                                 && uint32_t{sun->frame - *last_frame_} > 0x7fffffffu;
+    last_frame_ = sun->frame;
+    if (frame_went_back) {
+      day_samples_ = 0;
+      day_armed_ = false;
+      evening_ = false;
+      return false;
+    }
+    const float height = sun->elevation;
+    if (height >= 0.1f) {
+      if (day_samples_ < 2) ++day_samples_;
+      if (day_samples_ < 2) return false;
+      const bool night_skipped = evening_;
+      evening_ = false;
+      day_armed_ = true;
+      return night_skipped;
+    }
+    day_samples_ = 0;
+    if (day_armed_ && height <= 0.f) {
+      day_armed_ = false;
+      evening_ = true;
+      lowest_ = height;
+    }
+    if (!evening_) return false;
+    lowest_ = (std::min)(lowest_, height);
+    if (height > kDuskEndSunHeight && height < lowest_ + 0.02f) return false;
+    evening_ = false;
+    return true;
+  }
+
+  // True from confirmed daylight until sunset.
+  [[nodiscard]] bool DaylightConfirmed() const { return day_armed_; }
+  // True from sunset until the edge fires.
+  [[nodiscard]] bool Evening() const { return evening_; }
+
+ private:
+  bool day_armed_ = false;
+  bool evening_ = false;
+  float lowest_ = 0.f;
   unsigned day_samples_ = 0;
   std::optional<uint32_t> last_frame_;
 };

@@ -50,6 +50,12 @@
 //    and rider has a shadow map shadow where at 30 almost none had; 68 to 69 presents a second against 70 to 71.
 //    Not looked at: whether the game's own sun shadow rays follow the longer reach. The hidden row DevSunMapReach
 //    (dev tools) overrides the row with a value in metres.
+//    The split between the two maps grows with the reach too (about 10 m at 30, 16 m at 60, 55 m at 250, fov 45
+//    degrees), so a long reach also spreads the sharper near map over more ground: at 250 m its 55 m leaves speckled
+//    acne on the ground of a crowd and a coarse shadow by the camera. Above Vanilla the row therefore keeps the near
+//    map within kSharpMapReach (map builder wrapped, see map_build below); the far map holds the rest. Measured at
+//    Max (reach 250, 2.05.01): with the near map at 30 m the acne is gone, near shadows are sharper and the frame is
+//    0.3 to 0.4% faster. At reaches where the game's own split is already shorter nothing changes.
 //
 // 5. Character shadow box fix. With ray traced sun shadows the game packs every animated body's vertices into a
 //    cube around the body (about 4 m for a person) and keeps one such cube per animated object in a table built in
@@ -71,8 +77,10 @@
 // unloads.
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <iterator>
 
 #include "./memory.hpp"
@@ -90,6 +98,8 @@ inline constexpr float kMaxPeopleDistance = 400.f;
 inline constexpr float kGameMapReach = 30.f;
 inline constexpr float kMinMapReach = 10.f;
 inline constexpr float kMaxMapReach = 500.f;
+// How far the sharper near per-frame map reaches at most while Shadow Map Reach is above Vanilla.
+inline constexpr float kSharpMapReach = 30.f;
 // The game's own limit of bodies it ray traces in a frame, and how far the row may raise it.
 inline constexpr int kGameBodies = 30;
 inline constexpr int kMaxBodies = 500;
@@ -146,6 +156,47 @@ inline settings::Field<uint8_t> game_traced_sun("_renderRaytracedDirectionalLigh
 inline constexpr char kSunMapReachPattern[] = "48 8B 05 ?? ?? ?? ?? 48 89 85 70 01 00 00 48 8B 86 00 08 00 00 C5 FA 10 80 14 02 00 00 C5 FA 5E 0D";
 inline Constant<float> sun_map_reach("sun shadow map reach", kSunMapReachPattern, 3, 4, 30.0f);
 
+// The builder of one per-frame sun shadow map: view in rcx, the map's record in r9, which starts with near and far
+// at +0x1AC and +0x1B0. Right after the reach above, the game puts the split between the two maps at
+// 0.6 * near * sqrt(far / near) + 0.4 * (near + (far - near) / 2) (view +0x580, the near map's far end, and +0x738,
+// the far map's near end; +0x57C and +0x73C hold the near map's near end and the far map's far end) and builds the
+// near map (record at view +0x3D0), then the far map (view +0x58C). Same offsets on 2.05.01 and 2.06.00.
+// vmovss xmm3,[r9+1B0h] / vmovss xmm2,[r9+1ACh] / mov rsi,r9, after the prologue.
+inline constexpr char kMapBuildPattern[] = "C4 C1 7A 10 99 B0 01 00 00 C4 C1 7A 10 91 AC 01 00 00 49 8B F1";
+// mov rax,rsp / mov [rax+10h],rbx / mov [rax+18h],rsi / mov [rax+20h],rdi: the builder's first 15 bytes.
+inline EntryWrap map_build("sun shadow map build", kMapBuildPattern, {0x48, 0x8B, 0xC4, 0x48, 0x89, 0x58, 0x10, 0x48, 0x89, 0x70, 0x18, 0x48, 0x89, 0x78, 0x20});
+using MapBuild = void* (*)(void*, void*, void*, void*, void*, void*, void*, void*);
+inline MapBuild real_map_build = nullptr;
+// The longest split allowed in metres, or 0 for the game's own.
+inline std::atomic<float> split_limit = 0.f;
+inline bool map_build_tried = false;
+
+// Shortens the split before the near map is built. Both maps are built from it in the same frame, so they stay
+// seamless. Six arguments are taken; eight are passed on.
+inline void* HookMapBuild(void* view, void* a2, void* a3, void* record, void* a5, void* a6, void* a7, void* a8) {
+  const float limit = split_limit.load(std::memory_order_relaxed);
+  auto* base = static_cast<uint8_t*>(view);
+  if (limit > 0.f && base != nullptr && record == base + 0x3D0) {
+    float near_end = 0.f;
+    float split = 0.f;
+    float far_start = 0.f;
+    float far_end = 0.f;
+    std::memcpy(&near_end, base + 0x57C, sizeof(float));
+    std::memcpy(&split, base + 0x580, sizeof(float));
+    std::memcpy(&far_start, base + 0x738, sizeof(float));
+    std::memcpy(&far_end, base + 0x73C, sizeof(float));
+    // Only on the layout described above: both ends of the split agree and lie between near and far.
+    if (split == far_start && near_end > 0.f && split > near_end && far_end > split && far_end < 10000.f && split > limit) {
+      const float moved = (std::max)(limit, near_end + 1.f);
+      if (moved < split) {
+        std::memcpy(base + 0x580, &moved, sizeof(float));
+        std::memcpy(base + 0x738, &moved, sizeof(float));
+      }
+    }
+  }
+  return real_map_build(view, a2, a3, record, a5, a6, a7, a8);
+}
+
 // mov [rsp+28h],18h / mov [rsp+20h],18h / mov r9d,r14d / mov r8d,1555h: the block size (5461) of the table of
 // 24-byte packing cubes, where the game creates it. One place in 2.05.01. Only the two low bytes of the number
 // change (0x1555 to 0x4000).
@@ -157,6 +208,7 @@ inline int box_fix_launch = 0;
 inline void Find() {
   searched = true;
   sun_map_reach.Bind();
+  map_build.Bind();
   skin_while_rebuilding.Bind();
   skinning_budget.Bind();
   range_class1.Bind();
@@ -279,6 +331,19 @@ inline void Tick(bool game_values) {
       internal::sun_map_reach.Set(reach);
     } else {
       internal::sun_map_reach.Restore();
+    }
+    // The near map keeps its sharpness: above Vanilla it reaches at most kSharpMapReach. The builder is wrapped
+    // only while that applies.
+    const float limit = (reach > kGameMapReach && internal::map_build.Bound()) ? kSharpMapReach : 0.f;
+    internal::split_limit.store(limit, std::memory_order_relaxed);
+    if (limit > 0.f) {
+      if (!internal::map_build_tried) {
+        internal::map_build_tried = true;
+        internal::real_map_build = reinterpret_cast<internal::MapBuild>(internal::map_build.Install(&internal::HookMapBuild));
+      }
+    } else if (internal::map_build.Installed()) {
+      internal::map_build.Remove();
+      internal::map_build_tried = false;
     }
   }
 

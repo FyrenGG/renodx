@@ -1,6 +1,8 @@
-// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
-// Description: Imports "../shared.h" for the effective RenoDX option gates and injected constants used below.
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 2.06.00]
+// Description: Imports "../shared.h" for the effective RenoDX option gates and injected constants used below,
+//              and the sky's night darkening curve (NightSkyAttenuation) from sky_dawn_dusk_common.hlsli.
 #include "../shared.h"
+#include "../sky-atmospheric/sky_dawn_dusk_common.hlsli"
 // RenoDX: <<< [Patch: RenoDXDependencyBindings]
 struct ManyLightsData {
   float4 _position;
@@ -2680,22 +2682,19 @@ float4 main(
       _3053 = _2183;
       _3054 = _2184;
     }
-    // RenoDX: >>> [Patch: RefractionNightInscatterAttenuation] [Version: 1.16.00]
-    // Description: _3052/_3053/_3054 are the atmospheric in-scattering terms that this refraction
-    //              pass adds on top of the refracted scene colour for water, ice and other special
-    //              refraction surfaces. When the night sky attenuation feature is enabled, the sky
-    //              itself is darkened in a separate pass, but this in-scattering is computed from
-    //              the unmodified atmosphere constants and therefore stays at daytime brightness -
-    //              refracting surfaces end up glowing brighter than the sky behind them at night.
-    //              This block scales the in-scattering by sun elevation: fully unattenuated while
-    //              the sun is at or above the horizon, ramping to 15% once the sun is more than
-    //              about 14 degrees below it, matching the separate sky darkening.
-    if (NIGHT_SKY_ATTENUATION == 1.f) {
-      float _nightFactor = saturate(-_sunDirection.y * 4.0f);
-      float _nightAtten = lerp(1.0f, 0.15f, _nightFactor);
-      _3052 *= _nightAtten;
-      _3053 *= _nightAtten;
-      _3054 *= _nightAtten;
+    // RenoDX: >>> [Patch: RefractionNightInscatterAttenuation] [Version: 2.06.00]
+    // Description: _3052/_3053/_3054 are the in-scattering (aerial perspective and fog) that this pass
+    //              adds between the camera and refracting surfaces such as water, ice and glass.
+    //              They are computed here from the atmosphere constants and the fog volume, so the
+    //              sky pass darkening never reaches them and the water would glow brighter than the
+    //              night sky above it. This block applies the sky's own curve (NightSkyAttenuation):
+    //              10% while the sun is below about +5 degrees, rising to full brightness by +10
+    //              degrees. With Darker Nights/Dawn/Dusk off the curve returns 1.
+    {
+      float _nightSkyAtten = NightSkyAttenuation(_sunDirection.y);
+      _3052 *= _nightSkyAtten;
+      _3053 *= _nightSkyAtten;
+      _3054 *= _nightSkyAtten;
     }
     // RenoDX: <<< [Patch: RefractionNightInscatterAttenuation]
     _3064 = (_122 == 24);

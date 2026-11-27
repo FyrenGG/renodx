@@ -65,6 +65,24 @@ float3 ApplyPurkinjeShift(float3 lightColor, float sunElevation, bool isMoonActi
   return lerp(lightColor, shifted, active);
 }
 
+// --- Direct moonlight shift ahead of a second conversion ---
+// For a light colour that the game still converts to its custom space once
+// more before use (the conversion Direct Light Color Fix skips). The shift
+// lands on the light as it will reach the surface: after that conversion
+// when it runs (conversionSkipped false), directly otherwise. The result is
+// handed back in the space the following code expects. Returns the input
+// unchanged whenever the shift is inactive.
+float3 ApplyPurkinjeShiftBeforeConversion(float3 lightColor, float sunElevation, bool isMoonActive, bool conversionSkipped) {
+  if (!(PURKINJE_EFFECT == 1.f && isMoonActive && PurkinjeNightFactor(sunElevation) > 0.f)) {
+    return lightColor;
+  }
+  if (conversionSkipped) {
+    return ApplyPurkinjeShift(lightColor, sunElevation, isMoonActive);
+  }
+  float3 arriving = mul(CUSTOM_CS_MAT, lightColor);
+  return mul(CUSTOM_CS_INV, ApplyPurkinjeShift(arriving, sunElevation, isMoonActive));
+}
+
 // --- Post process shift (full screen, BT.709 input) ---
 // catches everything the per light shift misses: ambient GI, fog, voxel GI.
 // luminance gated so torches and campfires stay warm but still shift a bit

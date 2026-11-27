@@ -1,6 +1,7 @@
 // RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
-// Description: Imports "../shared.h" for the effective RenoDX option gates and injected constants used below.
+// Description: Imports "../shared.h" for the effective RenoDX option gates and injected constants, and "purkinje_common.hlsli" for the moonlight shift, used below.
 #include "../shared.h"
+#include "../lighting/purkinje_common.hlsli"
 // RenoDX: <<< [Patch: RenoDXDependencyBindings]
 struct SurfelData {
   uint _baseColor;
@@ -4282,6 +4283,18 @@ void main(
       _3418 = _3402;
     }
     _3428 = float(half(saturate(_3418) * 0.31830987f)) * ((min(_2996, _3078) * 0.5f) * _3193);
+    // RenoDX: >>> [Patch: PurkinjeDirectLight] [Version: 2.06.00]
+    // Description: Gives moonlight that reaches a ray traced bounce hit the same scotopic blue shift that direct moonlight gets on screen. The shift acts on the light colour before the surface colour multiplies it, and it lands on the light as it arrives: after the second working-space conversion below when that runs, directly when Direct Light Color Fix skips it. The moon predicate is this shader's own sun-versus-moon rule. Off, daytime and sunlight leave the value untouched.
+    if (PURKINJE_EFFECT == 1.f) {
+      float3 _rndx_purkinje_light = ApplyPurkinjeShiftBeforeConversion(
+          float3(_3384, _3385, _3386), _sunDirection.y,
+          (_sunDirection.y <= 0.0f) && (_sunDirection.y <= _moonDirection.y),
+          DIRECT_LIGHT_MATRIX_FIX != 0.f);
+      _3384 = _rndx_purkinje_light.x;
+      _3385 = _rndx_purkinje_light.y;
+      _3386 = _rndx_purkinje_light.z;
+    }
+    // RenoDX: <<< [Patch: PurkinjeDirectLight]
     // RenoDX: >>> [Patch: DirectLightMatrixFix] [Version: 1.16.00]
     // Description: The game converts the direct beam's transmittance to working space a second time here, on a value the lines above already converted; because the matrix rows sum to one that second pass only desaturates. On uses the single conversion, so low-sun light keeps the colour of the sky it arrives through, while every other factor of the term is unchanged. Off is the exact vanilla double conversion.
     _3430 = (_3428 * ((DIRECT_LIGHT_MATRIX_FIX != 0.f) ? _3384 : (((_3384 * 0.61312f) + (_3385 * 0.33951f)) + (_3386 * 0.04737f)))) * float(_3415);
@@ -4627,6 +4640,18 @@ void main(
       _4179 = _4177 * (((_4101 * 0.91636f) + (_4100 * 0.0702f)) + (_4102 * 0.01345f));
       _4180 = _4177 * (((_4101 * 0.10958f) + (_4100 * 0.02062f)) + (_4102 * 0.8698f));
       _4196 = ((max(0.0f, (0.3f - dot(float3(_130, _131, _132), float3(_3468, _3469, _3470)))) * 0.15734209f) * saturate(min(_3857, _3916))) * _4029;
+      // RenoDX: >>> [Patch: PurkinjeDirectLight] [Version: 2.06.00]
+      // Description: Gives moonlight that reaches a ray traced bounce hit the same scotopic blue shift that direct moonlight gets on screen. The shift acts on the light colour before the surface colour multiplies it, and it lands on the light as it arrives: after the second working-space conversion below when that runs, directly when Direct Light Color Fix skips it. The moon predicate is this shader's own sun-versus-moon rule. Off, daytime and sunlight leave the value untouched.
+      if (PURKINJE_EFFECT == 1.f) {
+        float3 _rndx_purkinje_light = ApplyPurkinjeShiftBeforeConversion(
+            float3(_4178, _4179, _4180), _sunDirection.y,
+            (_sunDirection.y <= 0.0f) && (_sunDirection.y <= _moonDirection.y),
+            DIRECT_LIGHT_MATRIX_FIX != 0.f);
+        _4178 = _rndx_purkinje_light.x;
+        _4179 = _rndx_purkinje_light.y;
+        _4180 = _rndx_purkinje_light.z;
+      }
+      // RenoDX: <<< [Patch: PurkinjeDirectLight]
       // RenoDX: >>> [Patch: DirectLightMatrixFix] [Version: 1.16.00]
       // Description: The game converts this direct beam's transmittance to working space a second time here, on a value the lines above already converted; because the matrix rows sum to one that second pass only desaturates. On uses the single conversion, so low-sun light keeps the colour of the sky it arrives through, while every other factor of the term is unchanged. Off is the exact vanilla double conversion. The neighbouring conversion in the same product is applied to a separately derived vector and stays vanilla in both states.
       _4207 = (((_4196 * (((_3936 * 0.61312f) + (_3937 * 0.33951f)) + (_3938 * 0.04737f))) * ((DIRECT_LIGHT_MATRIX_FIX != 0.f) ? _4178 : (((_4178 * 0.61312f) + (_4179 * 0.33951f)) + (_4180 * 0.04737f)))) + _3445);
@@ -5500,6 +5525,18 @@ void main(
       _5901 = _5035 * 20.0f;
       _5902 = _5901 * _5901;
       _5911 = (((exp2(_5902 * -0.48089835f) * 3.0f) + exp2(_5902 * -1.442695f)) * 0.25f) * (saturate(min(_5816, _5898)) * _5148);
+      // RenoDX: >>> [Patch: PurkinjeDirectLight] [Version: 2.06.00]
+      // Description: Gives moonlight that reaches a ray traced bounce hit the same scotopic blue shift that direct moonlight gets on screen. The shift acts on the light colour before the surface colour multiplies it, and it lands on the light as it arrives: after the second working-space conversion below when that runs, directly when Direct Light Color Fix skips it. The moon predicate is this shader's own sun-versus-moon rule. Off, daytime and sunlight leave the value untouched.
+      if (PURKINJE_EFFECT == 1.f) {
+        float3 _rndx_purkinje_light = ApplyPurkinjeShiftBeforeConversion(
+            float3(_5346, _5347, _5348), _sunDirection.y,
+            (_sunDirection.y <= 0.0f) && (_sunDirection.y <= _moonDirection.y),
+            DIRECT_LIGHT_MATRIX_FIX != 0.f);
+        _5346 = _rndx_purkinje_light.x;
+        _5347 = _rndx_purkinje_light.y;
+        _5348 = _rndx_purkinje_light.z;
+      }
+      // RenoDX: <<< [Patch: PurkinjeDirectLight]
       // RenoDX: >>> [Patch: DirectLightMatrixFix] [Version: 1.16.00]
       // Description: The game converts this direct beam's transmittance to working space a second time here, on a value the lines above already converted; because the matrix rows sum to one that second pass only desaturates. On uses the single conversion, so low-sun light keeps the colour of the sky it arrives through, while every other factor of the term is unchanged. Off is the exact vanilla double conversion.
       _5916 = ((DIRECT_LIGHT_MATRIX_FIX != 0.f) ? (_5911 * _5346) : (_5911 * (((_5346 * 0.61312f) + (_5347 * 0.33951f)) + (_5348 * 0.04737f))));

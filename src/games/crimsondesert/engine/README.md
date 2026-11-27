@@ -18,6 +18,8 @@ Change the half that limits the result. When both do, one menu row switches both
 | `settings.hpp` | `Field<T>`: one field of the game's renderer settings (which passes run, with which variants), by name. |
 | `engine.hpp` | `Tick` once per present, `Unload`. The add-on calls only these. Holds the switch for the development tools. |
 | `shadows.hpp` | The engine half of the shadow rows: character shadow distance and count, the flash fix, the reach of the per-frame sun shadow maps, what the micro shadows need from the game's settings. |
+| `performance.hpp` | Rows of the Performance section that are renderer settings of the game's own: Sun Shadow Map Passes (one field). |
+| `mip_bias.hpp` | Texture Sharpness: the game's own DLSS limit on the material samplers' mip bias (one option); the bias global for the status lines. |
 | `culling.hpp` | What the game leaves undrawn: the Distant Terrain Flash Fix (one renderer setting). |
 | `world.hpp` | Development tools: rows for the game's detail distance options. |
 | `console.hpp` | Development tools: `renodx-engine.txt` next to the game's exe, read again when it changes. Try an option, a settings field or code bytes while the game runs. |

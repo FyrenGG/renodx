@@ -17,6 +17,7 @@
 #include "./culling.hpp"
 #include "./performance.hpp"
 #include "./shadows.hpp"
+#include "./mip_bias.hpp"
 #if RENODX_CRIMSONDESERT_DEV_TOOLS
 #include "./console.hpp"
 #include "./launch.hpp"
@@ -32,6 +33,7 @@ inline void Tick(bool game_values) {
   shadows::Tick(game_values);
   culling::Tick(game_values);
   performance::Tick(game_values);
+  mip_bias::Tick(game_values);
 #if RENODX_CRIMSONDESERT_DEV_TOOLS
   world::Tick(game_values);
   probe::Tick();

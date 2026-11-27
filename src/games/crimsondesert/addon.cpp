@@ -2210,6 +2210,22 @@ renodx::utils::settings::Settings settings = {
         .is_visible = []() { return current_settings_mode == rendering_group; },
     },
     new renodx::utils::settings::Setting{
+        .key = "TextureSharpness",
+        .binding = &renodx::games::crimsondesert::engine::mip_bias::corrected,
+        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
+        .default_value = 0.f,
+        .can_reset = true,
+        .label = "Texture Sharpness",
+        .section = "World / Materials",
+        .tooltip = "How sharp textures are sampled when the game renders below screen size (DLSS).\n"
+                   "Vanilla = the game's own limit. Corrected = the sharpness DLSS is meant to use; may shimmer on fine patterns.",
+        .labels = {"Vanilla", "Corrected"},
+        .tint = rendering,
+        .is_enabled = []() { return renodx::games::crimsondesert::engine::mip_bias::Available(); },
+        .is_global = true,
+        .is_visible = []() { return current_settings_mode == rendering_group; },
+    },
+    new renodx::utils::settings::Setting{
         .key = "FoliageImprovements",
         .binding = &shader_injection.custom_flags,
         .value_type = renodx::utils::settings::SettingValueType::INTEGER,
@@ -3878,6 +3894,7 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
               for (const std::string& line : renodx::games::crimsondesert::engine::StatusLines()) {
                 debug_log::Write("engine: %s", line.c_str());
               }
+              debug_log::Write("engine: %s", renodx::games::crimsondesert::engine::mip_bias::StatusLine().c_str());
               const int read = shadow_rows::far_rt_read.load();
               debug_log::Write("engine: far ray traced shadows: %s at launch, library %s",
                                read == 2 ? "asked for" : read == 1 ? "not asked for" : "not decided yet",

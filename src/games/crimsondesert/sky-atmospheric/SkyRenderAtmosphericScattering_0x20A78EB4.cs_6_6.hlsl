@@ -6652,7 +6652,18 @@ void main(
           _5368 = _mieScatterColor.x;
           _5369 = _mieScatterColor.y;
           _5370 = _mieScatterColor.z;
-          _5373 = ((_5278 * 1.5915493e-06f) * (((1.0f - _5354) * 3.0f) / ((_5354 + 2.0f) * 2.0f))) * (_230 / exp2(log2((_5354 + 1.0f) - (_5353 * _232)) * 1.5f));
+          // RenoDX: >>> [Patch: DawnDuskImprovements] [Version: 2.06.00]
+          // Description: Sun Mie in-scatter of each ray-march step, computed with the dawn/dusk-boosted
+          //              Henyey-Greenstein g so the glow around a low sun is as strong on this sky path
+          //              as on the far-field and final segments. The Off branch is the native assignment.
+          [branch]
+          if (DAWN_DUSK_IMPROVEMENTS == 1.f) {
+            float _rndx_mie_g2_5373 = _boostedMieG * _boostedMieG;
+            _5373 = ((_5278 * 1.5915493e-06f) * (((1.0f - _rndx_mie_g2_5373) * 3.0f) / ((_rndx_mie_g2_5373 + 2.0f) * 2.0f))) * (_230 / exp2(log2((_rndx_mie_g2_5373 + 1.0f) - (_boostedMieG * _232)) * 1.5f));
+          } else {
+            _5373 = ((_5278 * 1.5915493e-06f) * (((1.0f - _5354) * 3.0f) / ((_5354 + 2.0f) * 2.0f))) * (_230 / exp2(log2((_5354 + 1.0f) - (_5353 * _232)) * 1.5f));
+          }
+          // RenoDX: <<< [Patch: DawnDuskImprovements]
           _5383 = _5338 * (((_240 * 64.0f) * _1574) * _5219);
           _5391 = (_258 * 2.0f) * _2615;
           _5394 = ((_5391 * _5216) * _5325) * _5342;

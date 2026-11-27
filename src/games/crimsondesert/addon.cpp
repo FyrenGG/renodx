@@ -2933,6 +2933,22 @@ renodx::utils::settings::Settings settings = {
         .is_visible = []() { return current_settings_mode == rendering_group; },
     },
     new renodx::utils::settings::Setting{
+        .key = "SplitShadowMaps",
+        .binding = &renodx::games::crimsondesert::engine::performance::split_shadow_maps,
+        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
+        .default_value = 0.f,
+        .can_reset = true,
+        .label = "Sun Shadow Map Passes",
+        .section = "Performance",
+        .tooltip = "Vanilla draws the two sun shadow maps in one pass. Split draws them one after the other,\n"
+                   "faster with a long Shadow Map Reach.",
+        .labels = {"Vanilla", "Split"},
+        .tint = rendering,
+        .is_enabled = []() { return renodx::games::crimsondesert::engine::performance::Available(); },
+        .is_global = true,
+        .is_visible = []() { return current_settings_mode == rendering_group; },
+    },
+    new renodx::utils::settings::Setting{
         .value_type = renodx::utils::settings::SettingValueType::TEXT,
         .label = "Experimental settings may change, break, or be removed at any time.\n",
         .section = "Experimental Presets",

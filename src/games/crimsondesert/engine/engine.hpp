@@ -15,6 +15,7 @@
 #include "./options.hpp"
 #include "./settings.hpp"
 #include "./culling.hpp"
+#include "./performance.hpp"
 #include "./shadows.hpp"
 #if RENODX_CRIMSONDESERT_DEV_TOOLS
 #include "./console.hpp"
@@ -30,6 +31,7 @@ namespace renodx::games::crimsondesert::engine {
 inline void Tick(bool game_values) {
   shadows::Tick(game_values);
   culling::Tick(game_values);
+  performance::Tick(game_values);
 #if RENODX_CRIMSONDESERT_DEV_TOOLS
   world::Tick(game_values);
   probe::Tick();

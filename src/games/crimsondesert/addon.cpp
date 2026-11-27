@@ -1884,11 +1884,12 @@ renodx::utils::settings::Settings settings = {
         .section = "Post Processing",
         // Vanilla only scales the game's own sharpener, which lives in the standalone
         // finals 0x1F3C5534 / 0xCE7E61B9 (SDR) and 0x8EF1F316 / 0xE80E776F (HDR).
-        // With frame generation running the game draws its final through 0xB690521D /
-        // 0xCED7213B (SDR) or 0x3D3715EC / 0x442C4FA8 (HDR) instead, which have no
-        // sharpener and no depth input, and SDR DLAA skips the standalone final, so
-        // Vanilla has nothing to scale in those modes (2.05 debug logs).
-        .tooltip = "Selects Vanilla or RCAS sharpening. (DLAA and frame generation support RCAS only)",
+        // With frame generation running and the game's Sharpen Before Frame Generation
+        // option on, the game keeps drawing the standalone final. With that option off it
+        // draws its final through 0xB690521D / 0xCED7213B (SDR) or 0x3D3715EC / 0x442C4FA8
+        // (HDR) instead, which have no sharpener and no depth input, and SDR DLAA skips the
+        // standalone final, so Vanilla has nothing to scale in those modes.
+        .tooltip = "Selects Vanilla or RCAS sharpening. (DLAA, and frame generation with the game's Sharpen Before Frame Generation off, support RCAS only)",
         .labels = {"Vanilla", "RCAS"},
         .tint = effects,
         .is_visible = []() { return current_settings_mode == effects_group; },
@@ -1899,7 +1900,7 @@ renodx::utils::settings::Settings settings = {
         .default_value = 0.f,
         .label = "Sharpening",
         .section = "Post Processing",
-        .tooltip = "Adjusts sharpening strength. 100 = Vanilla. (DLAA and frame generation require RCAS type)",
+        .tooltip = "Adjusts sharpening strength. 100 = Vanilla. (DLAA, and frame generation with the game's Sharpen Before Frame Generation off, require RCAS type)",
         .tint = effects,
         // Typed values above the visible slider range persist across restarts up to
         // 200 (the load clamp uses max, the slider shows slider_max). Values above
@@ -2243,7 +2244,6 @@ renodx::utils::settings::Settings settings = {
         .tooltip = "Enables material/lighting improvements:\n"
                    "- Smooth terminator for direct lighting\n"
                    "- Geometric specular anti aliasing\n"
-                   "- Water/ice refraction surface shadowing\n"
                    "Disabled until Ray Reconstruction / Ray Regeneration is detected.",
         .labels = {"Off", "On"},
         .tint = wiprendering,

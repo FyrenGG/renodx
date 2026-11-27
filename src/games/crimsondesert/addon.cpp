@@ -55,11 +55,14 @@ float renodx_active = 1.f;
 // RR Menu Noise Fix (rr_menu_reset.hpp): read on the present thread, off by default.
 float rr_menu_noise_fix = 1.f;
 
-// VRS is always disabled — forces full resolution 1x1 shading rate
-// Decomp breaks shaders that use VRS so we hardcode to avoid issues
-// with missing or transparent shaders like foliage
+// VRS is disabled by default: forces full resolution 1x1 shading rate.
+// Decomp broke shaders that use VRS (missing or transparent foliage); the replaced foliage vertex
+// shaders write the game's per-primitive rate again, so the Variable Rate Shading row can hand the
+// rates back to the game. Measured at the Demeniss rooftop: about 0.7% of the frame.
 
 float disable_vrs = 1.f;
+// Variable Rate Shading row: 0 = full rate everywhere (the override below), 1 = the game's own rates.
+float game_vrs = 0.f;
 float disable_ui_shaders = 0.f;
 
 // --- VRS override via pre-draw injection ---
@@ -116,7 +119,7 @@ static void OnVRSPreDraw(reshade::api::command_list* cmd_list) {
   // override is enough to restore native VRS: a reset command list defaults to 1X1 with
   // {PASSTHROUGH, PASSTHROUGH}, which forwards the game's per-primitive and per-tile rates.
   if (renodx_active == 0.f) return;
-  if (disable_vrs == 0.f) return;
+  if (disable_vrs == 0.f || game_vrs != 0.f) return;
 
   // Fast path: already determined VRS is unsupported on this GPU
   int state = vrs_resolve_state.load(std::memory_order_relaxed);
@@ -2914,6 +2917,21 @@ renodx::utils::settings::Settings settings = {
         .is_visible = []() { return false; },
     },
 #endif
+    new renodx::utils::settings::Setting{
+        .key = "VariableRateShading",
+        .binding = &game_vrs,
+        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
+        .default_value = 0.f,
+        .can_reset = true,
+        .label = "Variable Rate Shading",
+        .section = "Performance",
+        .tooltip = "The game shades leaves and grass at a lower rate to save time.\n"
+                   "Off = everything at full rate. Vanilla = the game's own, faster.",
+        .labels = {"Off", "Vanilla"},
+        .tint = rendering,
+        .is_global = true,
+        .is_visible = []() { return current_settings_mode == rendering_group; },
+    },
     new renodx::utils::settings::Setting{
         .value_type = renodx::utils::settings::SettingValueType::TEXT,
         .label = "Experimental settings may change, break, or be removed at any time.\n",

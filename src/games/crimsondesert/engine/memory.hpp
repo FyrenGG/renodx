@@ -210,14 +210,18 @@ inline uint8_t* Rel32Target(const uint8_t* at) {
   return const_cast<uint8_t*>(at) + 4 + displacement;
 }
 
-// The start of the game function that holds `inside`, from the game's own exception table.
+// The start of the game function that holds `inside`, from the code bytes alone: the nearest 16-byte boundary at or
+// before it that follows int3 padding (0xCC), searched back at most 64 KiB. The exe's exception table lies in a section
+// of the copy protection and is never read. A wrong start is caught by the caller's check of the declared first bytes.
 inline uint8_t* FunctionStart(uint8_t* inside) {
   if (inside == nullptr || !InCode(inside, 1)) return nullptr;
-  DWORD64 image_base = 0;
-  const PRUNTIME_FUNCTION function = RtlLookupFunctionEntry(reinterpret_cast<DWORD64>(inside), &image_base, nullptr);
-  if (function == nullptr) return nullptr;
-  auto* start = reinterpret_cast<uint8_t*>(image_base + function->BeginAddress);
-  return InCode(start, 16) ? start : nullptr;
+  auto at = reinterpret_cast<uintptr_t>(inside) & ~static_cast<uintptr_t>(15);
+  for (int steps = 0; steps < 4096; ++steps, at -= 16) {
+    auto* start = reinterpret_cast<uint8_t*>(at);
+    if (!InCode(start - 1, 17)) return nullptr;
+    if (start[-1] == 0xCC) return start;
+  }
+  return nullptr;
 }
 
 // One thing the add-on touches in the game.

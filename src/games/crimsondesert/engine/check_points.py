@@ -9,8 +9,8 @@ each one against an exe FILE, without running the game:
   Constant    its pattern must match once, and the address behind the pattern's relative address must lie in the
               read-only data (the second section) and hold the declared value. That the value has one reader is not
               checked here: establish it again by hand when the pattern or the address moves;
-  EntryWrap   its pattern must match once, and the function that holds the match (from the exe's exception table)
-              must start with the declared bytes;
+  EntryWrap   its pattern must match once, and the function that holds the match (the nearest 16-byte boundary
+              before it that follows int3 padding, as the add-on finds it) must start with the declared bytes;
   Option      the game must register an option with that hash, and the default its initializer stores must be the
               declared one;
   patterns that are only searched (the option registry) must match once.
@@ -74,29 +74,17 @@ def file_offset(rva):
     return None
 
 
-# The exception table (data directory 3): sorted RUNTIME_FUNCTION records {begin, end, unwind}.
-exc_rva, exc_size = struct.unpack_from("<2I", data, optional + 112 + 3 * 8)
-exc_off = file_offset(exc_rva)
-functions = []
-if exc_off is not None:
-    for i in range(exc_size // 12):
-        begin, end, _ = struct.unpack_from("<3I", data, exc_off + i * 12)
-        if begin:
-            functions.append((begin, end))
-functions.sort()
-
-
+# Function starts come from the code bytes, as in the add-on (memory.hpp FunctionStart): the nearest 16-byte boundary
+# at or before the address that follows int3 padding (0xCC). The exe's exception table lies in a section of the copy
+# protection and is never read.
 def function_of(rva):
-    lo, hi = 0, len(functions) - 1
-    while lo <= hi:
-        mid = (lo + hi) // 2
-        begin, end = functions[mid]
-        if rva < begin:
-            hi = mid - 1
-        elif rva >= end:
-            lo = mid + 1
-        else:
-            return begin, end
+    at = (rva - code_rva) & ~15
+    for _ in range(4096):
+        if at < 1:
+            return None
+        if code[at - 1] == 0xCC:
+            return code_rva + at, None
+        at -= 16
     return None
 
 
@@ -242,8 +230,7 @@ elif options:
             report(False, "option", name, "hash found, descriptor not decoded")
             continue
         descriptor = code_rva + k + 7 + struct.unpack_from("<i", code, k + 3)[0]
-        function = function_of(code_rva + call)
-        end = (function[1] - code_rva) if function else call + 400
+        end = call + 400
         stored = None
         last_float = None
         q = call + 5

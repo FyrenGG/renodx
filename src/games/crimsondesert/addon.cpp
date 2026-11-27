@@ -723,6 +723,25 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
            && LOCAL_LIGHT_SATURATION == 1.f;
   });
 
+  // Auto Exposure Vanilla: the bloom chain's replacements only switch the bloom decode to the RenoDX
+  // exposure (Auto Exposure Custom or Perceptual) and scale by Bloom Strength and Lens Flare Strength,
+  // an exact multiply by 1 at 100. BloomDownsample (0x47E69540) has only the exposure block.
+  attach_vanilla_state_decline({0x47E69540u}, []() {
+    return IMPROVED_AUTO_EXPOSURE == 0.f;
+  });
+  attach_vanilla_state_decline({0xC7E0CAC5u}, []() {
+    return IMPROVED_AUTO_EXPOSURE == 0.f && LENS_FLARE_STRENGTH == 1.f;
+  });
+  // MotionBlur (0x17A8D843, 0xEA3A22FE) mixes the bloom in; where the Motion Blur switch exists it also
+  // scales the blur by it.
+  attach_vanilla_state_decline({0x17A8D843u, 0xEA3A22FEu}, []() {
+    return IMPROVED_AUTO_EXPOSURE == 0.f && BLOOM_STRENGTH == 1.f
+#ifdef CUSTOM_FLAGS2__MOTION_BLUR_OFF
+           && CUSTOM_MOTION_BLUR == 1.f
+#endif
+        ;
+  });
+
   AttachReplacementMasterGate(shaders);
 
   return shaders;

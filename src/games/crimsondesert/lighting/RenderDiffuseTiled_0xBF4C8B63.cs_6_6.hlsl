@@ -343,12 +343,6 @@ void main(
   uint3 SV_GroupThreadID : SV_GroupThreadID,
   uint SV_GroupIndex : SV_GroupIndex
 ) {
-  // RenoDX: >>> [Patch: FoliageTransmissionState] [Version: 1.16.00]
-  // Description: Declares per-invocation foliage transmission accumulators at main-function scope so the structurally consolidated lighting branch can write them and the later clean-decompile output join can consume them. They remain zero when the gated hook does not run.
-  float _rndx_foliageTransR = 0.0f;
-  float _rndx_foliageTransG = 0.0f;
-  float _rndx_foliageTransB = 0.0f;
-  // RenoDX: <<< [Patch: FoliageTransmissionState]
   int _65;
   int _66;
   int4 _74;
@@ -2885,38 +2879,6 @@ void main(
       _3593 = 0.0f;
       _3594 = 0.0f;
     }
-    // RenoDX: >>> [Patch: FoliageTransmission] [Version: 1.16.00]
-    // Description: Vanilla shades foliage stencil materials (stencil ids 12..18) with an opaque
-    //              diffuse lobe, so leaves lit from behind go black instead of glowing. This block
-    //              adds a back-lit transmission term for those materials on the direct-light path
-    //              this shader takes when the material table is not consulted: the helper returns the
-    //              light that passes through the leaf, which is accumulated into the resolved direct
-    //              diffuse further down, plus a replacement scale for the front-facing diffuse lobe so
-    //              total energy stays bounded. When the helper reports no scale, a wrapped-diffuse
-    //              fallback derived from the raw N.L is used instead. Gated by FOLIAGE_TRANSMISSION;
-    //              at 0 the transmission accumulators stay zero and the vanilla diffuse term is
-    //              untouched.
-    if (FOLIAGE_TRANSMISSION > 0.0f && ((uint)(_112 - 12) < 7u)) {
-      FoliageTransmissionResult _rndx_ftResult = FoliageTransmission(
-          float3(_1143, _1145, _1147),
-          float3(_3397, _3398, _3399),
-          float3(_3339, _3340, _3341),
-          _3412,
-          float3(_3490, _3491, _3492),
-          float3(_2970, _2971, _2972),
-          float3(_3401, _3402, _3403),
-          FOLIAGE_TRANSMISSION_THICKNESS);
-      _rndx_foliageTransR = _rndx_ftResult.transmission.x;
-      _rndx_foliageTransG = _rndx_ftResult.transmission.y;
-      _rndx_foliageTransB = _rndx_ftResult.transmission.z;
-      if (_rndx_ftResult.diffuseScale > 0.0f) {
-        _3467 *= _rndx_ftResult.diffuseScale;
-      } else {
-        float _rndx_wrap = 0.25f * (1.0f - FOLIAGE_TRANSMISSION_THICKNESS);
-        _3467 = max(0.0f, (_3412 + _rndx_wrap) / (1.0f + _rndx_wrap)) * 0.31830987334251404f * 0.75f;
-      }
-    }
-    // RenoDX: <<< [Patch: FoliageTransmission]
     if (or(_3325, (_3468 == 6))) {
       _3603 = ((max(0.0f, (0.3f - _3412)) * 0.23190688f) + _3467);
     } else {
@@ -2935,11 +2897,28 @@ void main(
     _3624 = (_3618 * _3401) + (_1933 * _1875);
     _3625 = (_3619 * _3402) + (_1934 * _1875);
     _3626 = (_3620 * _3403) + (_1935 * _1875);
-    // RenoDX: >>> [Patch: FoliageTransmission] [Version: 1.16.00]
-    // Description: Adds the gated foliage transmission accumulated above to the three clean-decompile direct-diffuse outputs after all native component equations have completed. With the feature disabled the accumulators are zero, so this insertion is exactly neutral.
-    _3624 += _rndx_foliageTransR;
-    _3625 += _rndx_foliageTransG;
-    _3626 += _rndx_foliageTransB;
+    // RenoDX: >>> [Patch: FoliageTransmission] [Version: 2.06.00]
+    // Description: Thin leaves and grass (stencil ids 12..18) let part of the sun or moon light through
+    //              to the side the camera sees. The game gives foliage only a soft back-light term that
+    //              ignores where the camera is, so plants seen against a low sun look no brighter than
+    //              with the sun behind the viewer. This adds the light scattered forward through the leaf
+    //              toward the camera, scaled by the scene shadow and the light colour, so it appears only
+    //              where the light reaches the plant and is zero once the light is beside or behind the
+    //              camera. The helper caps it so the front lobe, the game's back-light term and this
+    //              together never exceed what a white surface facing the light returns. The sums below
+    //              are direct diffuse light before the surface colour, which the game applies later.
+    if (FOLIAGE_TRANSMISSION > 0.0f && ((uint)(_112 - 12) < 7u)) {
+      float3 _rndx_ft = FoliageTransmission(
+          float3(_1143, _1145, _1147),
+          float3(_3397, _3398, _3399),
+          float3(_3339, _3340, _3341),
+          _3412,
+          float3(_2970, _2971, _2972),
+          float3(_3401, _3402, _3403));
+      _3624 += _rndx_ft.x;
+      _3625 += _rndx_ft.y;
+      _3626 += _rndx_ft.z;
+    }
     // RenoDX: <<< [Patch: FoliageTransmission]
     _3628 = _frameNumber.x;
     _3629 = (uint)((uint)(_3628)) * (uint)(13);

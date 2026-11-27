@@ -29,10 +29,12 @@ static const float FC_L_FULL             = 0.75f;   // OkLab L at which lightnes
 // Transmission constants
 // ============================================================================
 
-static const float  FT_DISTORTION      = 0.3f;
-static const float  FT_POWER           = 2.f;
-static const float  FT_AMBIENT         = 0.1f;
-static const float3 FT_SUBSURFACE_TINT = float3(0.85f, 1.f, 0.55f);
+static const float  FT_DISTORTION      = 0.3f;    // how far the surface normal bends the light direction
+static const float  FT_POWER           = 2.f;     // width of the forward lobe around the line through the light
+static const float  FT_TRANSMITTANCE   = 0.5f;    // share of the arriving light a thin leaf passes on
+static const float3 FT_SUBSURFACE_TINT = float3(0.85f, 1.f, 0.55f);  // chlorophyll passes 550-600 nm best
+static const float  FT_INV_PI          = 0.31830987f;
+static const float  FT_GAME_BACK_SLOPE = 0.23190688f;  // the game's own foliage back-light slope
 
 // ============================================================================
 // Colour self gating
@@ -154,50 +156,43 @@ float3 FoliageColorCorrect(float3 baseColor, float3 sunDir,
 }
 
 // ============================================================================
-// Frostbite style thin translucency
+// Thin foliage transmission
 // ----------------------------------------------------------------------------
-// View dependent transmission with normal distortion, subsurface colour
-// tint (chlorophyll transmits 550-600nm), and wrapped diffuse for
-// energy conservation.
+// Thin leaves and grass blades pass part of the light that reaches their
+// lit side through to the other side, scattered mostly onward along the
+// light's path. Seen against a low sun or the moon they glow; seen with the
+// light beside or behind the viewer they do not.
 //
-// Based on Barre Brisebois & Bouchard, GDC 2011
+// The lobe is the view dependent thin translucency of Barre-Brisebois and
+// Bouchard (GDC 2011): the light direction is bent slightly by the normal and
+// the view's alignment with the line through the light is raised to a power.
+// The game already lights foliage from behind with a term that ignores the
+// view, max(0, 0.3 - N.L) * FT_GAME_BACK_SLOPE. The result is capped so that
+// term, the front Lambert lobe and this lobe together stay at or below 1/pi,
+// the response of a white surface facing the light: a back-lit leaf is never
+// brighter than the same leaf turned to face the light.
+//
+// Returns light in the units of the game's direct diffuse sum, before the
+// surface colour is applied (the caller's sum is multiplied by it later).
+//   V           surface to camera, unit length
+//   L           surface to the sun or moon, unit length
+//   N           the normal the game's N.L uses
+//   NdotL       the game's N.L for this light
+//   shadowColor g_sceneShadowColor RGB: how much of the light reaches here
+//   lightColor  the sun or moon colour the game lights the surface with
 // ============================================================================
 
-struct FoliageTransmissionResult {
-  float3 transmission;
-  float  diffuseScale;
-};
+float3 FoliageTransmission(float3 V, float3 L, float3 N, float NdotL,
+                           float3 shadowColor, float3 lightColor) {
+  float3 throughDir = -normalize(L + N * FT_DISTORTION);
+  float  lobe       = pow(saturate(dot(V, throughDir)), FT_POWER);
 
-FoliageTransmissionResult FoliageTransmission(
-    float3 V, float3 L, float3 N, float NdotL,
-    float3 baseColor, float3 shadowColor, float3 lightLum,
-    float thickness) {
+  float gameBack = max(0.f, 0.3f - NdotL) * FT_GAME_BACK_SLOPE;
+  float front    = saturate(NdotL) * FT_INV_PI;
+  float headroom = max(0.f, FT_INV_PI - front - gameBack);
 
-  FoliageTransmissionResult result;
-  result.transmission = 0.f;
-  result.diffuseScale = 1.f;
-
-  float3 vLTLight = L + N * FT_DISTORTION;
-  float  fLTDot   = pow(saturate(dot(V, -vLTLight)), FT_POWER) * FOLIAGE_TRANSMISSION_STRENGTH;
-  float  fLT      = (fLTDot + FT_AMBIENT) * (1.f - thickness);
-
-  float3 transColor = baseColor * FT_SUBSURFACE_TINT;
-  result.transmission = fLT * transColor * shadowColor * lightLum;
-
-  // Wrapped diffuse for energy conservation
-  float wrap        = 0.25f * (1.f - thickness);
-  float wrappedNdotL = max(0.f, (NdotL + wrap) / (1.f + wrap));
-  float vanillaNdotL = saturate(NdotL);
-  float energyScale  = lerp(1.f, 0.75f, 1.f - thickness);
-
-  if (vanillaNdotL > 0.01f) {
-    result.diffuseScale = (wrappedNdotL / vanillaNdotL) * energyScale;
-  } else {
-    // At the terminator, signal caller to use wrappedNdotL directly
-    result.diffuseScale = 0.f;
-  }
-
-  return result;
+  float amount = min(FT_TRANSMITTANCE * FT_INV_PI * lobe, headroom);
+  return amount * FT_SUBSURFACE_TINT * max(0.f, shadowColor) * max(0.f, lightColor);
 }
 
 // ============================================================================

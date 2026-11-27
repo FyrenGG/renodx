@@ -4890,6 +4890,29 @@ void main(
     _5747 = _5732 + _3811;
     _5748 = _5733 + _3812;
     _5749 = _5734 + _3813;
+    // RenoDX: >>> [Patch: FoliageTransmission] [Version: 2.06.00]
+    // Description: Thin leaves and grass (stencil ids 12..18) let part of the sun or moon light through
+    //              to the side the camera sees. The game gives foliage only a soft back-light term that
+    //              ignores where the camera is, so plants seen against a low sun look no brighter than
+    //              with the sun behind the viewer. This adds the light scattered forward through the leaf
+    //              toward the camera, scaled by the scene shadow and the light colour, so it appears only
+    //              where the light reaches the plant and is zero once the light is beside or behind the
+    //              camera. The helper caps it so the front lobe, the game's back-light term and this
+    //              together never exceed what a white surface facing the light returns. The sums below
+    //              are direct diffuse light before the surface colour, which the game applies later.
+    if (FOLIAGE_TRANSMISSION > 0.0f && ((uint)(_117 - 12) < 7u)) {
+      float3 _rndx_ft = FoliageTransmission(
+          float3(_1708, _1709, _1710),
+          float3(_4373, _4374, _4375),
+          float3(float(select(_1662, _204, _3857)), float(select(_1662, _205, _3858)), float(select(_1662, _206, _3859))),
+          _4388,
+          float3(_3823, _3824, _3825),
+          float3(_4377, _4378, _4379));
+      _5747 += _rndx_ft.x;
+      _5748 += _rndx_ft.y;
+      _5749 += _rndx_ft.z;
+    }
+    // RenoDX: <<< [Patch: FoliageTransmission]
     _5751 = _frameNumber.x;
     _5752 = (uint)((uint)(_5751)) * (uint)(13);
     [branch]

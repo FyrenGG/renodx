@@ -299,8 +299,6 @@
 #define FOLIAGE_CHROMA_EXTRA_DESAT             10.0f
 #define FOLIAGE_L_REDUCTION                    2.0f
 #define FOLIAGE_AO_STRENGTH                    (FOLIAGE_IMPROVEMENTS >= 1.f ? 1.0f : 0.0f)
-#define FOLIAGE_TRANSMISSION_STRENGTH          1.0f
-#define FOLIAGE_TRANSMISSION_THICKNESS         1.0f
 #define FOLIAGE_SC_YELLOW                      1.0f
 #define FOLIAGE_SC_YG_BLACK                    1.0f
 #define FOLIAGE_SC_GREEN_BLACK                 1.0f

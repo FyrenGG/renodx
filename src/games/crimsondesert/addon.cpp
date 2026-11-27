@@ -693,6 +693,36 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
     }
   }
 
+  // Replacements that step aside while every RenoDX block in them is switched off. In those states the
+  // replacement body is the game's own dataflow, so the game's shader runs instead and gives the same
+  // picture without the cost of the replacement. Each test reads the same values the shader's blocks
+  // test, so the swap follows a setting change on the frame it takes effect. The inner callbacks still
+  // run, so a draw detector on the same hash keeps counting.
+  const auto attach_vanilla_state_decline = [&shaders](std::initializer_list<uint32_t> hashes, bool (*runs_vanilla)()) {
+    for (const uint32_t hash : hashes) {
+      if (auto it = shaders.find(hash); it != shaders.end()) {
+        auto previous_on_replace = std::move(it->second.on_replace);
+        it->second.on_replace = [runs_vanilla, previous_on_replace = std::move(previous_on_replace)](reshade::api::command_list* cmd_list) {
+          const bool replace = previous_on_replace == nullptr || previous_on_replace(cmd_list);
+          return replace && !runs_vanilla();
+        };
+      }
+    }
+  };
+
+  // Smoke Fix Off: the smoke tile list (0x9E0076BE) and the first smoke upsample (0x3B861D00) only
+  // differ from the game in blocks gated on SMOKE_FIX_LEVEL >= 1.
+  attach_vanilla_state_decline({0x9E0076BEu, 0x3B861D00u}, []() {
+    return SMOKE_FIX_LEVEL == 0u;
+  });
+  // The fire composites (second smoke upsample) add the Smoke Fix blocks and the Flame Hue Correction /
+  // Flame Saturation block, which the shader skips at hue 0 and saturation 1.
+  attach_vanilla_state_decline({0x52717694u, 0x1D32A3C8u}, []() {
+    return SMOKE_FIX_LEVEL == 0u
+           && LOCAL_LIGHT_HUE_CORRECTION == 0.f
+           && LOCAL_LIGHT_SATURATION == 1.f;
+  });
+
   AttachReplacementMasterGate(shaders);
 
   return shaders;

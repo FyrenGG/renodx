@@ -1218,7 +1218,7 @@ void Tick() {
   if (next_flags != flags) shader_injection.custom_flags = std::bit_cast<float>(next_flags);
 }
 
-// The preset buttons of the Shadows section: 0 Vanilla, 1 V1 (Recommended), 2 V2 (WIP), 3 Max. The menu's own
+// The preset buttons of the Shadows section: 0 Vanilla, 1 V1 (Recommended), 2 V2 (WIP), 3 Max (WIP). The menu's own
 // Recommended and Vanilla buttons use 1 and 0 for this section, so they give the same rows as the buttons here.
 // Defined after the settings list, which it walks.
 void ApplyPreset(int preset);
@@ -2448,13 +2448,12 @@ renodx::utils::settings::Settings settings = {
     },
     new renodx::utils::settings::Setting{
         .value_type = renodx::utils::settings::SettingValueType::BUTTON,
-        .label = "Max",
+        .label = "Max (WIP)",
         .section = "Shadows",
         .group = "shadow-presets",
-        .tooltip = "Everything at its highest: rebuilt contact shadows at long reach and dark, ray traced shadows\n"
-                   "without a limit, up to 240 people and animals to 200 m, shadow maps from the camera to 250 m,\n"
-                   "every fix on.\n"
-                   "The two distance rows need a game restart.",
+        .tooltip = "The highest settings: rebuilt contact shadows at long reach and dark, ray traced shadows\n"
+                   "without a limit, up to 240 people and animals to 200 m, shadow maps from 20 to 60 m, every\n"
+                   "fix on. Still being tuned. The two distance rows need a game restart.",
         .on_change = []() { shadow_rows::ApplyPreset(3); },
         .is_visible = []() { return current_settings_mode == rendering_group; },
     },
@@ -3766,9 +3765,8 @@ namespace shadow_rows {
 
 // Every row of the Shadows section gets a value. Vanilla is every row at the game's own and every fix off. The
 // other three turn every fix on: V1 is the contact shadows of the last release with the ray traced rows at vanilla,
-// V2 the rebuilt ones with shadow maps from 20 to 60 m, Max every row at the
-// end of its slider with the shadow maps from the camera (0 m) to 250 m. The two shadow map rows stay at vanilla
-// in Vanilla and V1.
+// V2 the rebuilt ones (shadow maps from 20 to 60 m), Max (WIP) the other rows at the end of their sliders with the
+// same shadow maps as V2. The two shadow map rows stay at vanilla in Vanilla and V1.
 void ApplyPreset(int preset) {
   static const std::unordered_map<std::string, float> fixes = {
       {"CharacterShadowFlashFix", 1.f},
@@ -3795,8 +3793,8 @@ void ApplyPreset(int preset) {
        {"RayTracedShadowDistance", 8.f},
        {"CharacterShadowDistance", 200.f},
        {"CharacterShadowBodies", 240.f},
-       {"ShadowMapStartDistance", 0.f},
-       {"ShadowMapReachDistance", 250.f}},
+       {"ShadowMapStartDistance", 20.f},
+       {"ShadowMapReachDistance", 60.f}},
   };
   const auto& table = rows[std::clamp(preset, 0, 3)];
   for (auto* setting : settings) {

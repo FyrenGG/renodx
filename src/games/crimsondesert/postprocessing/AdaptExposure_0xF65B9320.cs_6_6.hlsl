@@ -977,13 +977,19 @@ void main(
       // so the gain has to encode the ratio between the predicted live adaptation anchor computed
       // above and the desired perceptual target average, rather than the game's authored curve. The
       // target average starts as the filtered field and is then constrained by the optional
-      // perceptual min/max brightness bounds. The final ratio is clamped to 1e-4..16 so a
-      // near-zero adaptation anchor cannot produce an unbounded exposure spike.
+      // perceptual min/max brightness bounds. The final ratio is held between 1e-4 and 16 so an
+      // adaptation anchor far below the scene (stepping from dark into light) cannot produce an
+      // unbounded exposure spike. The upper limit rises as far as the minimum brightness bound
+      // needs for the current field, so the bound also holds in a scene more than 16 times
+      // darker than it. The field and the anchor are both floored at 1e-4, which keeps that
+      // lift at or under 1e4 times the bound.
       if (IMPROVED_AUTO_EXPOSURE == 2) {
         float _ae2_target_field_yf = max(_smoothed_target_yf, 9.999999747378752e-05f);
         float _ae2_target_average_yf = _ae2_target_field_yf;
+        float _ae2_max_gain = 16.0f;
         if (_psychov17_has_min_target) {
           _ae2_target_average_yf = max(_ae2_target_average_yf, _psychov17_min_target_yf);
+          _ae2_max_gain = max(_ae2_max_gain, _psychov17_min_target_yf / _ae2_target_field_yf);
         }
         if (_psychov17_has_max_target) {
           _ae2_target_average_yf = min(_ae2_target_average_yf, _psychov17_max_target_yf);
@@ -991,7 +997,7 @@ void main(
         _372 = clamp(
             _ae2_target_average_yf / _psychov17_predicted_current_state_yf,
             9.999999747378752e-05f,
-            16.0f);
+            _ae2_max_gain);
       }
       // RenoDX: <<< [Patch: PerceptualAETargetGain]
       _374 = _temporalReprojectionParams.w;

@@ -1026,6 +1026,13 @@ float rt_distance = 0.f;
 std::atomic<bool> far_rt_ready = false;
 // What the launch row was when this launch read it: 0 not read yet, 1 off, 2 on.
 std::atomic<int> far_rt_read = 0;
+// Size of the game's sun shadow library when this launch found it but could not take the copy (0 otherwise): the
+// copy was built from another library, so far ray tracing cannot run on this game version.
+std::atomic<size_t> far_rt_found_size = 0;
+// Sun Shadow Rays row (rt_shadow_range): 0 Vanilla, 1 no ray for sky pixels. Read when the game creates its ray
+// tracing pipeline; what this launch runs: 0 not read yet, 1 Vanilla, 2 Skip Sky.
+float sun_rays_skip_sky = 0.f;
+std::atomic<int> sun_rays_sky_launch = 0;
 
 constexpr uint32_t kOwnedBits =
     CUSTOM_FLAGS2__SHADOW_MAP_START_BIT0 | CUSTOM_FLAGS2__SHADOW_MAP_START_BIT1 | CUSTOM_FLAGS2__SHADOW_MAP_START_BIT2 |
@@ -1061,10 +1068,24 @@ const char* FarRtNote(bool& restart) {
     return on ? nullptr : "Both distances at Vanilla now. Their frame rate cost stays until the game is restarted.";
 #endif
   }
+  if (on && far_rt_found_size.load() != 0) {
+    return "Not running: this game version is not supported yet.";
+  }
   if (on && far_rt_read.load() == 2) {
     return "Not running. It starts with ray traced sun shadows; if it stays off in the world, this game"
            " version is not supported yet.";
   }
+  return nullptr;
+}
+
+// The line under the Sun Shadow Rays row (orange, about a restart or a game version without the copy); null while
+// this launch runs what the row says.
+const char* SunRaysNote() {
+  const int launch = sun_rays_sky_launch.load();
+  const bool on = sun_rays_skip_sky >= 0.5f;
+  if (launch == 0) return nullptr;
+  if (on && launch == 2 && far_rt_found_size.load() != 0) return "Not running: this game version is not supported yet.";
+  if ((launch == 2) != on) return on ? "Restart the game to turn this on." : "Restart the game to turn this off.";
   return nullptr;
 }
 
@@ -3022,6 +3043,29 @@ renodx::utils::settings::Settings settings = {
         .is_visible = []() { return current_settings_mode == rendering_group; },
     },
     new renodx::utils::settings::Setting{
+        .key = "SunShadowRaysSkipSky",
+        .binding = &shadow_rows::sun_rays_skip_sky,
+        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
+        .default_value = 0.f,
+        .can_reset = true,
+        .label = "Sun Shadow Rays",
+        .section = "Performance (WIP)",
+        .tooltip = "Every Pixel (Vanilla) fires a sun shadow ray for each pixel; Skip Sky fires none for open sky.\n"
+                   "The picture is meant to stay the same. Changing it needs a game restart.\n"
+                   "Needs ray traced sun shadows.",
+        .labels = {"Every Pixel (Vanilla)", "Skip Sky"},
+        .tint = rendering,
+        .is_enabled = []() { return renodx::games::crimsondesert::engine::shadows::TracedSunShadowsOn(); },
+        .is_global = true,
+        .is_visible = []() { return current_settings_mode == rendering_group; },
+    },
+    new renodx::utils::settings::Setting{
+        .value_type = renodx::utils::settings::SettingValueType::CUSTOM,
+        .section = "Performance (WIP)",
+        .on_draw = []() { return DrawShadowNote(shadow_rows::SunRaysNote(), true); },
+        .is_visible = []() { return current_settings_mode == rendering_group && shadow_rows::SunRaysNote() != nullptr; },
+    },
+    new renodx::utils::settings::Setting{
         .value_type = renodx::utils::settings::SettingValueType::TEXT,
         .label = "Experimental settings may change, break, or be removed at any time.\n",
         .section = "Experimental Presets",
@@ -3838,6 +3882,15 @@ std::once_flag wanted_once;
 // every low mask bit (767) were tried on 2.04.08 and 2.05.00: animated bodies past about 24 m from the camera got no
 // shadow from either, so they are not in the acceleration structure there and no mask can reach them.
 bool wanted = false;
+// Sun Shadow Rays row as saved before this launch: the copy whose ray generation leaves sky pixels (depth at the far
+// plane) before tracing, storing the game's own untraced values (lit, 65535). With both distance rows at Vanilla it
+// is the game's code with only that exit (PAYLOAD_GAME_SKY_SKIP).
+bool skip_sky = false;
+// Set once any copy has been written in this launch.
+std::atomic<bool> replaced = false;
+// Counts each final state of the library in this launch (no copy wanted, replaced, refused), so the Debug Logging
+// summary, first written while the game is still starting, is written again once the state is decided.
+std::atomic<int> status_changes = 0;
 
 // Past the cascades the ray tracing world holds simpler models than the ones drawn. With the game's own ray start
 // (2 mm off the surface) rays on distant roofs began inside those models and hit them: false shadows in stripes along
@@ -3864,22 +3917,68 @@ void ReadWanted() {
 #endif
   shadow_rows::far_rt_read = wanted ? 2 : 1;
   Log(wanted ? "on for this launch" : "off for this launch", PAYLOAD_NATIVE_HASH, sizeof(PAYLOAD));
+  float sky = 0.f;
+  skip_sky = reshade::get_config_value(nullptr, "renodx", "SunShadowRaysSkipSky", sky) && sky >= 0.5f;
+  shadow_rows::sun_rays_sky_launch = skip_sky ? 2 : 1;
+  Log(skip_sky ? "sky skip on for this launch" : "sky skip off for this launch", PAYLOAD_NATIVE_HASH,
+      sizeof(PAYLOAD_SKY_SKIP));
+  if (!wanted && !skip_sky) ++status_changes;  // nothing will be written in this launch
+}
+
+// Ray generation libraries the game has created in this launch while a copy was wanted.
+std::atomic<int> libraries_seen = 0;
+
+// Length of the copy's leading bytes that are the game's own: the container header and every part before the DXIL
+// part, up to that part's code. Bytes 4 to 19 (the digest) differ. 0 when the copy has no DXIL part.
+size_t GameOwnedBytes() {
+  uint32_t count = 0;
+  memcpy(&count, PAYLOAD + 28, sizeof(count));
+  for (uint32_t i = 0; i < count && 32 + 4 * i + 4 <= sizeof(PAYLOAD); ++i) {
+    uint32_t offset = 0;
+    memcpy(&offset, PAYLOAD + 32 + 4 * i, sizeof(offset));
+    if (offset + 8 <= sizeof(PAYLOAD) && memcmp(PAYLOAD + offset, "DXIL", 4) == 0) return offset + 8;
+  }
+  return 0;
 }
 
 void Visit(const reshade::api::shader_desc& desc) {
-  if (desc.code == nullptr || desc.code_size != sizeof(PAYLOAD)) return;
+  if (desc.code == nullptr || desc.code_size < 32) return;
+  ++libraries_seen;
   const uint32_t hash = renodx::utils::hash::ComputeCRC32(static_cast<const uint8_t*>(desc.code), desc.code_size);
   if (hash != PAYLOAD_NATIVE_HASH) return;
+  // A copy made from another library than the one the hash names (another game version) is never written: its size
+  // differs, or the game's own parts before the code do.
+  const size_t owned = GameOwnedBytes();
+  if (desc.code_size != sizeof(PAYLOAD) || owned <= 20 ||
+      memcmp(static_cast<const uint8_t*>(desc.code) + 20, PAYLOAD + 20, owned - 20) != 0) {
+    shadow_rows::far_rt_found_size = desc.code_size;
+    char line[256];
+    snprintf(line, sizeof(line),
+             "rt_shadow_range: NOT INSTALLED: game library 0x%08X is %zu bytes, the copy %zu bytes%s; built from"
+             " another library, far ray traced shadows stay off",
+             hash, desc.code_size, sizeof(PAYLOAD), desc.code_size == sizeof(PAYLOAD) ? " (same size, parts differ)" : "");
+    reshade::log::message(reshade::log::level::warning, line);
+    debug_log::Write("%s", line);
+    ++status_changes;
+    return;
+  }
   void* target = const_cast<void*>(desc.code);
   DWORD old_protect = 0;
   if (VirtualProtect(target, desc.code_size, PAGE_READWRITE, &old_protect) == 0) {
     Log("memory could not be written, left alone", hash, desc.code_size);
+    debug_log::Write("rt_shadow_range: memory could not be written, library left alone (0x%08X, %zu bytes)", hash,
+                     desc.code_size);
     return;
   }
-  memcpy(target, PAYLOAD, sizeof(PAYLOAD));
+  const uint8_t* copy = wanted ? (skip_sky ? PAYLOAD_SKY_SKIP : PAYLOAD) : PAYLOAD_GAME_SKY_SKIP;
+  memcpy(target, copy, sizeof(PAYLOAD));
   VirtualProtect(target, desc.code_size, old_protect, &old_protect);
-  shadow_rows::far_rt_ready = true;
-  Log("library replaced in place", hash, desc.code_size);
+  replaced = true;
+  if (wanted) shadow_rows::far_rt_ready = true;
+  ++status_changes;
+  Log(copy == PAYLOAD ? "library replaced in place"
+                      : (wanted ? "library replaced in place, sky skip with it" : "library replaced in place, sky skip only"),
+      hash, desc.code_size);
 }
 
 bool OnCreatePipeline(
@@ -3891,12 +3990,29 @@ bool OnCreatePipeline(
     const auto& subobject = subobjects[i];
     if (subobject.type != reshade::api::pipeline_subobject_type::raygen_shader) continue;
     std::call_once(wanted_once, ReadWanted);
-    if (!wanted) return false;
+    if (!wanted && !skip_sky) return false;
     for (uint32_t j = 0; j < subobject.count; ++j) {
       Visit(static_cast<const reshade::api::shader_desc*>(subobject.data)[j]);
     }
   }
   return false;  // nothing in the description itself is changed
+}
+
+// The library's state for the Debug Logging summary.
+void LibraryStatus(char* out, size_t size) {
+  const size_t found = shadow_rows::far_rt_found_size.load();
+  if (replaced.load()) {
+    snprintf(out, size, "replaced (0x%08X, %zu bytes%s)", PAYLOAD_NATIVE_HASH, sizeof(PAYLOAD),
+             !skip_sky ? "" : (wanted ? ", sky skip with it" : ", sky skip only"));
+  } else if (found != 0) {
+    snprintf(out, size, "NOT INSTALLED: game library 0x%08X is %zu bytes, the copy %zu bytes", PAYLOAD_NATIVE_HASH,
+             found, sizeof(PAYLOAD));
+  } else if (shadow_rows::far_rt_read.load() == 2 || skip_sky) {
+    snprintf(out, size, "NOT INSTALLED: 0x%08X (%zu bytes) not among the %d ray generation libraries created so far",
+             PAYLOAD_NATIVE_HASH, sizeof(PAYLOAD), libraries_seen.load());
+  } else {
+    snprintf(out, size, "not replaced");
+  }
 }
 
 }  // namespace rt_shadow_range
@@ -3945,16 +4061,24 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
       debug_log::AddPart({
           .on_present = []() {
             static bool was_on = false;
+            static int library_changes_written = -1;
             const bool on = debug_log::Enabled();
             if (on && !was_on) {
               for (const std::string& line : renodx::games::crimsondesert::engine::StatusLines()) {
                 debug_log::Write("engine: %s", line.c_str());
               }
               debug_log::Write("engine: %s", renodx::games::crimsondesert::engine::mip_bias::StatusLine().c_str());
+            }
+            // The far ray traced shadow line: when the log comes on, and again each time the library's state is
+            // decided (the summary at launch comes before the game creates its ray tracing pipeline).
+            const int library_changes = rt_shadow_range::status_changes.load();
+            if (on && (!was_on || library_changes != library_changes_written)) {
               const int read = shadow_rows::far_rt_read.load();
+              char library[192];
+              rt_shadow_range::LibraryStatus(library, sizeof(library));
               debug_log::Write("engine: far ray traced shadows: %s at launch, library %s",
-                               read == 2 ? "asked for" : read == 1 ? "not asked for" : "not decided yet",
-                               shadow_rows::far_rt_ready.load() ? "replaced" : "not replaced");
+                               read == 2 ? "asked for" : read == 1 ? "not asked for" : "not decided yet", library);
+              library_changes_written = library_changes;
             }
             was_on = on;
           },

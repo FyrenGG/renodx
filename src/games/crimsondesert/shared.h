@@ -80,17 +80,31 @@
 #define CUSTOM_FLAGS2__LAB_MARCH_BIT1                   0x800000u
 #define CUSTOM_FLAGS2__LAB_FAR_RT                       0x2000000u
 // Bit 30 stays clear: with it the word could hold every exponent bit, which is not a number when read as a float.
-// Bit 5 is free.
 #define CUSTOM_FLAGS2__RT_RANGE_BIT2                    0x80000000u
 #define CUSTOM_FLAGS2                              shader_injection.custom_flags_2
+
+// Third flag word. Bit 30 stays clear here as well.
+// Bounce Light History row: the temporal bounce light pass stores its sample count and age where it reads them.
+#define CUSTOM_FLAGS3__BOUNCE_HISTORY_FIX               0b1u
+// Bounce Light Sky Pixels row: set = the spatial bounce light pass searches neighbours for sky pixels too, as the game does.
+#define CUSTOM_FLAGS3__GI_SKY_SEARCH                    0b10u
+// Bounce Light History row, last choice: the stored sample count may reach 1023, the game's own cap, not 63.
+#define CUSTOM_FLAGS3__BOUNCE_HISTORY_LONG              0b100u
+#define CUSTOM_FLAGS3                              shader_injection.custom_flags_3
 
 #ifdef __cplusplus
 #define CUSTOM_FLAGS_AS_UINT                   (std::bit_cast<uint32_t>(CUSTOM_FLAGS))
 #define CUSTOM_FLAGS2_AS_UINT                  (std::bit_cast<uint32_t>(CUSTOM_FLAGS2))
+#define CUSTOM_FLAGS3_AS_UINT                  (std::bit_cast<uint32_t>(CUSTOM_FLAGS3))
 #else
 #define CUSTOM_FLAGS_AS_UINT                   (asuint(CUSTOM_FLAGS))
 #define CUSTOM_FLAGS2_AS_UINT                  (asuint(CUSTOM_FLAGS2))
+#define CUSTOM_FLAGS3_AS_UINT                  (asuint(CUSTOM_FLAGS3))
 #endif
+
+#define BOUNCE_HISTORY_FIX                     ((CUSTOM_FLAGS3_AS_UINT & CUSTOM_FLAGS3__BOUNCE_HISTORY_FIX) != 0u)
+#define GI_SPATIAL_SKY_SEARCH                  ((CUSTOM_FLAGS3_AS_UINT & CUSTOM_FLAGS3__GI_SKY_SEARCH) != 0u)
+#define BOUNCE_HISTORY_LONG                    ((CUSTOM_FLAGS3_AS_UINT & CUSTOM_FLAGS3__BOUNCE_HISTORY_LONG) != 0u)
 
 // The game converts the direct beam's per-wavelength transmittance to working space twice
 // (s*M*M*T where the sky gets M*T once). M has unit row sums, so the extra application is
@@ -261,6 +275,7 @@
 #define CUSTOM_VIGNETTE                        shader_injection.custom_vignette
 #define LENS_FLARE_STRENGTH                    shader_injection.lens_flare_strength
 #define BLOOM_STRENGTH                         shader_injection.bloom_strength
+#define GI_SPATIAL_SAMPLES                     ((int)(shader_injection.gi_spatial_samples + 0.5f))
 #define CUSTOM_BASIC_POSTPROCESS_FINAL          ((CUSTOM_FLAGS_AS_UINT & CUSTOM_FLAGS__BASIC_POSTPROCESS_FINAL) != 0u ? 1.f : 0.f)
 
 #define MICRO_SHADOW_QUALITY_OFF               0.f
@@ -366,12 +381,14 @@
 #define AE_MAX_LUM                             10.00f
 
 // Must be 32bit aligned
-// Should be 4x32
+// On D3D12 this block reaches the shaders as a constant buffer (mods/shader.hpp). That takes two root
+// signature slots whatever the block holds, and the buffer grows in 256 byte steps (64 floats), so the
+// float count is not a limit there.
 //
-//// GAME BLOWS UP ONCE THERE'S MORE THAN 45 FLOATS ////
-//
-//// AMD BLOWS UP AT 43-44 FLOATS BECASUE OF FSR    ////
-//
+// The count matters only when that buffer cannot be created. The block then goes in as root constants,
+// one slot per float out of the 64 a root signature has, shared with the game; a layout without room
+// gets no settings at all. At this size some layouts already lack room on that path (FSR's first), and
+// every added float costs more of them.
 struct ShaderInjectData {
   float peak_white_nits;
   float diffuse_white_nits;
@@ -420,10 +437,12 @@ struct ShaderInjectData {
   float dawn_dusk_weather_seed;
   float dawn_dusk_weather_blend;
   float milky_way_light_intensity;
-  // 42nd float: the struct is capped hard below 43 (AMD/FSR) per the warning above. This slot is a
-  // second 32-bit flag word, not a scalar, so it must be the LAST new float ever added here —
-  // further gates go into its remaining bits.
+  // Second 32-bit flag word, not a scalar.
   float custom_flags_2;
+  // Third 32-bit flag word.
+  float custom_flags_3;
+  // Bounce Light Samples row: neighbours the spatial bounce light pass mixes into a settled reservoir (8 = the game's).
+  float gi_spatial_samples;
 };
 
 #ifndef __cplusplus

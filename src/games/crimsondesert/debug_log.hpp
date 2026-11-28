@@ -257,7 +257,7 @@ struct FlagWordState {
   uint32_t lines_this_second = 0;
   uint32_t suppressed = 0;
 };
-inline FlagWordState flag_words[2];
+inline FlagWordState flag_words[3];
 
 struct TickState {
   uint64_t last_second_ms = 0;
@@ -321,6 +321,12 @@ inline constexpr FlagName kCustomFlags2Names[] = {
     {CUSTOM_FLAGS2__SMOKE_FIX_BIT0, "SMOKE_FIX_BIT0"},
     {CUSTOM_FLAGS2__SMOKE_FIX_BIT1, "SMOKE_FIX_BIT1"},
     {CUSTOM_FLAGS2__FINE_PARTICLE_FIX, "FINE_PARTICLE_FIX"},
+};
+
+inline constexpr FlagName kCustomFlags3Names[] = {
+    {CUSTOM_FLAGS3__BOUNCE_HISTORY_FIX, "BOUNCE_HISTORY_FIX"},
+    {CUSTOM_FLAGS3__GI_SKY_SEARCH, "GI_SKY_SEARCH"},
+    {CUSTOM_FLAGS3__BOUNCE_HISTORY_LONG, "BOUNCE_HISTORY_LONG"},
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -1270,6 +1276,7 @@ inline void ResetBaselines() {
   tick_need_reset.store(true, std::memory_order_relaxed);
   flag_words[0].need_dump.store(true, std::memory_order_relaxed);
   flag_words[1].need_dump.store(true, std::memory_order_relaxed);
+  flag_words[2].need_dump.store(true, std::memory_order_relaxed);
 }
 
 inline void LogFlagWord(int word, uint32_t value, const char* label, const FlagName* names, size_t count) {
@@ -2135,6 +2142,12 @@ inline void LogFlags2(uint32_t custom_flags_2) {
   internal::LogFlagWord(1, custom_flags_2, "flags2", internal::kCustomFlags2Names, std::size(internal::kCustomFlags2Names));
 }
 
+// custom_flags_3, same rules, logged as "flags3 ...".
+inline void LogFlags3(uint32_t custom_flags_3) {
+  if (!Enabled()) return;
+  internal::LogFlagWord(2, custom_flags_3, "flags3", internal::kCustomFlags3Names, std::size(internal::kCustomFlags3Names));
+}
+
 // Every present: late module loads, the flag rate-limit second, the 30 s alive line and the 2 s
 // ReShade.log copy.
 inline void OnPresentTick() {
@@ -2150,11 +2163,11 @@ inline void OnPresentTick() {
   }
   if (now - tick.last_second_ms >= 1000) {
     tick.last_second_ms = now;
-    for (int word = 0; word < 2; ++word) {
+    for (int word = 0; word < 3; ++word) {
       FlagWordState& state = flag_words[word];
       if (state.suppressed != 0) {
         WriteKindF(LineKind::kNormal, "%s changed %u more times in the last second (net change follows)",
-                   word == 0 ? "flags" : "flags2", state.suppressed);
+                   word == 0 ? "flags" : (word == 1 ? "flags2" : "flags3"), state.suppressed);
       }
       state.suppressed = 0;
       state.lines_this_second = 0;
@@ -2195,6 +2208,9 @@ inline const char* HeaderText() {
                   kCustomFlagNames, std::size(kCustomFlagNames));
   FormatFlagsFull(flags2_text, sizeof(flags2_text), "Flags2:", flag_words[1].last_value.load(std::memory_order_relaxed),
                   kCustomFlags2Names, std::size(kCustomFlags2Names));
+  char flags3_text[kMaxLineSize];
+  FormatFlagsFull(flags3_text, sizeof(flags3_text), "Flags3:", flag_words[2].last_value.load(std::memory_order_relaxed),
+                  kCustomFlags3Names, std::size(kCustomFlags3Names));
   char log_path[kPathSize * 3];
   WideToUtf8(path, log_path, sizeof(log_path));
 
@@ -2212,6 +2228,7 @@ inline const char* HeaderText() {
                 "Last frame: %llu\n"
                 "%s\n"
                 "%s\n"
+                "%s\n"
                 "Session log: %s\n",
                 flavor, __DATE__, __TIME__,
                 facts.addon_path, facts.addon_timestamp,
@@ -2226,6 +2243,7 @@ inline const char* HeaderText() {
                 static_cast<unsigned long long>(frame.load(std::memory_order_relaxed)),
                 flags_text,
                 flags2_text,
+                flags3_text,
                 log_path[0] != '\0' ? log_path : "not open");
   return out;
 }

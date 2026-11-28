@@ -3026,6 +3026,31 @@ renodx::utils::settings::Settings settings = {
         .is_global = true,
         .is_visible = []() { return current_settings_mode == rendering_group; },
     },
+    // The temporal bounce light pass (0x9812102A) reads its sample count from bits 0-9 and the sample age from bits
+    // 10-15 of the reservoir, but writes them the other way round, so the count the spatial pass sees is 1 on every
+    // frame a new ray wins. Fixed writes each where it is read. The game's code gives two limits for the count: its
+    // writer stops at 63 (Fixed), its reader takes up to 1023 (Fixed, Longer). With 1023 only the game's own restart
+    // rule limits the history: a random restart about once every 64 frames in bright scenes and up to 256 in dark ones,
+    // 32 on characters. So the two choices differ only in darker scenes.
+    // Measured with Fixed in a dark room: about 20% fewer one-frame flashes after a camera turn, still grain the same,
+    // the darkest floor about 10% brighter, no slower response when candles are lit or put out.
+    new renodx::utils::settings::Setting{
+        .key = "BounceLightHistory",
+        .binding = &shader_injection.custom_flags_3,
+        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
+        .default_value = 0.f,
+        .packed_values = {0u, CUSTOM_FLAGS3__BOUNCE_HISTORY_FIX,
+                          CUSTOM_FLAGS3__BOUNCE_HISTORY_FIX | CUSTOM_FLAGS3__BOUNCE_HISTORY_LONG},
+        .can_reset = true,
+        .label = "Bounce Light History",
+        .section = "Performance (WIP)",
+        .tooltip = "Vanilla = the bounce light restarts its history almost every frame, so dark areas show stray bright\n"
+                   "flecks after the camera moves. Fixed lets it build up: fewer flecks and slightly brighter shade.\n"
+                   "Fixed, Longer builds up for longer in darker scenes, which can make light changes linger.",
+        .labels = {"Vanilla", "Fixed", "Fixed, Longer"},
+        .tint = rendering,
+        .is_visible = []() { return current_settings_mode == rendering_group; },
+    },
     new renodx::utils::settings::Setting{
         .key = "SplitShadowMaps",
         .binding = &renodx::games::crimsondesert::engine::performance::split_shadow_maps,
@@ -3544,6 +3569,7 @@ void OnPresentDebugLogging(reshade::api::swapchain* swapchain) {
   }
   debug_log::LogFlags(CUSTOM_FLAGS_AS_UINT);
   debug_log::LogFlags2(CUSTOM_FLAGS2_AS_UINT);
+  debug_log::LogFlags3(CUSTOM_FLAGS3_AS_UINT);
   debug_log::OnPresentTick();
   debug_log::PollDeviceRemoved(swapchain != nullptr ? swapchain->get_device() : nullptr);
 }

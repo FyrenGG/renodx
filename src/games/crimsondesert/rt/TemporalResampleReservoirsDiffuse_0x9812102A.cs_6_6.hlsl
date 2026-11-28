@@ -1180,6 +1180,19 @@ void main(
           //              native branch (_1027) and retains its native six-bit clamp.
           _1128 = ((int)((int)(((int)((uint)((uint)min((uint)(63), (uint)((int)(_1026) + (int)(1)))) << 10)) & 64512) | (int)(((int)min((uint)(63), (uint)(((int)((uint)((uint)(_1047)) + (uint)(1)))))) & 63)) | (int)((int)((uint)(f32tof16(rr_ladder_stored_lum)) << 16)));
           // RenoDX: <<< [Patch: ReservoirAgeMaskFix]
+          // RenoDX: >>> [Patch: BounceHistoryFix] [Version: 2.06.00]
+          // Description: The read above takes the sample count from bits 0-9 (_869: history weight and _1026)
+          //              and the sample age from bits 10-15 (_871: the age limit test and _1047), and the
+          //              spatial pass reads the count from bits 0-9 too. The write above stores them the other
+          //              way round, so the two swap every frame and the count read next frame is 1 whenever a
+          //              new ray won. This stores the count in bits 0-9 and the age in bits 10-15, the f16
+          //              luminance unchanged. The age is capped at 63; the count at 63 or, with the row's last
+          //              choice, at 1023 as the game caps it.
+          if (BOUNCE_HISTORY_FIX) {
+            const uint bounce_count_cap = BOUNCE_HISTORY_LONG ? 1023u : 63u;
+            _1128 = ((int)((int)(((int)((uint)((uint)min((uint)(63), (uint)(((int)((uint)((uint)(_1047)) + (uint)(1)))))) << 10)) & 64512) | (int)(((int)min((uint)(bounce_count_cap), (uint)((int)(_1026) + (int)(1)))) & 1023)) | (int)((int)((uint)(f32tof16(rr_ladder_stored_lum)) << 16)));
+          }
+          // RenoDX: <<< [Patch: BounceHistoryFix]
         }
       } else {
         __defer_922_1102 = true;

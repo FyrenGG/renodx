@@ -61,8 +61,9 @@ float rr_menu_noise_fix = 1.f;
 // rates back to the game. Measured at the Demeniss rooftop: about 0.7% of the frame.
 
 float disable_vrs = 1.f;
-// Variable Rate Shading row: 0 = full rate everywhere (the override below), 1 = the game's own rates.
-float game_vrs = 0.f;
+// Variable Rate Shading row: 0 = 2x2 (Vanilla), the game's own rates (its leaf and grass vertex shaders ask for 2x2),
+// 1 = 1x1, full rate everywhere (the override below).
+float full_rate_vrs = 1.f;
 float disable_ui_shaders = 0.f;
 
 // --- VRS override via pre-draw injection ---
@@ -119,7 +120,7 @@ static void OnVRSPreDraw(reshade::api::command_list* cmd_list) {
   // override is enough to restore native VRS: a reset command list defaults to 1X1 with
   // {PASSTHROUGH, PASSTHROUGH}, which forwards the game's per-primitive and per-tile rates.
   if (renodx_active == 0.f) return;
-  if (disable_vrs == 0.f || game_vrs != 0.f) return;
+  if (disable_vrs == 0.f || full_rate_vrs == 0.f) return;
 
   // Fast path: already determined VRS is unsupported on this GPU
   int state = vrs_resolve_state.load(std::memory_order_relaxed);
@@ -254,6 +255,9 @@ const std::unordered_map<std::string, float> VANILLA_VALUES = {
     {"MilkyWayAlphaOcclusion", 0.f},
     {"PurkinjeEffect", 0.f},
     {"DisableUIShaders", 0.f},
+
+    // Performance rows that do not start on the game's value.
+    {"VariableRateShadingMode", 0.f},
 };
 
 const std::unordered_map<std::string, float> EXPERIMENTAL_RECOMMENDED_VALUES = {
@@ -948,6 +952,7 @@ bool IsGraphicsRecommendedPresetSection(const std::string& section) {
          || section.starts_with("Atmosphere / Weather")
          || section.starts_with("World / Materials")
          || section.starts_with("Shadows")
+         || section.starts_with("Performance")
          || section.starts_with("Local Lighting");
 }
 
@@ -957,7 +962,8 @@ bool IsGraphicsVanillaPresetSection(const std::string& section) {
          || section.starts_with("Sky / Celestial")
          || section.starts_with("Atmosphere / Weather")
          || section.starts_with("World / Materials")
-         || section.starts_with("Shadows");
+         || section.starts_with("Shadows")
+         || section.starts_with("Performance");
 }
 
 bool IsExperimentalPresetSection(const std::string& section) {
@@ -1575,7 +1581,8 @@ renodx::utils::settings::Settings settings = {
             if (setting->key.empty()) continue;
             if (!setting->can_reset) continue;
             if (IsPresetBrightnessSetting(setting->key)) continue;
-            if (setting->is_global) continue;
+            // Rows saved for every profile count too; the Shadows ones are left to the Shadows preset below.
+            if (setting->is_global && setting->section.starts_with("Shadows")) continue;
             if (!IsGraphicsRecommendedPresetSection(setting->section)) continue;
             if (!setting->section.starts_with("Local Lighting")
                 && setting->is_visible != nullptr
@@ -1596,7 +1603,8 @@ renodx::utils::settings::Settings settings = {
             if (setting->key.empty()) continue;
             if (!setting->can_reset) continue;
             if (IsPresetBrightnessSetting(setting->key)) continue;
-            if (setting->is_global) continue;
+            // Rows saved for every profile count too; the Shadows ones are left to the Shadows preset below.
+            if (setting->is_global && setting->section.starts_with("Shadows")) continue;
             if (!IsGraphicsVanillaPresetSection(setting->section)) continue;
             if (setting->is_visible != nullptr && !setting->is_visible()) continue;
             if (VANILLA_VALUES.contains(setting->key)) {
@@ -2266,9 +2274,10 @@ renodx::utils::settings::Settings settings = {
         .can_reset = true,
         .label = "Texture Sharpness",
         .section = "World / Materials",
-        .tooltip = "How sharp textures are sampled when the game renders below screen size (DLSS).\n"
-                   "Vanilla = the game's own limit. Corrected = the sharpness DLSS is meant to use; may shimmer on fine patterns.",
-        .labels = {"Vanilla", "Corrected"},
+        .tooltip = "Sharpest texture mip bias DLSS may use when the game renders below screen size.\n"
+                   "-1 (Vanilla) is the game's limit. -2 lets each DLSS mode use the sharpness DLSS is meant to use;\n"
+                   "may shimmer on fine patterns.",
+        .labels = {"-1 (Vanilla)", "-2"},
         .tint = rendering,
         .is_enabled = []() { return renodx::games::crimsondesert::engine::mip_bias::Available(); },
         .is_global = true,
@@ -2982,16 +2991,16 @@ renodx::utils::settings::Settings settings = {
     },
 #endif
     new renodx::utils::settings::Setting{
-        .key = "VariableRateShading",
-        .binding = &game_vrs,
+        .key = "VariableRateShadingMode",
+        .binding = &full_rate_vrs,
         .value_type = renodx::utils::settings::SettingValueType::INTEGER,
-        .default_value = 0.f,
+        .default_value = 1.f,
         .can_reset = true,
         .label = "Variable Rate Shading",
-        .section = "Performance",
-        .tooltip = "The game shades leaves and grass at a lower rate to save time.\n"
-                   "Off = everything at full rate. Vanilla = the game's own, faster.",
-        .labels = {"Off", "Vanilla"},
+        .section = "Performance (WIP)",
+        .tooltip = "Shading rate of leaves and grass. 2x2 (Vanilla), the game's own, shades each 2x2 block of pixels\n"
+                   "once; 1x1 shades every pixel, slower.",
+        .labels = {"2x2 (Vanilla)", "1x1"},
         .tint = rendering,
         .is_global = true,
         .is_visible = []() { return current_settings_mode == rendering_group; },
@@ -3003,10 +3012,10 @@ renodx::utils::settings::Settings settings = {
         .default_value = 0.f,
         .can_reset = true,
         .label = "Sun Shadow Map Passes",
-        .section = "Performance",
-        .tooltip = "Vanilla draws the two sun shadow maps in one pass. Split draws them one after the other,\n"
-                   "faster with a long Shadow Map Reach.",
-        .labels = {"Vanilla", "Split"},
+        .section = "Performance (WIP)",
+        .tooltip = "Passes that draw the two sun shadow maps. 1 (Vanilla) draws both at once; 2 draws them one\n"
+                   "after the other, faster with a long Shadow Map Reach.",
+        .labels = {"1 (Vanilla)", "2"},
         .tint = rendering,
         .is_enabled = []() { return renodx::games::crimsondesert::engine::performance::Available(); },
         .is_global = true,

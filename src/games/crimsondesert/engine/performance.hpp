@@ -10,8 +10,9 @@
 //
 // The pass scheduling switch applies only to the sun shadow maps.
 //
-// Written into the renderer's source struct on every present while the row asks for it (the game puts its own value
-// back when graphics options are applied), and back to the game's value at Vanilla and under the Off profile.
+// Written into the renderer's source struct on every present while the row asks for it (the
+// game puts its own value back when graphics options are applied), and back to the game's value at 1 (Vanilla) and under
+// the Off profile.
 
 #include <cstdint>
 
@@ -19,7 +20,9 @@
 
 namespace renodx::games::crimsondesert::engine::performance {
 
-// Bound to the row: 0 = Vanilla.
+// Bound to the row: 0 = 1 pass (Vanilla), 1 = 2 passes. Measured on 2.06.00 (Demeniss rooftop and dense
+// forest, photo-mode pairs against same-state repeats): +0.3% at Shadow Map Reach 60 and +2.3% at 250, within the
+// picture noise.
 inline float split_shadow_maps = 0.f;
 
 namespace internal {

@@ -9,9 +9,9 @@
 // 0x040127FB, global written at 0x0401281F). Methods 5 to 7 use floor option 0x11318D34 (-2.0). With DLSS the -1.0
 // floor always wins (log2(0.58) - 1 = -1.79), so the global stays at -1.0 at every DLSS mode.
 // The renderer checks the global once a frame (kBiasReadPattern; RVA 0x03DB1C40 on 2.06.00) against the value it used
-// last and rebuilds its two biased anisotropic samplers when it differs. So Corrected sets the DLSS floor to -2.0, the
+// last and rebuilds its two biased anisotropic samplers when it differs. So -2 sets the DLSS floor to -2.0, the
 // game's floor for its other upscalers: the engine then computes log2(scale) - 1 for whatever DLSS mode is set and
-// makes the samplers with it itself. Vanilla puts the game's -1.0 back, which rebuilds them again.
+// makes the samplers with it itself. -1 (Vanilla) puts the game's -1.0 back, which rebuilds them again.
 
 #include <cmath>
 #include <cstdint>
@@ -25,7 +25,7 @@
 
 namespace renodx::games::crimsondesert::engine::mip_bias {
 
-// Bound to the row: 0 = Vanilla, 1 = Corrected.
+// Bound to the row: 0 = -1 (Vanilla), 1 = -2.
 inline float corrected = 0.f;
 
 inline constexpr float kCorrectedFloor = -2.0f;

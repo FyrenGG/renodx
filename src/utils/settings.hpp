@@ -772,12 +772,16 @@ static void OnRegisterOverlay(reshade::api::effect_runtime* runtime) {
     pushed_item_width = true;
   }
   bool any_change = false;
+  // Counts down to the list entry right after a row that just changed: a note drawn there is brought into view.
+  int reveal_countdown = 0;
   std::string last_section;
   std::string last_group;
   bool open_section = true;
   bool open_node = false;
   bool has_indent = false;
   for (auto* setting : *settings) {
+    const bool reveal_this = reveal_countdown == 1;
+    if (reveal_countdown > 0) --reveal_countdown;
     if (setting->is_visible != nullptr && !setting->is_visible()) continue;
 
     if (!setting->is_sticky) {
@@ -943,6 +947,9 @@ static void OnRegisterOverlay(reshade::api::effect_runtime* runtime) {
           break;
         case SettingValueType::CUSTOM:
           changed |= setting->on_draw();
+          if (reveal_this && ImGui::GetItemRectMax().y > ImGui::GetWindowPos().y + ImGui::GetWindowSize().y) {
+            ImGui::SetScrollHereY(1.f);
+          }
           break;
         case SettingValueType::HOTKEY: {
           const auto key_name = GetHotkeyName(setting->value_as_int);
@@ -1057,6 +1064,7 @@ static void OnRegisterOverlay(reshade::api::effect_runtime* runtime) {
         setting->Write();
         any_change = true;
         setting->on_change_value(previous_value, setting->GetValue());
+        if (setting->value_type < SettingValueType::BUTTON) reveal_countdown = 1;
       }
       if (is_disabled) {
         ImGui::EndDisabled();

@@ -2008,7 +2008,7 @@ renodx::utils::settings::Settings settings = {
     new renodx::utils::settings::Setting{
         .key = "FxSharpening",
         .binding = &shader_injection.custom_sharpening,
-        .default_value = 0.f,
+        .default_value = 100.f,
         .label = "Sharpening",
         .section = "Post Processing",
         .tooltip = "Adjusts sharpening strength. 100 = Vanilla. (DLAA, and frame generation with the game's Sharpen Before Frame Generation off, require RCAS type)",

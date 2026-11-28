@@ -1122,9 +1122,9 @@ void TidyNumber(const char* key) {
   setting->Set(std::clamp(std::round(setting->value), setting->min, setting->max));
 }
 
-// Four legacy rows stored a list index. They are numbers now and saved under new names; a
-// saved step is carried over once, while the new name has nothing yet. The step that was the game's own number as
-// a distance of ours (people at 50 m) moves one metre up: that number is Vanilla now.
+// These rows were once saved as a step of a list. They are numbers now and saved under new names; a saved step is
+// carried over once, while the new name has nothing yet. The step that was the game's own number as a distance of
+// ours (people at 50 m) moves one metre up: that number is Vanilla now.
 void CarryOverSavedSteps() {
   struct Row {
     const char* old_key;
@@ -1137,6 +1137,7 @@ void CarryOverSavedSteps() {
       {"CharacterShadowCount", "CharacterShadowBodies", {30.f, 60.f, 90.f, 120.f, 180.f, 240.f}, true},
       {"ShadowMapStart", "ShadowMapStartDistance", {kMapStartVanilla, 0.f, 2.f, 5.f, 10.f, 15.f, 20.f, 25.f, 30.f, 40.f, 50.f, 60.f, 80.f, 100.f, 120.f, 150.f}, false},
       {"ShadowMapReach", "ShadowMapReachDistance", {30.f, 45.f, 60.f, 90.f, 120.f, 180.f, 250.f}, true},
+      {"BounceLightSamples", "BounceLightSampleCount", {8.f, 7.f, 6.f, 5.f, 4.f, 3.f, 2.f}, false},
   };
   for (const auto& row : rows) {
     const int first = row.is_global ? 0 : 1;
@@ -3024,6 +3025,31 @@ renodx::utils::settings::Settings settings = {
         .labels = {"2x2 (Vanilla)", "1x1"},
         .tint = rendering,
         .is_global = true,
+        .is_visible = []() { return current_settings_mode == rendering_group; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "BounceLightSampleCount",
+        .binding = &shader_injection.gi_spatial_samples,
+        .value_type = renodx::utils::settings::SettingValueType::FLOAT,
+        .default_value = 8.f,
+        .can_reset = true,
+        .label = "Bounce Light Samples",
+        .section = "Performance (WIP)",
+        .tooltip = "Nearby pixels the ray traced bounce light borrows each frame where the light has settled; newly\n"
+                   "seen areas take twice as many, at least 8. Lower is a little faster, and rooms and shaded\n"
+                   "corners come out a little brighter. Higher is slower. Vanilla = 8, and 16 where newly seen.\n"
+                   "Greyed out with Ray Reconstruction Improvements.",
+        .tint = rendering,
+        .min = 2.f,
+        .max = 32.f,
+        .format = "%.0f",
+        .named_value = 8.f,
+        .named_format = "%.0f (Vanilla)",
+        // The brightness the pass settles to depends on the count (the shader block has the reasoning): photo-mode
+        // pairs at 2 read up to 11% brighter in a sunlit inn, which is why the row is the player's choice.
+        // The SPMIS tiers return before the game's neighbour loop, so the row has nothing to change there.
+        .is_enabled = []() { return RT_QUALITY == 0.f; },
+        .on_change = []() { shadow_rows::TidyNumber("BounceLightSampleCount"); },
         .is_visible = []() { return current_settings_mode == rendering_group; },
     },
     // The temporal bounce light pass (0x9812102A) reads its sample count from bits 0-9 and the sample age from bits

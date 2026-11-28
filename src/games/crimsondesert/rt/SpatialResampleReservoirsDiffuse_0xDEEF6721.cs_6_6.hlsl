@@ -333,6 +333,18 @@ void main(
   _305 = (((float)((uint)((uint)(_289)))) * asfloat(_262.y)) * _302;
   _313 = select((_renderParams.x > 0.0f), 64.0f, 8.0f);
   _316 = (int)max((uint)(8), (uint)(((int)((uint)(16) / (uint)((uint)((int)max((uint)(1), (uint)(_289))))))));
+  // RenoDX: >>> [Patch: GISpatialSamples] [Version: 2.06.00]
+  // Description: Bounce Light Samples row. The game mixes 8 neighbours into a reservoir that has temporal
+  //              history (M of 2 or more) and 16 into a fresh one. The row gives the first count, 2 to 32, and
+  //              a fresh reservoir takes twice that, at least 8; at 8 the game's own counts stand. The loop
+  //              below runs once per neighbour, so fewer cost less and more cost more. The brightness this
+  //              pass settles to rises as the count falls wherever bounce hits are near (the Jacobian clamp in
+  //              the loop) or a few reservoirs hold a far brighter sample than the rest (the final weight
+  //              saturate), which is rooms and shaded corners.
+  if (RT_QUALITY == 0.f && GI_SPATIAL_SAMPLES >= 2 && GI_SPATIAL_SAMPLES <= 32 && GI_SPATIAL_SAMPLES != 8) {
+    _316 = (_289 >= 2) ? GI_SPATIAL_SAMPLES : max(8, GI_SPATIAL_SAMPLES * 2);
+  }
+  // RenoDX: <<< [Patch: GISpatialSamples]
   // RenoDX: >>> [Patch: SPMISWidePooling] [Version: 1.13.00]
   // Description: Reuse indirect-light samples from a wider neighborhood using stochastic pairwise
   // multiple importance sampling (Hedstrom et al., Eurographics/CGF 45(2), 2026). Prefer samples

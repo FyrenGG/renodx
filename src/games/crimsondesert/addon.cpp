@@ -3077,6 +3077,25 @@ renodx::utils::settings::Settings settings = {
         .tint = rendering,
         .is_visible = []() { return current_settings_mode == rendering_group; },
     },
+    // The sky skip of the spatial bounce light pass changes no picture, only frame rate. The row starts on the game's
+    // own search; Skipped is the player's choice.
+    new renodx::utils::settings::Setting{
+        .key = "BounceLightSkyPixels",
+        .binding = &shader_injection.custom_flags_3,
+        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
+        .default_value = 0.f,
+        .packed_values = {CUSTOM_FLAGS3__GI_SKY_SEARCH, 0u},
+        .can_reset = true,
+        .label = "Bounce Light Sky Pixels",
+        .section = "Performance (WIP)",
+        .tooltip = "Skipped leaves out the bounce light's work on sky pixels, which the sky draws over anyway: the same\n"
+                   "picture, faster the more sky is in view. Searched (Vanilla) is the game's behaviour.\n"
+                   "Greyed out with Ray Reconstruction Improvements.",
+        .labels = {"Searched (Vanilla)", "Skipped"},
+        .tint = rendering,
+        .is_enabled = []() { return RT_QUALITY == 0.f; },
+        .is_visible = []() { return current_settings_mode == rendering_group; },
+    },
     new renodx::utils::settings::Setting{
         .key = "SplitShadowMaps",
         .binding = &renodx::games::crimsondesert::engine::performance::split_shadow_maps,

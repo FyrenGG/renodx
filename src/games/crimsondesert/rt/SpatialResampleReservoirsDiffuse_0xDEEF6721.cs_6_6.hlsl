@@ -345,6 +345,14 @@ void main(
     _316 = (_289 >= 2) ? GI_SPATIAL_SAMPLES : max(8, GI_SPATIAL_SAMPLES * 2);
   }
   // RenoDX: <<< [Patch: GISpatialSamples]
+  // RenoDX: >>> [Patch: GISpatialSkySkip] [Version: 2.06.00]
+  // Description: A sky pixel (depth at the far plane) has no surface to light, so it skips the neighbour search
+  //              and keeps its own reservoir; the sky draws over its bounce light. The Bounce Light Sky Pixels
+  //              row can leave the game's search in (Searched), to compare frame rate.
+  if (_206 <= 1e-07f && !GI_SPATIAL_SKY_SEARCH) {
+    _316 = 0;
+  }
+  // RenoDX: <<< [Patch: GISpatialSkySkip]
   // RenoDX: >>> [Patch: SPMISWidePooling] [Version: 1.13.00]
   // Description: Reuse indirect-light samples from a wider neighborhood using stochastic pairwise
   // multiple importance sampling (Hedstrom et al., Eurographics/CGF 45(2), 2026). Prefer samples

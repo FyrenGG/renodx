@@ -1761,6 +1761,7 @@ renodx::utils::settings::Settings settings = {
         .is_enabled = []() { return IMPROVED_AUTO_EXPOSURE == 2.f; },
         .parse = [](float value) { return value * 0.01f; },
         .is_visible = []() { return current_settings_mode == auto_exposure_group; },
+        .changed_in = "2.06",
     },
     new renodx::utils::settings::Setting{
         .key = "AE_PerceptualMaxBrightness",
@@ -2052,6 +2053,7 @@ renodx::utils::settings::Settings settings = {
         .slider_max = 100.f,
         .parse = [](float value) { return value * 0.01f; },
         .is_visible = []() { return current_settings_mode == effects_group || current_settings_mode == basic_group; },
+        .changed_in = "2.06",
     },
     new renodx::utils::settings::Setting{
         .key = "FxLensFlareStrength",
@@ -2215,6 +2217,7 @@ renodx::utils::settings::Settings settings = {
         .labels = {"Off", "On"},
         .tint = rendering,
         .is_visible = []() { return current_settings_mode == rendering_group; },
+        .changed_in = "2.06",
     },
     new renodx::utils::settings::Setting{
         .key = "SnowFogFix",
@@ -2262,6 +2265,7 @@ renodx::utils::settings::Settings settings = {
         .tint = rendering,
         .is_enabled = []() { return RR_ENABLED && DAWN_DUSK_IMPROVEMENTS == 1.f; },
         .is_visible = []() { return current_settings_mode == rendering_group; },
+        .changed_in = "2.06",
     },
     new renodx::utils::settings::Setting{
         .value_type = renodx::utils::settings::SettingValueType::CUSTOM,
@@ -2304,6 +2308,7 @@ renodx::utils::settings::Settings settings = {
         .is_enabled = []() { return renodx::games::crimsondesert::engine::mip_bias::Available(); },
         .is_global = true,
         .is_visible = []() { return current_settings_mode == rendering_group; },
+        .new_in = "2.06",
     },
     new renodx::utils::settings::Setting{
         .key = "FoliageImprovements",
@@ -2323,6 +2328,7 @@ renodx::utils::settings::Settings settings = {
         .labels = {"Off", "AO", "AO + Desaturation/Hue"},
         .tint = rendering,
         .is_visible = []() { return current_settings_mode == rendering_group; },
+        .changed_in = "2.06",
     },
     new renodx::utils::settings::Setting{
         .key = "FoliageSpeedTreeWindCoherence",
@@ -2350,6 +2356,7 @@ renodx::utils::settings::Settings settings = {
         .labels = {"Off", "On"},
         .tint = rendering,
         .is_visible = []() { return current_settings_mode == rendering_group; },
+        .changed_in = "2.06",
     },
     new renodx::utils::settings::Setting{
         .key = "FoliageSnowPatchFix",
@@ -2430,6 +2437,7 @@ renodx::utils::settings::Settings settings = {
         .tint = wiprendering,
         .is_enabled = []() { return RR_ENABLED; },
         .is_visible = []() { return current_settings_mode == rendering_group; },
+        .new_in = "2.04.08",
     },
     new renodx::utils::settings::Setting{
         .key = "RRMenuNoiseFix",
@@ -2446,6 +2454,7 @@ renodx::utils::settings::Settings settings = {
         .tint = wiprendering,
         .is_enabled = []() { return RR_ENABLED; },
         .is_visible = []() { return current_settings_mode == rendering_group; },
+        .new_in = "2.05",
     },
     // Four presets of this section, one click each (shadow_rows::ApplyPreset).
     new renodx::utils::settings::Setting{
@@ -2503,6 +2512,7 @@ renodx::utils::settings::Settings settings = {
         .labels = {"Vanilla", "V1", "V2"},
         .tint = rendering,
         .is_visible = []() { return current_settings_mode == rendering_group; },
+        .new_in = "2.05 Update 2",
     },
     new renodx::utils::settings::Setting{
         .key = "ContactShadowReach",
@@ -2518,6 +2528,7 @@ renodx::utils::settings::Settings settings = {
         .tint = rendering,
         .is_enabled = []() { return shadow_rows::contact >= 0.5f; },
         .is_visible = []() { return current_settings_mode == rendering_group; },
+        .new_in = "2.05 Update 2",
     },
     new renodx::utils::settings::Setting{
         .key = "MicroShadowStrength",
@@ -2534,6 +2545,7 @@ renodx::utils::settings::Settings settings = {
         .tint = rendering,
         .is_enabled = []() { return shadow_rows::contact >= 1.5f; },
         .is_visible = []() { return current_settings_mode == rendering_group; },
+        .new_in = "2.05 Update 2",
     },
     new renodx::utils::settings::Setting{
         .value_type = renodx::utils::settings::SettingValueType::CUSTOM,
@@ -2585,6 +2597,7 @@ renodx::utils::settings::Settings settings = {
         .is_enabled = []() { return renodx::games::crimsondesert::engine::shadows::TracedSunShadowsOn(); },
         .is_global = true,
         .is_visible = []() { return current_settings_mode == rendering_group; },
+        .new_in = "2.05 Update 2",
     },
     new renodx::utils::settings::Setting{
         .value_type = renodx::utils::settings::SettingValueType::CUSTOM,
@@ -2621,6 +2634,7 @@ renodx::utils::settings::Settings settings = {
         .on_change = []() { shadow_rows::TidyNumber("CharacterShadowDistance"); },
         .is_global = true,
         .is_visible = []() { return current_settings_mode == rendering_group; },
+        .new_in = "2.05 Update 2",
     },
     new renodx::utils::settings::Setting{
         .value_type = renodx::utils::settings::SettingValueType::CUSTOM,
@@ -2661,6 +2675,7 @@ renodx::utils::settings::Settings settings = {
         .on_change = []() { shadow_rows::TidyNumber("CharacterShadowBodies"); },
         .is_global = true,
         .is_visible = []() { return current_settings_mode == rendering_group; },
+        .new_in = "2.05 Update 2",
     },
     new renodx::utils::settings::Setting{
         .key = "ShadowMapStartDistance",
@@ -2683,6 +2698,7 @@ renodx::utils::settings::Settings settings = {
         .is_enabled = []() { return renodx::games::crimsondesert::engine::shadows::TracedSunShadowsOn(); },
         .on_change = []() { shadow_rows::TidyNumber("ShadowMapStartDistance"); },
         .is_visible = []() { return current_settings_mode == rendering_group; },
+        .new_in = "2.05 Update 2",
     },
     new renodx::utils::settings::Setting{
         .key = "ShadowMapReachDistance",
@@ -2706,6 +2722,7 @@ renodx::utils::settings::Settings settings = {
         .on_change = []() { shadow_rows::TidyNumber("ShadowMapReachDistance"); },
         .is_global = true,
         .is_visible = []() { return current_settings_mode == rendering_group; },
+        .new_in = "2.05 Update 2",
     },
     new renodx::utils::settings::Setting{
         .value_type = renodx::utils::settings::SettingValueType::CUSTOM,
@@ -2781,6 +2798,7 @@ renodx::utils::settings::Settings settings = {
         .tint = rendering,
         .is_global = true,
         .is_visible = []() { return current_settings_mode == rendering_group; },
+        .new_in = "2.05 Update 2",
     },
     new renodx::utils::settings::Setting{
         .value_type = renodx::utils::settings::SettingValueType::CUSTOM,
@@ -2823,6 +2841,7 @@ renodx::utils::settings::Settings settings = {
         .is_enabled = []() { return renodx::games::crimsondesert::engine::culling::TerrainFlashFixAvailable(); },
         .is_global = true,
         .is_visible = []() { return current_settings_mode == rendering_group; },
+        .new_in = "2.05 Update 2",
     },
     new renodx::utils::settings::Setting{
         .key = "ShadowBandFix",
@@ -3051,6 +3070,7 @@ renodx::utils::settings::Settings settings = {
         .is_enabled = []() { return RT_QUALITY == 0.f; },
         .on_change = []() { shadow_rows::TidyNumber("BounceLightSampleCount"); },
         .is_visible = []() { return current_settings_mode == rendering_group; },
+        .new_in = "2.06",
     },
     // The cap is the one the game already puts on the sky term of the same sum. It acts on the hit's radiance before
     // the inverse-PDF weight, so it trims any hit above the cap, not only rare ones: a real bright patch (a sunlit
@@ -3070,6 +3090,7 @@ renodx::utils::settings::Settings settings = {
         .labels = {"No Cap (Vanilla)", "2048x Exposure"},
         .tint = rendering,
         .is_visible = []() { return current_settings_mode == rendering_group; },
+        .new_in = "2.06",
     },
     // The temporal bounce light pass (0x9812102A) reads its sample count from bits 0-9 and the sample age from bits
     // 10-15 of the reservoir, but writes them the other way round, so the count the spatial pass sees is 1 on every
@@ -3095,6 +3116,7 @@ renodx::utils::settings::Settings settings = {
         .labels = {"Vanilla", "Fixed", "Fixed, Longer"},
         .tint = rendering,
         .is_visible = []() { return current_settings_mode == rendering_group; },
+        .new_in = "2.06",
     },
     // The sky skip of the spatial bounce light pass changes no picture, only frame rate. The row starts on the game's
     // own search; Skipped is the player's choice.
@@ -3114,6 +3136,7 @@ renodx::utils::settings::Settings settings = {
         .tint = rendering,
         .is_enabled = []() { return RT_QUALITY == 0.f; },
         .is_visible = []() { return current_settings_mode == rendering_group; },
+        .new_in = "2.06",
     },
     new renodx::utils::settings::Setting{
         .key = "SplitShadowMaps",
@@ -3130,6 +3153,7 @@ renodx::utils::settings::Settings settings = {
         .is_enabled = []() { return renodx::games::crimsondesert::engine::performance::Available(); },
         .is_global = true,
         .is_visible = []() { return current_settings_mode == rendering_group; },
+        .new_in = "2.06",
     },
     new renodx::utils::settings::Setting{
         .key = "SunShadowRaysSkipSky",
@@ -3147,6 +3171,7 @@ renodx::utils::settings::Settings settings = {
         .is_enabled = []() { return renodx::games::crimsondesert::engine::shadows::TracedSunShadowsOn(); },
         .is_global = true,
         .is_visible = []() { return current_settings_mode == rendering_group; },
+        .new_in = "2.06",
     },
     new renodx::utils::settings::Setting{
         .value_type = renodx::utils::settings::SettingValueType::CUSTOM,
@@ -4095,6 +4120,8 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
     case DLL_PROCESS_ATTACH:
       if (!reshade::register_addon(h_module)) return FALSE;
       shadow_rows::CarryOverSavedSteps();  // before the settings and the launch rows are read
+      renodx::utils::settings::highlight_versions = {"2.06", "2.05 Update 2", "2.05", "2.04.08"};  // rows marked as new or reworked
+      renodx::utils::settings::control_share = 0.5f;  // controls and row names share the panel half and half
       DisableWineWorldLoadingReplacements();
       // while (IsDebuggerPresent() == 0) Sleep(100);
 

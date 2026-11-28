@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <functional>
 #include <optional>
 #include <string>
@@ -27,6 +28,12 @@ static bool use_presets = true;
 static std::string overlay_title = NAME;
 static std::string global_name = "renodx";
 static int preset_index = 1;
+// The releases whose rows are marked in the menu: a green star before the name of a row new in one of them
+// (Setting::new_in), a blue one before a row reworked in one of them (Setting::changed_in). Empty: no marks.
+static std::vector<std::string> highlight_versions;
+// Above 0, every control takes this share of the panel's width, the same in every section, and the row names get
+// the rest. 0 keeps the overlay's own width.
+static float control_share = 0.f;
 static std::vector<std::string> preset_strings = {
     "Off",
     "Profile #1",
@@ -116,6 +123,10 @@ struct Setting {
   bool is_sticky = false;
 
   bool is_logarithmic = false;
+  // The release a row first appeared in, and the last release that reworked what it does. A value row gets a small
+  // star before its name while one of them is in `highlight_versions`: green for new, blue for reworked.
+  std::string new_in;
+  std::string changed_in;
 
   float value = default_value;
   int value_as_int = static_cast<int>(default_value);
@@ -703,6 +714,25 @@ static void FlushPendingSave() {
 
 // Runs first
 // https://pthom.github.io/imgui_manual_online/manual/imgui_manual.html
+static bool IsHighlighted(const std::string& version) {
+  return !version.empty() && std::ranges::find(highlight_versions, version) != highlight_versions.end();
+}
+
+// A five-point star, dark underneath and coloured on top, drawn as a shape so it stays crisp when small.
+static void DrawMarkStar(ImDrawList* draw, const ImVec2& centre, float radius, const ImVec4& colour) {
+  const auto fill = [&](float outer, ImU32 packed) {
+    std::array<ImVec2, 10> points;
+    for (int i = 0; i < 10; ++i) {
+      const float angle = (-0.5f + (0.2f * static_cast<float>(i))) * 3.14159265f;
+      const float reach = (i % 2 == 0) ? outer : outer * 0.45f;
+      points[i] = ImVec2(centre.x + (std::cos(angle) * reach), centre.y + (std::sin(angle) * reach));
+    }
+    draw->AddConcavePolyFilled(points.data(), static_cast<int>(points.size()), packed);
+  };
+  fill(radius + 1.2f, ImGui::GetColorU32(ImVec4(0.08f, 0.08f, 0.08f, 1.f)));
+  fill(radius, ImGui::GetColorU32(colour));
+}
+
 static void OnRegisterOverlay(reshade::api::effect_runtime* runtime) {
   is_capturing_hotkey = false;
   presents_without_overlay = 0;
@@ -713,6 +743,11 @@ static void OnRegisterOverlay(reshade::api::effect_runtime* runtime) {
   auto draw_presets = [&]() {
     if (use_presets) {
       ClampPresetIndex();
+      if (control_share > 0.f) {
+        // The profile row spans the panel; only its own name stays beside it.
+        ImGui::SetNextItemWidth(
+            ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize("Profile").x - ImGui::GetStyle().ItemInnerSpacing.x);
+      }
       changed_preset = ImGui::SliderInt(
           "Profile",
           &preset_index,
@@ -729,6 +764,13 @@ static void OnRegisterOverlay(reshade::api::effect_runtime* runtime) {
     has_drawn_presets = true;
   };
 
+  // The slot a mark takes between a control and its row name; every value row leaves it, so the names line up.
+  const float mark_slot = highlight_versions.empty() ? 0.f : ImGui::GetFontSize() * 0.7f;
+  bool pushed_item_width = false;
+  if (control_share > 0.f) {
+    ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x * control_share);
+    pushed_item_width = true;
+  }
   bool any_change = false;
   std::string last_section;
   std::string last_group;
@@ -832,6 +874,22 @@ static void OnRegisterOverlay(reshade::api::effect_runtime* runtime) {
       if (setting->is_logarithmic) {
         slider_flags |= ImGuiSliderFlags_Logarithmic;
       }
+      // A value row new or reworked in a highlighted release gets a small star in the slot before its name.
+      const bool is_value_row = setting->value_type < SettingValueType::BUTTON;
+      const bool is_new = is_value_row && IsHighlighted(setting->new_in);
+      const bool is_updated = is_value_row && !is_new && IsHighlighted(setting->changed_in);
+      const ImVec4 mark_colour = is_new ? ImVec4(0.40f, 0.90f, 0.52f, 1.f) : ImVec4(0.40f, 0.68f, 1.f, 1.f);
+      const ImVec2 inner_gap = ImGui::GetStyle().ItemInnerSpacing;
+      // A value row above the first section (Settings Mode) spans the panel like the profile row and has no mark slot.
+      const bool spans_panel = control_share > 0.f && is_value_row && setting->section.empty();
+      const bool widen_gap = is_value_row && mark_slot > 0.f && !spans_panel;
+      if (widen_gap) ImGui::PushStyleVar(ImGuiStyleVar_ItemInnerSpacing, ImVec2(inner_gap.x + mark_slot, inner_gap.y));
+      if (spans_panel) {
+        const bool has_reset = preset_index != 0 && setting->can_reset;
+        ImGui::SetNextItemWidth(
+            ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize(setting->label.c_str(), nullptr, true).x - inner_gap.x
+            - (has_reset ? ImGui::GetStyle().ItemSpacing.x + ImGui::GetFrameHeight() : 0.f));
+      }
       switch (setting->value_type) {
         case SettingValueType::FLOAT: {
           const bool is_named = setting->named_value.has_value() && setting->value == setting->named_value.value();
@@ -919,11 +977,38 @@ static void OnRegisterOverlay(reshade::api::effect_runtime* runtime) {
           break;
         }
       }
+      if (widen_gap) ImGui::PopStyleVar();
       ImGui::PopID();
       if (changed) {
         setting->on_change();
       }
-      if (!setting->tooltip.empty()) {
+      if (is_new || is_updated) {
+        // The star sits in the slot between the control and the name.
+        const ImVec2 item_min = ImGui::GetItemRectMin();
+        const float frame_height = ImGui::GetFrameHeight();
+        DrawMarkStar(
+            ImGui::GetWindowDrawList(),
+            ImVec2(item_min.x + ImGui::CalcItemWidth() + inner_gap.x + (mark_slot * 0.5f), item_min.y + (frame_height * 0.5f)),
+            ImGui::GetFontSize() * 0.22f,
+            mark_colour);
+        // The hover shows the row's own text, then the same star and what it stands for on its last line.
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip) && ImGui::BeginTooltip()) {
+          if (!setting->tooltip.empty()) {
+            ImGui::TextUnformatted(setting->tooltip.c_str());
+          }
+          const float text_size = ImGui::GetFontSize();
+          const ImVec2 line_start = ImGui::GetCursorScreenPos();
+          DrawMarkStar(
+              ImGui::GetWindowDrawList(),
+              ImVec2(line_start.x + (text_size * 0.5f), line_start.y + (text_size * 0.5f)),
+              text_size * 0.3f,
+              mark_colour);
+          ImGui::Dummy(ImVec2(text_size, text_size));
+          ImGui::SameLine(0.f, inner_gap.x);
+          ImGui::TextColored(mark_colour, "%s", is_new ? "Recently added" : "Recently changed");
+          ImGui::EndTooltip();
+        }
+      } else if (!setting->tooltip.empty()) {
         ImGui::SetItemTooltip("%s", setting->tooltip.c_str());
       }
 
@@ -983,6 +1068,7 @@ static void OnRegisterOverlay(reshade::api::effect_runtime* runtime) {
     ImGui::Indent();
     ImGui::TreePop();
   }
+  if (pushed_item_width) ImGui::PopItemWidth();
 
   if (!has_drawn_presets) {
     draw_presets();

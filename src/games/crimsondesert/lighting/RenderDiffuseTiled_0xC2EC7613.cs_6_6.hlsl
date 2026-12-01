@@ -1,3 +1,9 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Imports the shared options and helpers used by this shader's RenoDX patches. This dependency-only prefix adds no native executable statement; removing it restores the native shader body byte-for-byte.
+#include "../shared.h"
+#include "foliage_common.hlsli"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 Texture2D<float4> __3__36__0__0__g_puddleMask : register(t136, space36);
 
 Texture2D<float4> __3__36__0__0__g_climateSandTex : register(t137, space36);
@@ -2557,6 +2563,25 @@ void main(
       _1018 = 0.0f;
       _1019 = 0.0f;
     }
+    // RenoDX: >>> [Patch: FoliageColorCorrect] [Version: 1.16.00]
+    // Description: Applies RenoDX foliage color shaping to foliage stencil materials (stencil ids
+    //              12..18) right after the shader has resolved the direct-diffuse base color for the
+    //              pixel. Vanilla foliage albedo reads flat and yellow-green under strong sun, so the
+    //              helper re-balances hue and saturation. The shadow-map visibility term from
+    //              g_sceneShadowColor is passed in so foliage that is shadowed is not pushed through
+    //              the fully sunlit shaping curve, which would otherwise make shaded leaves glow.
+    //              Gated by FOLIAGE_COLOR_CORRECT; at 0 the block does not execute.
+    if (FOLIAGE_COLOR_CORRECT > 0.0f && ((uint)(_120 - 12) < 7u)) {
+      float3 _rndx_fcBaseColor = float3(float(_1015), float(_1016), float(_1017));
+      half4 _rndx_fcShadow = __3__36__0__0__g_sceneShadowColor.Load(int3(_102, _104, 0));
+      float _rndx_fcShadowVis = saturate(dot(float3(_rndx_fcShadow.xyz), float3(0.2126f, 0.7152f, 0.0722f)));
+      float3 _rndx_fcCorrected = FoliageColorCorrect(_rndx_fcBaseColor, _sunDirection.xyz, _rndx_fcShadowVis, float3(1.0f, 1.0f, 1.0f));
+      float3 _rndx_fscColor = FoliageSelectiveColor(_rndx_fcCorrected);
+      _1015 = half(_rndx_fscColor.x);
+      _1016 = half(_rndx_fscColor.y);
+      _1017 = half(_rndx_fscColor.z);
+    }
+    // RenoDX: <<< [Patch: FoliageColorCorrect]
     _1020 = _944 & -2;
     _1021 = (_1020 == 66);
     _1022 = (_944 == 52);
@@ -3798,9 +3823,24 @@ void main(
     _3469 = _3468 * (((_3385 * 0.33951f) + (_3384 * 0.61312f)) + (_3386 * 0.04737f));
     _3470 = _3468 * (((_3385 * 0.91636f) + (_3384 * 0.0702f)) + (_3386 * 0.01345f));
     _3471 = _3468 * (((_3385 * 0.10958f) + (_3384 * 0.02062f)) + (_3386 * 0.8698f));
-    _3487 = (((_3469 * 0.61312f) + (_3470 * 0.33951f)) + (_3471 * 0.04737f)) * _3274;
-    _3488 = (((_3469 * 0.0702f) + (_3470 * 0.91636f)) + (_3471 * 0.01345f)) * _3274;
-    _3489 = (((_3469 * 0.02062f) + (_3470 * 0.10958f)) + (_3471 * 0.8698f)) * _3274;
+    // RenoDX: >>> [Patch: DirectLightMatrixFix] [Version: 1.16.00]
+    // Description: The direct beam's atmospheric transmittance is converted to working space on the three
+    //              lines above, and the game converts the result a second time here. The conversion's rows
+    //              sum to one, so applying it twice keeps the overall brightness and only pulls the colour
+    //              toward grey, which strips the warmth the transmittance itself carries. On uses the single
+    //              conversion and keeps every other factor, including the cloud blend already folded into
+    //              the inputs and the trailing sun/moon scalar, so low-sun light keeps the colour of the sky
+    //              it arrives through. Off is the exact vanilla expression.
+    _3487 = (DIRECT_LIGHT_MATRIX_FIX != 0.f)
+                ? (_3469 * _3274)
+                : ((((_3469 * 0.61312f) + (_3470 * 0.33951f)) + (_3471 * 0.04737f)) * _3274);
+    _3488 = (DIRECT_LIGHT_MATRIX_FIX != 0.f)
+                ? (_3470 * _3274)
+                : ((((_3469 * 0.0702f) + (_3470 * 0.91636f)) + (_3471 * 0.01345f)) * _3274);
+    _3489 = (DIRECT_LIGHT_MATRIX_FIX != 0.f)
+                ? (_3471 * _3274)
+                : ((((_3469 * 0.02062f) + (_3470 * 0.10958f)) + (_3471 * 0.8698f)) * _3274);
+    // RenoDX: <<< [Patch: DirectLightMatrixFix]
     _3491 = _lightingParams.x;
     _3493 = _renderParams2.w;
     _3495 = float(_958.x);  // [sem: _3__36__0__0__g_sceneAO_load_derived]
@@ -4643,6 +4683,29 @@ void main(
     _5065 = _5050 + _3131;
     _5066 = _5051 + _3132;
     _5067 = _5052 + _3133;
+    // RenoDX: >>> [Patch: FoliageTransmission] [Version: 2.06.00]
+    // Description: Thin leaves and grass (stencil ids 12..18) let part of the sun or moon light through
+    //              to the side the camera sees. The game gives foliage only a soft back-light term that
+    //              ignores where the camera is, so plants seen against a low sun look no brighter than
+    //              with the sun behind the viewer. This adds the light scattered forward through the leaf
+    //              toward the camera, scaled by the scene shadow and the light colour, so it appears only
+    //              where the light reaches the plant and is zero once the light is beside or behind the
+    //              camera. The helper caps it so the front lobe, the game's back-light term and this
+    //              together never exceed what a white surface facing the light returns. The sums below
+    //              are direct diffuse light before the surface colour, which the game applies later.
+    if (FOLIAGE_TRANSMISSION > 0.0f && ((uint)(_120 - 12) < 7u)) {
+      float3 _rndx_ft = FoliageTransmission(
+          float3(_1024, _1025, _1026),
+          float3(_3698, _3699, _3700),
+          float3(float(select(_978, _207, _3173)), float(select(_978, _208, _3174)), float(select(_978, _209, _3175))),
+          _3712,
+          float3(_3496, _3497, _3498),
+          float3(_3701, _3702, _3703));
+      _5065 += _rndx_ft.x;
+      _5066 += _rndx_ft.y;
+      _5067 += _rndx_ft.z;
+    }
+    // RenoDX: <<< [Patch: FoliageTransmission]
     _5069 = _frameNumber.x;
     _5070 = (uint)((uint)(_5069)) * (uint)(13);
     [branch]
@@ -5037,6 +5100,24 @@ void main(
         _5944 = _5923;
         _5945 = _5924;
       }
+      // RenoDX: >>> [Patch: FoliageFinalAO] [Version: 1.16.00]
+      // Description: Applies RenoDX foliage ambient-occlusion darkening to the final direct-lit scene
+      //              color for foliage stencil materials (stencil ids 12..18). Vanilla leaves the
+      //              direct sun contribution on foliage almost entirely unoccluded, so dense canopies
+      //              read flat and over-bright. The screen-space AO term is blended in proportionally
+      //              to how directly lit the pixel is, taken from the shadow-map colour, so already
+      //              shadowed foliage is not darkened twice. Gated by FOLIAGE_AO_STRENGTH; at 0 the
+      //              block does not execute, and the lerp keeps the multiplier at exactly 1.0 for
+      //              fully shadowed pixels.
+      if (FOLIAGE_AO_STRENGTH > 0.0f && ((uint)(_120 - 12) < 7u)) {
+        half4 _rndx_shadow = __3__36__0__0__g_sceneShadowColor.Load(int3(_102, _104, 0));
+        float _rndx_directRatio = saturate(dot(float3(_rndx_shadow.xyz), float3(0.333f, 0.333f, 0.333f)));
+        float _rndx_ao = lerp(1.0f, float(_958.x), _rndx_directRatio * FOLIAGE_AO_STRENGTH);
+        _5943 *= _rndx_ao;
+        _5944 *= _rndx_ao;
+        _5945 *= _rndx_ao;
+      }
+      // RenoDX: <<< [Patch: FoliageFinalAO]
       __3__38__0__1__g_sceneColorUAV[int2(_102, _104)] = float4(_5943, _5944, _5945, 1.0f);
     }
   }

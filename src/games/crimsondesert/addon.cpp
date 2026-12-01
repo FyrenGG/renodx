@@ -646,7 +646,7 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
   // black, so no scene pass can be running there. While none has drawn recently the
   // UI/HUD skip stays inert.
   // 2.04.00 builds the histogram twice: without and with the specular glare source.
-  constexpr uint32_t kAdaptExposureDetectorHash = 0xF65B9320u;           // AdaptExposureCS
+  constexpr uint32_t kAdaptExposureDetectorHash = 0x55ADA960u;           // AdaptExposureCS
   constexpr uint32_t kExposureHistogramDetectorHash = 0xAEFA0BA0u;       // Histogram-AWB CS
   constexpr uint32_t kExposureHistogramGlareDetectorHash = 0x059BFA79u;  // Histogram-AWB CS, specular glare
   constexpr uint32_t kBloomDownsampleDetectorHash = 0x47E69540u;         // BloomDownsampleCS
@@ -736,9 +736,9 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
   attach_vanilla_state_decline({0xC7E0CAC5u}, []() {
     return IMPROVED_AUTO_EXPOSURE == 0.f && LENS_FLARE_STRENGTH == 1.f;
   });
-  // MotionBlur (0x17A8D843, 0xEA3A22FE) mixes the bloom in; where the Motion Blur switch exists it also
+  // MotionBlur (0xD02E6C4B, 0x2C4DA07F) mixes the bloom in; where the Motion Blur switch exists it also
   // scales the blur by it.
-  attach_vanilla_state_decline({0x17A8D843u, 0xEA3A22FEu}, []() {
+  attach_vanilla_state_decline({0xD02E6C4Bu, 0x2C4DA07Fu}, []() {
     return IMPROVED_AUTO_EXPOSURE == 0.f && BLOOM_STRENGTH == 1.f
 #ifdef CUSTOM_FLAGS2__MOTION_BLUR_OFF
            && CUSTOM_MOTION_BLUR == 1.f

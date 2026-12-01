@@ -52,8 +52,23 @@ float3 ApplyLocalLightHueCorrection(float3 color_bt709, float hue_strength, floa
   float color_radius = sqrt(color_dist_sq);
   float2 color_dir = color_offset * rsqrt(color_dist_sq);
 
+  // Only flame-like colours take the correction. Red, orange, yellow and the pink and magenta the game gives some
+  // flames lie within about 50 degrees of the fire direction in this space; purple lies near 86, green near 130, blue
+  // and cyan near 165. The weight is full up to 37 degrees and eases out to zero at 102, so neighbouring colours never
+  // jump apart (magenta at 49 degrees still takes 94%) and green, blue, cyan and cool white light keep their own hue
+  // and saturation.
+  float fire_window = smoothstep(-0.2f, 0.8f, dot(color_dir, FIRE_TARGET_MB_DIR));
+  // Only clearly coloured light is flame light. Smoke, steam and dust share the particle layer with the flames, and
+  // lit by the sun or a fire they sit close to white in this space (white, cream and brown smoke up to about 0.025
+  // from white) while flame light starts near 0.04 and embers and flame sprites lie further out. The weight eases in
+  // between those, so smoke keeps its own colour and flames take the full correction.
+  fire_window *= smoothstep(0.025f, 0.045f, color_radius);
+  if (fire_window <= 0.f) {
+    return color_bt709;
+  }
+
   // Hue rotation: blend current MB direction toward fire target direction
-  float hue_blend = saturate(hue_strength);
+  float hue_blend = saturate(hue_strength) * fire_window;
   float2 blended_dir = lerp(color_dir, FIRE_TARGET_MB_DIR, hue_blend);
   float blended_len_sq = dot(blended_dir, blended_dir);
   if (blended_len_sq <= kNearWhiteEps) {
@@ -65,18 +80,29 @@ float3 ApplyLocalLightHueCorrection(float3 color_bt709, float hue_strength, floa
   // Reconstruct MB chromaticity at same radius (preserves purity distance)
   float final_radius = color_radius;
 
-  // Optional purity scaling
+  // Optional purity scaling, under the same flame window as the hue
   if (abs(purity_scale - 1.f) > kEps) {
-    final_radius *= max(purity_scale, 0.f);
+    final_radius *= lerp(1.f, max(purity_scale, 0.f), fire_window);
   }
 
-  float2 mb_corrected_xy = white + blended_dir * final_radius;
-  float3 mb_corrected = float3(mb_corrected_xy, mb.z);
+  // Keep the hue: a colour pushed past what BT.709 can show is pulled back toward white along its own direction,
+  // so raising the saturation deepens an orange flame instead of bending it toward red. At a fixed MB luminance each
+  // BT.709 channel changes linearly with the distance from white, so the largest distance that keeps every channel
+  // at or above zero is exact. The pull-back follows the flame weight, so it fades out with the correction.
+  float3 rgb_white = renodx::color::bt709::from::LMS(renodx::color::lms::from::MacLeodBoynton(float3(white, mb.z)));
+  float3 rgb_step =
+      renodx::color::bt709::from::LMS(renodx::color::lms::from::MacLeodBoynton(float3(white + blended_dir, mb.z)))
+      - rgb_white;
+  float max_radius = final_radius;
+  [unroll]
+  for (int channel = 0; channel < 3; ++channel) {
+    if (rgb_step[channel] < 0.f) {
+      max_radius = min(max_radius, max(rgb_white[channel], 0.f) / -rgb_step[channel]);
+    }
+  }
+  final_radius = lerp(final_radius, min(final_radius, max_radius), fire_window);
 
-  // // MB → LMS → gamut compress → BT.2020 → BT.709
-  float3 lms_corrected = renodx::color::lms::from::MacLeodBoynton(mb_corrected);
-  lms_corrected = renodx::color::gamut::GamutCompressLMSBoundBT709(lms_corrected);
-  return renodx::color::bt709::from::LMS(lms_corrected);
+  return rgb_white + rgb_step * final_radius;
 }
 
 #endif  // RENODX_LOCAL_LIGHT_COMMON_HLSL_

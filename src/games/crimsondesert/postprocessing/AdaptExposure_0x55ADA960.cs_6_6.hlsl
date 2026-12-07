@@ -754,40 +754,21 @@ void main(
       }
       // RenoDX: <<< [Patch: PerceptualAEAdaptingField]
 
-      // RenoDX: >>> [Patch: PerceptualAEFieldSmoothing] [Version: 1.12.02]
-      // Description: Perceptual AE computes a central 20-80% geometric field in the branch above, but the shared target smoothing block was chained as an else-if and was therefore unreachable for IMPROVED_AUTO_EXPOSURE == 2. Run the smoothing block independently so Perceptual AE feeds the filtered PsychoV17 field into the exposure solve instead of falling back to the raw histogram mean. Slot 19 of the exposure buffer carries the previous frame's filtered target; it is only reused when the mode-matched history check above says the stored state belongs to the active mode.
+      // RenoDX: >>> [Patch: PerceptualAEFieldSmoothing] [Version: 2.06.01]
+      // Description: Metering Delay smooths the Custom histogram mean or the Perceptual field in log luminance.
+      // Slot 19 carries this filter's output directly into the next frame so its response follows elapsed time.
       [branch]
       if ((IMPROVED_AUTO_EXPOSURE == 1) || (IMPROVED_AUTO_EXPOSURE == 2)) {
-        float _prevFilteredTarget = __3__39__0__1__g_exposureUAV[19];
-        bool _prevFilteredTargetValid =
-            _ae_can_reuse_history && (_prevFilteredTarget > 0.0001f) && !isnan(_prevFilteredTarget) &&
-            !isinf(_prevFilteredTarget);
-        float _targetSmoothAlpha = 1.0f;
-        if (AE_TARGET_SMOOTHING_TIME > 0.0f) {
-          float _targetSmoothTau = max(AE_TARGET_SMOOTHING_TIME, 9.999999747378752e-05f);
-          _targetSmoothAlpha = 1.0f - exp(-_timeNoScale.z / _targetSmoothTau);
+        if (IMPROVED_AUTO_EXPOSURE == 2) {
+          _smoothed_target_yf = max(_psychov17_field_yf, 0.0001f);
         }
-        if (IMPROVED_AUTO_EXPOSURE == 1) {
-          // Smoothed AE only: low-pass the raw histogram target before the
-          // legacy exposure shaping below.
-          if (_prevFilteredTargetValid) {
-            float _logPrev = log2(_prevFilteredTarget);
-            float _logCur = log2(_220);
-            float _logSmooth = lerp(_logPrev, _logCur, _targetSmoothAlpha);
-            _smoothed_target_yf = exp2(_logSmooth);
-          }
-        } else {
-          // Perceptual AE keeps the scalar target dynamic, but filters the
-          // target field in log space so low outdoor gains do not twitch
-          // frame-to-frame from raw histogram noise.
-          _smoothed_target_yf = max(_psychov17_field_yf, 9.999999747378752e-05f);
-          if (_prevFilteredTargetValid) {
-            float _logPrev = log2(_prevFilteredTarget);
-            float _logCur = log2(_smoothed_target_yf);
-            float _logSmooth = lerp(_logPrev, _logCur, _targetSmoothAlpha);
-            _smoothed_target_yf = exp2(_logSmooth);
-          }
+        float previous_target = __3__39__0__1__g_exposureUAV[19];
+        if (_ae_can_reuse_history && AE_TARGET_SMOOTHING_TIME > 0.0f && previous_target > 0.0f && isfinite(previous_target)) {
+          float tau = max(AE_TARGET_SMOOTHING_TIME, 0.0001f);
+          float weight = 1.0f - exp(-max(_timeNoScale.z, 0.0f) / tau);
+          _smoothed_target_yf = exp2(lerp(log2(previous_target), log2(_smoothed_target_yf), weight));
         }
+        __3__39__0__1__g_exposureUAV[19] = _smoothed_target_yf;
       }
       // RenoDX: <<< [Patch: PerceptualAEFieldSmoothing]
 
@@ -1194,35 +1175,8 @@ void main(
       __3__39__0__1__g_exposureUAV[16] = _478;
       __3__39__0__1__g_exposureUAV[17] = (_478 / max(1e-09f, _474));
       // RenoDX: >>> [Patch: SlowExposureForGlare] [Version: 1.12.02]
-      // Description: Bloom, lens flare and histogram-driven auto white balance all read the live
-      // exposure scalar. Because that scalar is itself derived from the frame those effects
-      // brighten, the loop is self-reinforcing: glare raises measured luminance, exposure reacts,
-      // glare changes again, and foggy or interior scenes end up shimmering. This publishes a
-      // heavily low-passed copy of the exposure into slot 18 and a low-passed copy of the target
-      // luminance into slot 19; the glare consumers read slot 18 instead of the fast state, which
-      // breaks the feedback path while leaving the actual scene exposure untouched. Slot 19 is
-      // also the previous-target source for the target smoothing block near the top of this
-      // shader. Both slots are only seeded from history when the mode-matched history check says
-      // the stored state belongs to the active mode; otherwise they start from the current value.
-      // Neither slot is written in vanilla mode, so consumers fall back to the fast state there.
-      // alongside the target-luminance log-space filter as part of the bloom-jitter/glare-shimmer
-      // campaign. The author's original comment: "This stops vanilla exposure + glare feedback
-      // loop that causes bloom shimmer." (The unpredictable flaring of bright glare sources in
-      // fog is later analysis of the same loop, not the author's wording.)
-      // Frame-rate independence (1.16.00): both filters below convert a time constant into a
-      // per-frame blend weight with 1 - exp(-dt / tau), using the engine frame delta
-      // _timeNoScale.z. The same form is used by native code in this shader and by the target
-      // smoothing block earlier in this file. Previously these were fixed per-frame weights
-      // (0.05 and 0.08), which made the settling time depend on frame rate: the same scene
-      // reached ~63% of a step in 0.65 s at 30 FPS but 0.16 s at 120 FPS, so glare bloomed in
-      // and out at visibly different speeds on different hardware and the low-pass stopped
-      // suppressing the feedback loop it exists to damp once frame rates got high. The time
-      // constants are chosen so the response is unchanged at 60 FPS (0.325 s reproduces 0.05
-      // and 0.2 s reproduces 0.08 to within 0.1%); above and below 60 FPS the filter now holds
-      // that same wall-clock response instead of scaling with frame rate. The weights are
-      // saturated because these values persist in the exposure UAV across frames, so a
-      // negative or out-of-range weight from a bad delta would corrupt the filter state
-      // permanently rather than for one frame.
+      // Description: Publish a slow exposure multiplier in slot 18 for bloom, lens flare and auto white
+      // balance. Filtering their input damps shimmer when glare itself affects the measured brightness.
       [branch]
       if ((IMPROVED_AUTO_EXPOSURE == 1) || (IMPROVED_AUTO_EXPOSURE == 2)) {
         float prevSlowExp = __3__39__0__1__g_exposureUAV[18];
@@ -1233,16 +1187,6 @@ void main(
         float slowTau = saturate(1.0f - exp(-_timeNoScale.z / 0.325f));
         float slowExp = lerp(slowSeed, _449, slowTau);
         __3__39__0__1__g_exposureUAV[18] = slowExp;
-        float targetSource = _smoothed_target_yf;
-        float prevSlowTarget = __3__39__0__1__g_exposureUAV[19];
-        float targetSeed =
-            (_ae_can_reuse_history && prevSlowTarget > 0.0001f && !isnan(prevSlowTarget) &&
-             !isinf(prevSlowTarget))
-                ? prevSlowTarget
-                : targetSource;
-        float slowTargetTau = saturate(1.0f - exp(-_timeNoScale.z / 0.2f));
-        float slowTarget = lerp(targetSeed, targetSource, slowTargetTau);
-        __3__39__0__1__g_exposureUAV[19] = slowTarget;
       }
       // RenoDX: <<< [Patch: SlowExposureForGlare]
     }

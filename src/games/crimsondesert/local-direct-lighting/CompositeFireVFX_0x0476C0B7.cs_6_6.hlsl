@@ -1,3 +1,13 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Imports "../shared.h" for the effective RenoDX option gates and injected constants used below; imports "local_light_common.hlsl" for the local-light color and saturation helper.
+#include "../shared.h"
+#include "local_light_common.hlsl"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+// RenoDX: >>> [Patch: SmokeFix] [Version: 2.04.08]
+// Description: Imports the sharper sample used at Smoke Fix level 3.
+#include "../vfx/smoke_fix.hlsl"
+// RenoDX: <<< [Patch: SmokeFix]
+
 Texture2D<float4> __3__36__0__0__g_inputSceneColor : register(t4, space36);
 
 Texture2D<float> __3__36__0__0__g_sceneDepth : register(t5, space36);
@@ -194,7 +204,6 @@ void main(
       _29 = _effectTileDataSize.x;
       _30 = _effectTileDataSize.y;
       if (((((uint)(__3__36__0__0__g_effectTileData.Load(int3(((int)((uint)(((float)((int)(_29))) * (_22 / _24)))), ((int)((uint)(((float)((int)(_30))) * (_23 / _25)))), 0)))).x) & 3) == 0) {
-        // [sem: _3__36__0__0__g_inputSceneColor_load]
         _44 = __3__36__0__0__g_inputSceneColor.Load(int3((int)(SV_DispatchThreadID.x), (int)(SV_DispatchThreadID.y), 0));
         __3__38__0__1__g_sceneColorUAV[int2((int)(SV_DispatchThreadID.x), (int)(SV_DispatchThreadID.y))] = float4(_44.x, _44.y, _44.z, _44.w);
       } else {
@@ -211,6 +220,18 @@ void main(
         _79 = 0;
         _80 = _56;
         _81 = _57;
+        // RenoDX: >>> [Patch: SmokeFix] [Version: 2.04.08]
+        // Description: This pass brings the half-size particle layer up to full size. Like the quarter-to-half
+        //              pass, near a depth edge it copies the one half-size texel whose depth is closest. From
+        //              Smoke Fix level 2 the same four texels (this pixel's bilinear footprint) are blended
+        //              instead, weighted by their bilinear share and by depth match. Below level 2 nothing here
+        //              runs and the game's dataflow is unchanged.
+        const uint rndx_smoke_level = SMOKE_FIX_LEVEL;
+        float4 rndx_smoke_sum = 0.0f;
+        float rndx_smoke_weight = 0.0f;
+        // The closest depth match among the four texels, as a share of the farther depth. Read after the loop.
+        float rndx_best_mismatch = 1.0f;
+        // RenoDX: <<< [Patch: SmokeFix]
         while(true) {
           _85 = (((float)((int)((int)(_79) * (int)((int)((int)((int)((int)(SV_DispatchThreadID.y)) % (int)(2)) << 1) + (int)(-1))))) * (2.0f / _25)) + _57;
           _91 = _nearFarProj.x;
@@ -226,6 +247,35 @@ void main(
           _114 = max(_95, _112);
           _119 = max(max(_78, select((_95 > 0.0f), ((_95 - _94) / _95), 0.0f)), select((_114 > 0.0f), ((_114 - _113) / _114), 0.0f));
           _121 = abs(_112 - _65);
+          // RenoDX: >>> [Patch: SmokeFix] [Version: 2.04.08]
+          // Description: Adds this row's two texels to the blend: the pixel's own column (_56) and the neighbour
+          //              column (_108). The pixel sits a quarter texel from its own texel's centre, so the bilinear
+          //              shares are 0.75 and 0.25 per axis. A 1% depth mismatch halves a texel's weight.
+          //              The game later tests the picked texel for being exactly empty (0, 0, 0, 1) and leaves the
+          //              pixel's scene colour as it is when it is. Two things keep that test working with a blend:
+          //              a texel whose depth match is under 1/256 (about 8% away, another surface) is left out
+          //              entirely, so smoke behind a character or wall cannot leak a vanishing amount onto it; and
+          //              the sum and the weight add up in the same order, so a blend of empty texels divides to
+          //              exactly (0, 0, 0, 1). If no texel is close enough, the weight stays 0 and the game's pick stands.
+          if (rndx_smoke_level >= 1u) {
+            rndx_best_mismatch = min(rndx_best_mismatch, min(_102 / max(max(_93, _65), 1e-6f), _121 / max(max(_112, _65), 1e-6f)));
+          }
+          if (rndx_smoke_level >= 2u) {
+            float rndx_row_share = (_79 == 0) ? 0.75f : 0.25f;
+            float rndx_match_own = exp2(-100.0f * _102 / max(max(_93, _65), 1e-6f));
+            float rndx_match_next = exp2(-100.0f * _121 / max(max(_112, _65), 1e-6f));
+            if (rndx_match_own >= 0.00390625f) {
+              float rndx_weight_own = 0.75f * rndx_row_share * rndx_match_own;
+              rndx_smoke_sum += rndx_weight_own * __3__36__0__0__g_offScreenParticleAlphaBlend.SampleLevel(__0__4__0__0__g_staticPointClamp, float2(_56, _85), 0.0f);
+              rndx_smoke_weight += rndx_weight_own;
+            }
+            if (rndx_match_next >= 0.00390625f) {
+              float rndx_weight_next = 0.25f * rndx_row_share * rndx_match_next;
+              rndx_smoke_sum += rndx_weight_next * __3__36__0__0__g_offScreenParticleAlphaBlend.SampleLevel(__0__4__0__0__g_staticPointClamp, float2(_108, _85), 0.0f);
+              rndx_smoke_weight += rndx_weight_next;
+            }
+          }
+          // RenoDX: <<< [Patch: SmokeFix]
           _122 = (_121 < _104);
           _124 = select(_122, _108, select(_103, _56, _80));
           _126 = select(or(_122, _103), _85, _81);
@@ -243,10 +293,68 @@ void main(
           break;
           break;
         }
-        // [sem: _3__36__0__0__g_offScreenParticleAlphaBlend_sampleLod]
         _132 = __3__36__0__0__g_offScreenParticleAlphaBlend.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_56, _57), 0.0f);
-        // [sem: _3__36__0__0__g_offScreenParticleAlphaBlend_sampleLod]
+        // RenoDX: >>> [Patch: SmokeFix] [Version: 2.04.08]
+        // Description: At level 3 the smooth sample is taken with the sharper filter instead of the bilinear one.
+        if (rndx_smoke_level >= 3u) {
+          uint rndx_half_width, rndx_half_height;
+          __3__36__0__0__g_offScreenParticleAlphaBlend.GetDimensions(rndx_half_width, rndx_half_height);
+          int2 rndx_half_size = int2(rndx_half_width, rndx_half_height);
+          _132 = SmokeFixSharpSample(__3__36__0__0__g_offScreenParticleAlphaBlend, float2(_56, _57) * float2(rndx_half_size) - 0.5f, rndx_half_size);
+        }
+        // RenoDX: <<< [Patch: SmokeFix]
         _137 = __3__36__0__0__g_offScreenParticleAlphaBlend.SampleLevel(__0__4__0__0__g_staticPointClamp, float2(_124, _126), 0.0f);
+        // RenoDX: >>> [Patch: SmokeFix] [Version: 2.04.08]
+        // Description: Replaces the single copied texel with the blend. The game's blend amount, its empty-texel
+        //              test and everything after it are unchanged.
+        if (rndx_smoke_level >= 2u && rndx_smoke_weight > 0.0f) {
+          _137 = rndx_smoke_sum / rndx_smoke_weight;
+        }
+        // RenoDX: <<< [Patch: SmokeFix]
+        // RenoDX: >>> [Patch: SmokeFix] [Version: 2.05.00]
+        // Description: A pixel whose depth none of the four texels matches is a feature thinner than a
+        //              half-size texel: a sliver of sky between pine needles, or a needle in front of sky.
+        //              The game's pick then belongs to the other surface, so the sliver of sky gets the tree's
+        //              smoke (none) and shows as a bright dot in front of a plume. For those pixels, from
+        //              Smoke Fix level 1, look further out, one square ring of half-size texels at a time,
+        //              and blend the depth matches of the first ring that has any. This variant reads no particle
+        //              depth or material ID from the selected texel afterward, so keep its original coordinates.
+        if (rndx_smoke_level >= 1u && rndx_best_mismatch > SMOKE_FIX_COMPOSITE_TRIGGER) {
+          uint rndx_wide_width, rndx_wide_height;
+          __3__36__0__0__g_offScreenParticleAlphaBlend.GetDimensions(rndx_wide_width, rndx_wide_height);
+          const int2 rndx_home = int2(SV_DispatchThreadID.x, SV_DispatchThreadID.y) >> 1;
+          const float2 rndx_position = (float2((int)SV_DispatchThreadID.x, (int)SV_DispatchThreadID.y) + 0.5f) * 0.5f;
+          float4 rndx_wide_sum = 0.0f;
+          float rndx_wide_weight = 0.0f;
+          for (int rndx_ring = 1; rndx_ring <= SMOKE_FIX_COMPOSITE_REACH && rndx_wide_weight == 0.0f; ++rndx_ring) {
+            // A ring has four sides of 2 * ring texels each.
+            for (int rndx_side = 0; rndx_side < 4; ++rndx_side) {
+              for (int rndx_along = -rndx_ring; rndx_along < rndx_ring; ++rndx_along) {
+                int2 rndx_offset = (rndx_side == 0)   ? int2(rndx_along, -rndx_ring)
+                                   : (rndx_side == 1) ? int2(rndx_ring, rndx_along)
+                                   : (rndx_side == 2) ? int2(-rndx_along, rndx_ring)
+                                                      : int2(-rndx_ring, -rndx_along);
+                int2 rndx_tap = rndx_home + rndx_offset;
+                if (all(rndx_tap >= 0) && all(rndx_tap < int2(rndx_wide_width, rndx_wide_height))) {
+                  float rndx_depth = _nearFarProj.x / max(1e-07f, __3__36__0__0__g_atmosphericScatteringDepth.Load(int3(rndx_tap, 0)).x);
+                  float rndx_far = max(_65, rndx_depth);
+                  float rndx_mismatch = (rndx_far > 0.0f) ? ((rndx_far - min(_65, rndx_depth)) / rndx_far) : 0.0f;
+                  if (rndx_mismatch <= SMOKE_FIX_DEPTH_MATCH) {
+                    float2 rndx_distance = abs(rndx_position - (float2(rndx_tap) + 0.5f));
+                    float2 rndx_tent = max(0.0f, (rndx_ring + 1.0f) - rndx_distance);
+                    float rndx_tap_weight = rndx_tent.x * rndx_tent.y * exp2(-100.0f * rndx_mismatch);
+                    rndx_wide_sum += rndx_tap_weight * __3__36__0__0__g_offScreenParticleAlphaBlend.Load(int3(rndx_tap, 0));
+                    rndx_wide_weight += rndx_tap_weight;
+                  }
+                }
+              }
+            }
+          }
+          if (rndx_wide_weight > 0.0f) {
+            _137 = rndx_wide_sum / rndx_wide_weight;
+          }
+        }
+        // RenoDX: <<< [Patch: SmokeFix]
         if (!((_91 * 1e+07f) <= _114)) {
           _155 = ((_119 * 20.0f) * exp2(log2(abs(_132.w - _137.w)) * 0.5f));
         } else {
@@ -262,8 +370,23 @@ void main(
         } else {
           _185 = false;
         }
+        // RenoDX: >>> [Patch: LocalLightHueCorrection] [Version: 1.16.00]
+        // Description: Corrects the resolved local-light RGB toward the configured warm-fire hue and saturation before
+        //              the color reaches its alpha, geometry, or scene-composite consumers. Only the already-resolved
+        //              X/Y/Z color channels are rewritten; the W channel and resource index remain untouched.
+        //              The explicit neutral-settings gate performs no helper call or RGB write when hue is 0 and
+        //              saturation is 1, so the disabled path is the native dataflow exactly.
+        if (LOCAL_LIGHT_HUE_CORRECTION > 0.0f || abs(LOCAL_LIGHT_SATURATION - 1.0f) > 1e-6f) {
+          float3 _rndx_local_light_corrected = ApplyLocalLightHueCorrection(
+              float3(_165, _166, _167),
+              LOCAL_LIGHT_HUE_CORRECTION,
+              LOCAL_LIGHT_SATURATION);
+          _165 = _rndx_local_light_corrected.x;
+          _166 = _rndx_local_light_corrected.y;
+          _167 = _rndx_local_light_corrected.z;
+        }
+        // RenoDX: <<< [Patch: LocalLightHueCorrection]
         _189 = select(_185, _168, 1.0f);
-        // [sem: _3__36__0__0__g_inputSceneColor_load]
         _191 = __3__36__0__0__g_inputSceneColor.Load(int3((int)(SV_DispatchThreadID.x), (int)(SV_DispatchThreadID.y), 0));
         __3__38__0__1__g_sceneColorUAV[int2((int)(SV_DispatchThreadID.x), (int)(SV_DispatchThreadID.y))] = float4(((_191.x * _189) + select(_185, _165, 0.0f)), ((_191.y * _189) + select(_185, _166, 0.0f)), ((_191.z * _189) + select(_185, _167, 0.0f)), _191.w);
       }

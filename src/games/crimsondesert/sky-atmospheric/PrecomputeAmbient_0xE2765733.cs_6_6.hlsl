@@ -1,3 +1,8 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Imports the exact shared spectral and/or Dawn/Dusk helpers required by this shader's owned patch families.
+#include "sky_spectral_common.hlsli"
+#include "sky_dawn_dusk_common.hlsli"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
 struct CloudDensityVolume {
   column_major float4x4 _relativeWorldToLocal;
   float4 _shapeParameter;
@@ -6869,9 +6874,13 @@ void main(
     _268 = (exp2(log2(saturate((_238 + -16.0f) / (_142 + -32.0f))) * 0.5f) * 0.96875f) + 0.015625f;
     _274 = _rayleighScatteringColor;
     _287 = _ozoneRatio;
-    _291 = (((float)((uint)((uint)(((uint)((uint)(_274)) >> 16) & 255)))) * 1.9607843e-07f) + (_287 * 2.0556001e-06f);
-    _292 = (((float)((uint)((uint)(((uint)((uint)(_274)) >> 8) & 255)))) * 1.9607843e-07f) + (_287 * 4.9788005e-06f);
-    _293 = (((float)((uint)((uint)(_274 & 255)))) * 1.9607843e-07f) + (_287 * 2.1360002e-07f);
+    // RenoDX: >>> [Patch: SkySpectralRayleigh] [Version: 1.13.00]
+    // Description: Assembles the Rayleigh beta triple through the shared spectral helper so every site in this shader derives it identically; with Sky Scattering off the helper reproduces the native packed channels exactly.
+    float3 _rndx_beta = SkySpectralRayleighBeta(_274);
+    _291 = _rndx_beta.r + (_287 * SKY_OZONE_1);
+    _292 = _rndx_beta.g + (_287 * SKY_OZONE_2);
+    _293 = _rndx_beta.b + (_287 * SKY_OZONE_3);
+    // RenoDX: <<< [Patch: SkySpectralRayleigh]
     _294 = (((float2)(__3__36__0__0__g_texNetDensity.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_268, _266), 0.0f))).x) * -1.442695f;
     _306 = _underwaterLightExtinction;
     _307 = (_306 == 0.0f);
@@ -7273,7 +7282,6 @@ void main(
           _878 = _climateTextureOnePixelMeter.y;
           _883 = (float)((int)(_870));
           _884 = (float)((int)(_871));
-          // [sem: _3__36__0__0__g_climateTex2_sampleLod]
           _890 = __3__36__0__0__g_climateTex2.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((_874 + (_866 / _877)) / _883), (1.0f - ((_875 + (_868 / _878)) / _884))), 0.0f);
           _897 = select(and((_859 >= _675), (_859 <= _676)), _677, 0);
           _901 = select(and((_855 >= _675), (_855 <= _676)), _677, 0);
@@ -7638,7 +7646,6 @@ void main(
                 _1576 = ((exp2(log2(saturate((_1553 - _1528) / (_1553 + 1.0f))) * 0.2f) * 0.4921875f) + 0.00390625f);
               }
               _1578 = (exp2(log2(saturate((_1538 + -16.0f) / (_1535 + -32.0f))) * 0.5f) * 0.96875f) + 0.015625f;
-              // [sem: _3__36__0__0__g_texPrecomputedLUTMultiGatherAccum_sampleLod]
               _1585 = __3__36__0__0__g_texPrecomputedLUTMultiGatherAccum.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_1578, _1576, ((1.0f - exp2(-1.1541561f - (dot(float3(_1522, _1523, _1524), float3(_1530, _1531, _1532)) * 4.039546f))) * 1.0280913f)), 0.0f);
               _1590 = _moonDirection.x;
               _1591 = _moonDirection.y;
@@ -7648,7 +7655,6 @@ void main(
               } else {
                 _1615 = ((exp2(log2(saturate((_1553 - _1528) / (_1553 + 1.0f))) * 0.2f) * 0.4921875f) + 0.00390625f);
               }
-              // [sem: _3__36__0__0__g_texPrecomputedLUTMultiGatherAccum_sampleLod]
               _1621 = __3__36__0__0__g_texPrecomputedLUTMultiGatherAccum.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_1578, _1615, ((1.0f - exp2(-1.1541561f - (dot(float3(_1522, _1523, _1524), float3(_1590, _1591, _1592)) * 4.039546f))) * 1.0280913f)), 0.0f);
               _1629 = _1585.x;  // [sem: _3__36__0__0__g_texPrecomputedLUTMultiGatherAccum_sampleLod_derived]
               _1630 = _1585.y;  // [sem: _3__36__0__0__g_texPrecomputedLUTMultiGatherAccum_sampleLod_derived]
@@ -7987,7 +7993,6 @@ void main(
                             if (!or((_2268 >= 1.0f), or((_1973 <= 0.0f), (_2268 <= 0.0f)))) {
                               _2275 = _2045 * _1992;
                               _2279 = max(_1972, 0.0001f);
-                              // [sem: expr_sat]
                               _2303 = saturate(_2268 - ((((__3__36__0__0__g_texCloudDetail.SampleLevel(__0__4__0__0__g_staticBilinearWrap, float3((((_2275 * _1995) + _1969) + (_2279 * _2186)), (((_2275 * _1996) + _1970) + (_2279 * _2187)), (((_2275 * _1997) + _1974) + (_2279 * _2188))), 0.0f)).x) * _1973) * saturate(1.0f - abs((_2268 * 2.0f) + -1.0f))));
                             } else {
                               _2303 = _2268;  // [sem: expr_sat]
@@ -8086,7 +8091,6 @@ void main(
             _2376 = _2369 * _868;
             _2378 = _heightScaleMin;
             _2379 = _heightScaleMax;
-            // [sem: _3__36__0__0__g_texCloudDetail_sampleLod]
             _2402 = __3__36__0__0__g_texCloudDetail.SampleLevel(__0__4__0__0__g_staticBilinearWrap, float3(((_2374 * 6.393882f) - (_2372 * 1.871f)), (_2375 * 6.393882f), ((_2376 * 6.393882f) - (_2373 * 1.871f))), 0.0f);
             _2408 = _heightFogNoiseRange_reserved.x;
             _2410 = saturate(1.0f - _2408);  // [sem: expr_sat]
@@ -8869,7 +8873,6 @@ void main(
                                       if (!or((_3768 >= 1.0f), or(or(((_2765 & 2) != 0), (_3477 <= 0.0f)), (_3768 <= 0.0f)))) {
                                         _3776 = _3545 * _3496;
                                         _3780 = max(_3476, 0.0001f);
-                                        // [sem: expr_sat]
                                         _3804 = saturate(_3768 - ((((__3__36__0__0__g_texCloudDetail.SampleLevel(__0__4__0__0__g_staticBilinearWrap, float3((((_3776 * _3499) + _3473) + (_3780 * _3686)), (((_3776 * _3500) + _3474) + (_3780 * _3687)), (((_3776 * _3501) + _3478) + (_3780 * _3688))), 0.0f)).x) * _3477) * saturate(1.0f - abs((_3768 * 2.0f) + -1.0f))));
                                       } else {
                                         _3804 = _3768;  // [sem: expr_sat]
@@ -8943,7 +8946,6 @@ void main(
                   _3854 = _cloudDensityVolumeInfo.y;
                   _3858 = _climateTextureOnePixelMeter.x;
                   _3859 = _climateTextureOnePixelMeter.y;
-                  // [sem: _3__36__0__0__g_climateTex2_sampleLod]
                   _3867 = __3__36__0__0__g_climateTex2.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2((((_866 / _3858) + _874) / _883), (1.0f - (((_868 / _3859) + _875) / _884))), 0.0f);
                   _3871 = select(((_3854 & 4) != 0), 1, (((uint)((uint)(_3854)) >> 1) & 1));
                   _3872 = _866 + 50.0f;
@@ -9251,7 +9253,6 @@ void main(
                                   if (!or((_4492 >= 1.0f), or(or((_3871 == 1), (_4201 <= 0.0f)), (_4492 <= 0.0f)))) {
                                     _4501 = _4269 * _4220;
                                     _4505 = max(_4200, 0.0001f);
-                                    // [sem: expr_sat]
                                     _4529 = saturate(_4492 - ((((__3__36__0__0__g_texCloudDetail.SampleLevel(__0__4__0__0__g_staticBilinearWrap, float3((((_4501 * _4223) + _4197) + (_4505 * _4410)), (((_4501 * _4224) + _4198) + (_4505 * _4411)), (((_4501 * _4225) + _4202) + (_4505 * _4412))), 0.0f)).x) * _4201) * saturate(1.0f - abs((_4492 * 2.0f) + -1.0f))));
                                   } else {
                                     _4529 = _4492;  // [sem: expr_sat]
@@ -9576,7 +9577,6 @@ void main(
                                   if (!or((_5146 >= 1.0f), or(or((_3871 == 1), (_4855 <= 0.0f)), (_5146 <= 0.0f)))) {
                                     _5155 = _4923 * _4874;
                                     _5159 = max(_4854, 0.0001f);
-                                    // [sem: expr_sat]
                                     _5183 = saturate(_5146 - ((((__3__36__0__0__g_texCloudDetail.SampleLevel(__0__4__0__0__g_staticBilinearWrap, float3((((_5155 * _4877) + _4851) + (_5159 * _5064)), (((_5155 * _4878) + _4852) + (_5159 * _5065)), (((_5155 * _4879) + _4856) + (_5159 * _5066))), 0.0f)).x) * _4855) * saturate(1.0f - abs((_5146 * 2.0f) + -1.0f))));
                                   } else {
                                     _5183 = _5146;  // [sem: expr_sat]
@@ -9636,7 +9636,6 @@ void main(
                         _2804 = mad(_2791, _868, mad(_2787, _867, (_2783 * _866))) + _2795;
                         _2808 = mad(_2792, _868, mad(_2788, _867, (_2784 * _866))) + _2796;
                         if (!or(or((abs(_2800) >= 0.5f), (abs(_2804) >= 0.5f)), (abs(_2808) >= 0.5f))) {
-                          // [sem: _3__36__0__0__g_texCloudDensityVolumeShadow_sampleLod]
                           _2832 = __3__36__0__0__g_texCloudDensityVolumeShadow.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(min(max((_2800 + 0.5f), 0.03125f), 0.96875f), min(max((_2804 + 0.5f), 0.03125f), 0.96875f), ((min(max((_2808 + 0.5f), 0.03125f), 0.96875f) + ((float)((uint)((uint)(_2773))))) * 0.0625f)), 0.0f);
                           _2838 = max(_2771, _2832.x);
                           _2839 = max(_2772, _2832.y);
@@ -9686,7 +9685,6 @@ void main(
               _5248 = ((exp2(log2(saturate((_5225 - _5204) / (_5225 + 1.0f))) * 0.2f) * 0.4921875f) + 0.00390625f);
             }
             _5250 = (exp2(log2(saturate((_5208 + -16.0f) / (_5205 + -32.0f))) * 0.5f) * 0.96875f) + 0.015625f;
-            // [sem: _3__36__0__0__g_texNetDensity_sampleLod]
             _5253 = __3__36__0__0__g_texNetDensity.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_5250, _5248), 0.0f);
             _5256 = dot(float3(_1522, _1523, _1524), float3(_1636, _1637, _1638));
             if (_5256 > _5225) {
@@ -9694,7 +9692,6 @@ void main(
             } else {
               _5279 = ((exp2(log2(saturate((_5225 - _5256) / (_5225 + 1.0f))) * 0.2f) * 0.4921875f) + 0.00390625f);
             }
-            // [sem: _3__36__0__0__g_texNetDensity_sampleLod]
             _5280 = __3__36__0__0__g_texNetDensity.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_5250, _5279), 0.0f);
             _5284 = _volumeFogScatterColor.x;
             _5285 = _volumeFogScatterColor.y;
@@ -9752,12 +9749,21 @@ void main(
             _5378 = _distanceScale;
             _5379 = _5377 / _5378;
             _5380 = _5379 * (_5202 + _5348);
-            _5381 = (_5356 * 1.9607843e-07f) + (_5372 * 2.0556001e-06f);
+            // RenoDX: >>> [Patch: SkySpectralOzone] [Version: 1.13.00]
+            // Description: Routes the exact native ozone absorption literal(s) through the gated spectral constants; every Off selection resolves to the original float value.
+            _5381 = SkySpectralRayleighBeta(_rayleighScatteringColor).r + (_5372 * SKY_OZONE_1);
+            // RenoDX: <<< [Patch: SkySpectralOzone]
             _5382 = _5381 * _5349;
             _5383 = _5380 + _5370;
-            _5385 = (_5359 * 1.9607843e-07f) + (_5372 * 4.9788005e-06f);
+            // RenoDX: >>> [Patch: SkySpectralOzone] [Version: 1.13.00]
+            // Description: Routes the exact native ozone absorption literal(s) through the gated spectral constants; every Off selection resolves to the original float value.
+            _5385 = SkySpectralRayleighBeta(_rayleighScatteringColor).g + (_5372 * SKY_OZONE_2);
+            // RenoDX: <<< [Patch: SkySpectralOzone]
             _5386 = _5385 * _5349;
-            _5388 = (_5361 * 1.9607843e-07f) + (_5372 * 2.1360002e-07f);
+            // RenoDX: >>> [Patch: SkySpectralOzone] [Version: 1.13.00]
+            // Description: Routes the exact native ozone absorption literal(s) through the gated spectral constants; every Off selection resolves to the original float value.
+            _5388 = SkySpectralRayleighBeta(_rayleighScatteringColor).b + (_5372 * SKY_OZONE_3);
+            // RenoDX: <<< [Patch: SkySpectralOzone]
             _5389 = _5388 * _5349;
             _5394 = exp2((_5382 + _5383) * -1.442695f);
             _5395 = exp2((_5386 + _5383) * -1.442695f);
@@ -9783,9 +9789,26 @@ void main(
             _5491 = _5379 * ((_5332 * _2681) + (_5317 * _5306));
             _5492 = _5379 * ((_5333 * _2681) + (_5318 * _5306));
             _5493 = _5379 * ((_5334 * _2681) + (_5319 * _5306));
-            _5500 = (((_5476 * (_5491 + _5479)) * _1629) + ((((_5395 * 0.33951f) + (_5394 * 0.61312f)) + (_5396 * 0.04737f)) * ((_5356 * _5426) + (_5379 * ((_5432 * _5317) + (_5438 * _5303)))))) * _862;
-            _5507 = (((_5477 * (_5492 + _5480)) * _1630) + ((((_5395 * 0.91636f) + (_5394 * 0.0702f)) + (_5396 * 0.01345f)) * ((_5359 * _5426) + (_5379 * ((_5432 * _5318) + (_5438 * _5304)))))) * _862;
-            _5514 = (((_5478 * (_5493 + _5481)) * _1631) + ((((_5395 * 0.10958f) + (_5394 * 0.02062f)) + (_5396 * 0.8698f)) * ((_5379 * ((_5432 * _5319) + (_5438 * _5305))) + (_5361 * _5426)))) * _862;
+            // RenoDX: >>> [Patch: SpectralSkyAmbient] [Version: 1.16.00]
+            // Description: Converts this region's sun-path Rayleigh in-scatter per wavelength through
+            //              the spectral matrix instead of collapsing each output row onto its own
+            //              channel, the single-scatter term against the view transmittance triple
+            //              (_5394/_5395/_5396) and the multi-scatter gather against the sun
+            //              transmittance triple (_5461/_5462/_5463), with the per-wavelength gather
+            //              weight folded into the beta arguments. Volume fog, cloud and the cloud/fog
+            //              share of the gather carry display-referred colour and keep the vanilla
+            //              matrix, as does transmittance. Each Off arm is the complete native
+            //              expression.
+            _5500 = SPECTRAL_SKY_AMBIENT
+              ? (((_5379 * ((_5432 * _5317) + (_5438 * _5303))) * SKY_VAN_DOT(0, _5394, _5395, _5396)) + SKY_RAY_INSCATTER(0, _5394, _5395, _5396, _5356, _5359, _5361, _5426) + SKY_RAY_INSCATTER(0, _5461, _5462, _5463, (_5356 * _1629), (_5359 * _1630), (_5361 * _1631), _5425) + ((_5491 * _1629) * _5476)) * _862
+              : (((_5476 * (_5491 + _5479)) * _1629) + ((((_5395 * 0.33951f) + (_5394 * 0.61312f)) + (_5396 * 0.04737f)) * ((_5356 * _5426) + (_5379 * ((_5432 * _5317) + (_5438 * _5303)))))) * _862;
+            _5507 = SPECTRAL_SKY_AMBIENT
+              ? (((_5379 * ((_5432 * _5318) + (_5438 * _5304))) * SKY_VAN_DOT(1, _5394, _5395, _5396)) + SKY_RAY_INSCATTER(1, _5394, _5395, _5396, _5356, _5359, _5361, _5426) + SKY_RAY_INSCATTER(1, _5461, _5462, _5463, (_5356 * _1629), (_5359 * _1630), (_5361 * _1631), _5425) + ((_5492 * _1630) * _5477)) * _862
+              : (((_5477 * (_5492 + _5480)) * _1630) + ((((_5395 * 0.91636f) + (_5394 * 0.0702f)) + (_5396 * 0.01345f)) * ((_5359 * _5426) + (_5379 * ((_5432 * _5318) + (_5438 * _5304)))))) * _862;
+            _5514 = SPECTRAL_SKY_AMBIENT
+              ? (((_5379 * ((_5432 * _5319) + (_5438 * _5305))) * SKY_VAN_DOT(2, _5394, _5395, _5396)) + SKY_RAY_INSCATTER(2, _5394, _5395, _5396, _5356, _5359, _5361, _5426) + SKY_RAY_INSCATTER(2, _5461, _5462, _5463, (_5356 * _1629), (_5359 * _1630), (_5361 * _1631), _5425) + ((_5493 * _1631) * _5478)) * _862
+              : (((_5478 * (_5493 + _5481)) * _1631) + ((((_5395 * 0.10958f) + (_5394 * 0.02062f)) + (_5396 * 0.8698f)) * ((_5379 * ((_5432 * _5319) + (_5438 * _5305))) + (_5361 * _5426)))) * _862;
+            // RenoDX: <<< [Patch: SpectralSkyAmbient]
             _5515 = _5280.x + _5344;
             _5517 = _5369 * (_5280.y + _5345);
             _5518 = _5381 * _5515;
@@ -9805,9 +9828,24 @@ void main(
             _5572 = ((_5569 * 0.07957747f) * (((1.0f - _5552) * 3.0f) / ((_5552 + 2.0f) * 2.0f))) * (_446 / exp2(log2((_5552 + 1.0f) - (_5551 * _447)) * 1.5f));
             _5577 = _5419 * (_5430 * _454);
             _5583 = _5423 * ((_462 * 2.0f) * _2681);
-            _5605 = ((((_5476 * (((_5566 * _5569) + _5479) + _5491)) * _1632) + ((((_5356 * _5547) + (_5379 * ((_5577 * _5317) + (_5583 * _2670)))) + (_5572 * _5566)) * (((_5529 * 0.33951f) + (_5528 * 0.61312f)) + (_5530 * 0.04737f)))) * _862) + _839;
-            _5615 = ((((_5477 * (((_5567 * _5569) + _5480) + _5492)) * _1633) + ((((_5359 * _5547) + (_5379 * ((_5577 * _5318) + (_5583 * _2671)))) + (_5572 * _5567)) * (((_5529 * 0.91636f) + (_5528 * 0.0702f)) + (_5530 * 0.01345f)))) * _862) + _838;
-            _5625 = ((((_5478 * (((_5568 * _5569) + _5481) + _5493)) * _1634) + ((((_5379 * ((_5577 * _5319) + (_5583 * _2672))) + (_5361 * _5547)) + (_5572 * _5568)) * (((_5529 * 0.10958f) + (_5528 * 0.02062f)) + (_5530 * 0.8698f)))) * _862) + _837;
+            // RenoDX: >>> [Patch: SpectralSkyAmbient] [Version: 1.16.00]
+            // Description: Converts this region's moon-path Rayleigh in-scatter per wavelength through
+            //              the spectral matrix, the single-scatter term against the moon transmittance
+            //              triple (_5528/_5529/_5530) and the multi-scatter gather against the sun
+            //              transmittance triple (_5461/_5462/_5463) the game mixes it with, with the
+            //              per-wavelength gather weight folded into the beta arguments. Cloud, Mie and
+            //              the cloud/fog share of the gather keep the vanilla matrix, as does
+            //              transmittance. Each Off arm is the complete native expression.
+            _5605 = SPECTRAL_SKY_AMBIENT
+              ? ((((_5476 * ((_5566 * _5569) + _5491)) * _1632) + (((_5379 * ((_5577 * _5317) + (_5583 * _2670))) + (_5572 * _5566)) * SKY_VAN_DOT(0, _5528, _5529, _5530)) + SKY_RAY_INSCATTER(0, _5528, _5529, _5530, _5356, _5359, _5361, _5547) + SKY_RAY_INSCATTER(0, _5461, _5462, _5463, (_5356 * _1632), (_5359 * _1633), (_5361 * _1634), _5425)) * _862) + _839
+              : ((((_5476 * (((_5566 * _5569) + _5479) + _5491)) * _1632) + ((((_5356 * _5547) + (_5379 * ((_5577 * _5317) + (_5583 * _2670)))) + (_5572 * _5566)) * (((_5529 * 0.33951f) + (_5528 * 0.61312f)) + (_5530 * 0.04737f)))) * _862) + _839;
+            _5615 = SPECTRAL_SKY_AMBIENT
+              ? ((((_5477 * ((_5567 * _5569) + _5492)) * _1633) + (((_5379 * ((_5577 * _5318) + (_5583 * _2671))) + (_5572 * _5567)) * SKY_VAN_DOT(1, _5528, _5529, _5530)) + SKY_RAY_INSCATTER(1, _5528, _5529, _5530, _5356, _5359, _5361, _5547) + SKY_RAY_INSCATTER(1, _5461, _5462, _5463, (_5356 * _1632), (_5359 * _1633), (_5361 * _1634), _5425)) * _862) + _838
+              : ((((_5477 * (((_5567 * _5569) + _5480) + _5492)) * _1633) + ((((_5359 * _5547) + (_5379 * ((_5577 * _5318) + (_5583 * _2671)))) + (_5572 * _5567)) * (((_5529 * 0.91636f) + (_5528 * 0.0702f)) + (_5530 * 0.01345f)))) * _862) + _838;
+            _5625 = SPECTRAL_SKY_AMBIENT
+              ? ((((_5478 * ((_5568 * _5569) + _5493)) * _1634) + (((_5379 * ((_5577 * _5319) + (_5583 * _2672))) + (_5572 * _5568)) * SKY_VAN_DOT(2, _5528, _5529, _5530)) + SKY_RAY_INSCATTER(2, _5528, _5529, _5530, _5356, _5359, _5361, _5547) + SKY_RAY_INSCATTER(2, _5461, _5462, _5463, (_5356 * _1632), (_5359 * _1633), (_5361 * _1634), _5425)) * _862) + _837
+              : ((((_5478 * (((_5568 * _5569) + _5481) + _5493)) * _1634) + ((((_5379 * ((_5577 * _5319) + (_5583 * _2672))) + (_5361 * _5547)) + (_5572 * _5568)) * (((_5529 * 0.10958f) + (_5528 * 0.02062f)) + (_5530 * 0.8698f)))) * _862) + _837;
+            // RenoDX: <<< [Patch: SpectralSkyAmbient]
             if (_5306 > 0.001f) {
               _5628 = _cloudPhaseConstFront;
               _5629 = _5628 * 0.5f;
@@ -9979,14 +10017,12 @@ void main(
           _5890 = _5889 + _5883;
           _5891 = _5889 + _5884;
           _5892 = _5889 + _5885;
-          // [sem: _3__36__0__0__g_texCirrus_SampleGrad]
           _5903 = __3__36__0__0__g_texCirrus.SampleGrad(__0__95__0__0__g_samplerAnisotropicWrap, float2((frac((_5890 + _5891) * _5892) + _5849), (frac((_5890 + _5892) * _5891) + _5850)), float2(_5858, _5859), float2(_5854, _5855), int2(0, 0));
           _5911 = frac(((_5863 + 1.0f) - _5869) * 0.103f);
           _5913 = dot(float3(_5883, _5911, _5885), float3((_5911 + 33.33f), _5887, _5888));
           _5914 = _5913 + _5883;
           _5915 = _5913 + _5911;
           _5916 = _5913 + _5885;
-          // [sem: _3__36__0__0__g_texCirrus_SampleGrad]
           _5925 = __3__36__0__0__g_texCirrus.SampleGrad(__0__95__0__0__g_samplerAnisotropicWrap, float2((frac((_5914 + _5915) * _5916) + _5849), (frac((_5914 + _5916) * _5915) + _5850)), float2(_5858, _5859), float2(_5854, _5855), int2(0, 0));
           _5931 = (1.0f - _5869) + _5862;
           _5934 = frac(_5931 * 0.1031f);
@@ -9995,7 +10031,6 @@ void main(
           _5939 = _5938 + _5934;
           _5940 = _5938 + _5884;
           _5941 = _5938 + _5935;
-          // [sem: _3__36__0__0__g_texCirrus_SampleGrad]
           _5950 = __3__36__0__0__g_texCirrus.SampleGrad(__0__95__0__0__g_samplerAnisotropicWrap, float2((frac((_5939 + _5940) * _5941) + _5849), (frac((_5939 + _5941) * _5940) + _5850)), float2(_5858, _5859), float2(_5854, _5855), int2(0, 0));
           _5964 = exp2(log2(max((-0.0f - (_5867 * _5871)), 0.0f)) * 7.0f);
           _5965 = exp2(log2(max((_5869 - (_5871 * _5865)), 0.0f)) * 7.0f);
@@ -10064,7 +10099,6 @@ void main(
               _6153 = ((exp2(log2(saturate((_6130 - _6105) / (_6130 + 1.0f))) * 0.2f) * 0.4921875f) + 0.00390625f);
             }
             _6155 = (exp2(log2(saturate((_6115 + -16.0f) / (_6112 + -32.0f))) * 0.5f) * 0.96875f) + 0.015625f;
-            // [sem: _3__36__0__0__g_texPrecomputedLUTMultiGatherAccum_sampleLod]
             _6163 = __3__36__0__0__g_texPrecomputedLUTMultiGatherAccum.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_6155, _6153, ((1.0f - exp2(-1.1541561f - (dot(float3(_6099, _6100, _6101), float3(_6107, _6108, _6109)) * 4.039546f))) * 1.0280913f)), 0.0f);
             _6168 = _moonDirection.x;
             _6169 = _moonDirection.y;
@@ -10074,7 +10108,6 @@ void main(
             } else {
               _6193 = ((exp2(log2(saturate((_6130 - _6105) / (_6130 + 1.0f))) * 0.2f) * 0.4921875f) + 0.00390625f);
             }
-            // [sem: _3__36__0__0__g_texPrecomputedLUTMultiGatherAccum_sampleLod]
             _6199 = __3__36__0__0__g_texPrecomputedLUTMultiGatherAccum.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_6155, _6193, ((1.0f - exp2(-1.1541561f - (dot(float3(_6099, _6100, _6101), float3(_6168, _6169, _6170)) * 4.039546f))) * 1.0280913f)), 0.0f);
             _6207 = _6163.x;  // [sem: _3__36__0__0__g_texPrecomputedLUTMultiGatherAccum_sampleLod_derived]
             _6208 = _6163.y;  // [sem: _3__36__0__0__g_texPrecomputedLUTMultiGatherAccum_sampleLod_derived]
@@ -10406,7 +10439,6 @@ void main(
                           if (!or((_6856 >= 1.0f), or((_6565 <= 0.0f), (_6856 <= 0.0f)))) {
                             _6863 = _6633 * _6584;
                             _6867 = max(_6564, 0.0001f);
-                            // [sem: expr_sat]
                             _6891 = saturate(_6856 - ((((__3__36__0__0__g_texCloudDetail.SampleLevel(__0__4__0__0__g_staticBilinearWrap, float3((((_6863 * _6587) + _6561) + (_6867 * _6774)), (((_6863 * _6588) + _6562) + (_6867 * _6775)), (((_6863 * _6589) + _6566) + (_6867 * _6776))), 0.0f)).x) * _6565) * saturate(1.0f - abs((_6856 * 2.0f) + -1.0f))));
                           } else {
                             _6891 = _6856;  // [sem: expr_sat]
@@ -10451,7 +10483,6 @@ void main(
           _6919 = _6916 * _5839;
           _6920 = _6916 * _5840;
           _6921 = _6916 * _5841;
-          // [sem: _3__36__0__0__g_texCloudDetail_sampleLod]
           _6942 = __3__36__0__0__g_texCloudDetail.SampleLevel(__0__4__0__0__g_staticBilinearWrap, float3(((_6919 * 6.393882f) - (_6917 * 1.871f)), (_6920 * 6.393882f), ((_6921 * 6.393882f) - (_6918 * 1.871f))), 0.0f);
           _6948 = _heightFogNoiseRange_reserved.x;
           _6950 = saturate(1.0f - _6948);  // [sem: expr_sat]
@@ -11045,7 +11076,6 @@ void main(
                                     if (!or((_8077 >= 1.0f), or(or(((_7052 & 2) != 0), (_7786 <= 0.0f)), (_8077 <= 0.0f)))) {
                                       _8085 = _7854 * _7805;
                                       _8089 = max(_7785, 0.0001f);
-                                      // [sem: expr_sat]
                                       _8113 = saturate(_8077 - ((((__3__36__0__0__g_texCloudDetail.SampleLevel(__0__4__0__0__g_staticBilinearWrap, float3((((_8085 * _7808) + _7782) + (_8089 * _7995)), (((_8085 * _7809) + _7783) + (_8089 * _7996)), (((_8085 * _7810) + _7787) + (_8089 * _7997))), 0.0f)).x) * _7786) * saturate(1.0f - abs((_8077 * 2.0f) + -1.0f))));
                                     } else {
                                       _8113 = _8077;  // [sem: expr_sat]
@@ -11119,7 +11149,6 @@ void main(
                 _8163 = _cloudDensityVolumeInfo.y;
                 _8167 = _climateTextureOnePixelMeter.x;
                 _8168 = _climateTextureOnePixelMeter.y;
-                // [sem: _3__36__0__0__g_climateTex2_sampleLod]
                 _8176 = __3__36__0__0__g_climateTex2.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2((((_5839 / _8167) + _7385) / _7393), (1.0f - (((_5841 / _8168) + _7386) / _7394))), 0.0f);
                 _8180 = select(((_8163 & 4) != 0), 1, (((uint)((uint)(_8163)) >> 1) & 1));
                 _8181 = _5839 + 50.0f;
@@ -11427,7 +11456,6 @@ void main(
                                 if (!or((_8801 >= 1.0f), or(or((_8180 == 1), (_8510 <= 0.0f)), (_8801 <= 0.0f)))) {
                                   _8810 = _8578 * _8529;
                                   _8814 = max(_8509, 0.0001f);
-                                  // [sem: expr_sat]
                                   _8838 = saturate(_8801 - ((((__3__36__0__0__g_texCloudDetail.SampleLevel(__0__4__0__0__g_staticBilinearWrap, float3((((_8810 * _8532) + _8506) + (_8814 * _8719)), (((_8810 * _8533) + _8507) + (_8814 * _8720)), (((_8810 * _8534) + _8511) + (_8814 * _8721))), 0.0f)).x) * _8510) * saturate(1.0f - abs((_8801 * 2.0f) + -1.0f))));
                                 } else {
                                   _8838 = _8801;  // [sem: expr_sat]
@@ -11752,7 +11780,6 @@ void main(
                                 if (!or((_9455 >= 1.0f), or(or((_8180 == 1), (_9164 <= 0.0f)), (_9455 <= 0.0f)))) {
                                   _9464 = _9232 * _9183;
                                   _9468 = max(_9163, 0.0001f);
-                                  // [sem: expr_sat]
                                   _9492 = saturate(_9455 - ((((__3__36__0__0__g_texCloudDetail.SampleLevel(__0__4__0__0__g_staticBilinearWrap, float3((((_9464 * _9186) + _9160) + (_9468 * _9373)), (((_9464 * _9187) + _9161) + (_9468 * _9374)), (((_9464 * _9188) + _9165) + (_9468 * _9375))), 0.0f)).x) * _9164) * saturate(1.0f - abs((_9455 * 2.0f) + -1.0f))));
                                 } else {
                                   _9492 = _9455;  // [sem: expr_sat]
@@ -11812,7 +11839,6 @@ void main(
                       _7091 = mad(_7078, _5841, mad(_7074, _5840, (_7070 * _5839))) + _7082;
                       _7095 = mad(_7079, _5841, mad(_7075, _5840, (_7071 * _5839))) + _7083;
                       if (!or(or((abs(_7087) >= 0.5f), (abs(_7091) >= 0.5f)), (abs(_7095) >= 0.5f))) {
-                        // [sem: _3__36__0__0__g_texCloudDensityVolumeShadow_sampleLod]
                         _7119 = __3__36__0__0__g_texCloudDensityVolumeShadow.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(min(max((_7087 + 0.5f), 0.03125f), 0.96875f), min(max((_7091 + 0.5f), 0.03125f), 0.96875f), ((min(max((_7095 + 0.5f), 0.03125f), 0.96875f) + ((float)((uint)((uint)(_7060))))) * 0.0625f)), 0.0f);
                         _7125 = max(_7058, _7119.x);
                         _7126 = max(_7059, _7119.y);
@@ -11862,7 +11888,6 @@ void main(
             _9557 = ((exp2(log2(saturate((_9534 - _9513) / (_9534 + 1.0f))) * 0.2f) * 0.4921875f) + 0.00390625f);
           }
           _9559 = (exp2(log2(saturate((_9517 + -16.0f) / (_9514 + -32.0f))) * 0.5f) * 0.96875f) + 0.015625f;
-          // [sem: _3__36__0__0__g_texNetDensity_sampleLod]
           _9562 = __3__36__0__0__g_texNetDensity.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_9559, _9557), 0.0f);
           _9565 = dot(float3(_6099, _6100, _6101), float3(_6214, _6215, _6216));
           if (_9565 > _9534) {
@@ -11870,7 +11895,6 @@ void main(
           } else {
             _9588 = ((exp2(log2(saturate((_9534 - _9565) / (_9534 + 1.0f))) * 0.2f) * 0.4921875f) + 0.00390625f);
           }
-          // [sem: _3__36__0__0__g_texNetDensity_sampleLod]
           _9589 = __3__36__0__0__g_texNetDensity.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_9559, _9588), 0.0f);
           _9593 = _volumeFogScatterColor.x;
           _9594 = _volumeFogScatterColor.y;
@@ -11899,10 +11923,16 @@ void main(
           _9644 = _distanceScale;
           _9645 = _9643 / _9644;
           _9646 = _9645 * (_9511 + _9614);
-          _9647 = (_9622 * 1.9607843e-07f) + (_9638 * 2.0556001e-06f);
+          // RenoDX: >>> [Patch: SkySpectralOzone] [Version: 1.13.00]
+          // Description: Routes the exact native ozone absorption literal(s) through the gated spectral constants; every Off selection resolves to the original float value.
+          _9647 = SkySpectralRayleighBeta(_rayleighScatteringColor).r + (_9638 * SKY_OZONE_1);
+          // RenoDX: <<< [Patch: SkySpectralOzone]
           _9649 = _9646 + (_9635 * (_9562.y + _9611));
-          _9651 = (_9625 * 1.9607843e-07f) + (_9638 * 4.9788005e-06f);
-          _9654 = (_9627 * 1.9607843e-07f) + (_9638 * 2.1360002e-07f);
+          // RenoDX: >>> [Patch: SkySpectralOzone] [Version: 1.13.00]
+          // Description: Routes the exact native ozone absorption literal(s) through the gated spectral constants; every Off selection resolves to the original float value.
+          _9651 = SkySpectralRayleighBeta(_rayleighScatteringColor).g + (_9638 * SKY_OZONE_2);
+          _9654 = SkySpectralRayleighBeta(_rayleighScatteringColor).b + (_9638 * SKY_OZONE_3);
+          // RenoDX: <<< [Patch: SkySpectralOzone]
           _9660 = exp2(((_9647 * _9615) + _9649) * -1.442695f);
           _9661 = exp2(((_9651 * _9615) + _9649) * -1.442695f);
           _9662 = exp2(((_9654 * _9615) + _9649) * -1.442695f);
@@ -11951,12 +11981,44 @@ void main(
           _9852 = _9645 * _9749;
           _9893 = _5797;
           _9894 = _5796;
-          _9895 = (((_9746 * ((_9800 * _9803) + _9846)) + _5795) + (((((_9828 * _9822) + ((_9839 + (_9833 * _9601)) * _9645)) * _9800) + (_9846 * ((_9822 * _9825) + (_9852 * _9601)))) * 25.0f));
-          _9896 = (((_9747 * ((_9801 * _9803) + _9847)) + _5794) + (((((_9828 * _9823) + ((_9839 + (_9833 * _9601)) * _9645)) * _9801) + (_9847 * ((_9823 * _9825) + (_9852 * _9601)))) * 25.0f));
-          _9897 = (((_9748 * ((_9802 * _9803) + _9848)) + _5793) + (((((_9828 * _9824) + ((_9839 + (_9833 * _9601)) * _9645)) * _9802) + (_9848 * ((_9824 * _9825) + (_9852 * _9601)))) * 25.0f));
-          _9898 = (((((((_9750 * _9601) + _9746) * _6207) * _9743) + ((((_9661 * 0.33951f) + (_9660 * 0.61312f)) + (_9662 * 0.04737f)) * ((_9711 * ((_9698 * _9601) + (_9704 * _9593))) + (_9622 * _9692)))) * _336) + _5792);
-          _9899 = (((((((_9750 * _9601) + _9747) * _6208) * _9744) + ((((_9661 * 0.91636f) + (_9660 * 0.0702f)) + (_9662 * 0.01345f)) * ((_9711 * ((_9698 * _9601) + (_9704 * _9594))) + (_9625 * _9692)))) * _336) + _5791);
-          _9900 = (((((((_9750 * _9601) + _9748) * _6209) * _9745) + ((((_9661 * 0.10958f) + (_9660 * 0.02062f)) + (_9662 * 0.8698f)) * ((_9711 * ((_9698 * _9601) + (_9704 * _9595))) + (_9627 * _9692)))) * _336) + _5790);
+          // RenoDX: >>> [Patch: SpectralSkyAmbient] [Version: 1.16.00]
+          // Description: Converts this region's moon-path Rayleigh in-scatter per wavelength through
+          //              the spectral matrix, the single-scatter term against the moon transmittance
+          //              triple (_9785/_9786/_9787) and the multi-scatter gather against the sun
+          //              transmittance triple (_9728/_9729/_9730) the game mixes it with, with the
+          //              per-wavelength gather weight folded into the beta arguments. Cloud, Mie and
+          //              the cloud/fog share of the gather keep the vanilla matrix, as does
+          //              transmittance. Each Off arm is the complete native expression.
+          _9895 = SPECTRAL_SKY_AMBIENT
+            ? (((SKY_RAY_INSCATTER(0, _9785, _9786, _9787, _9622, _9625, _9627, (_9803 * _9691)) + SKY_RAY_INSCATTER(0, _9728, _9729, _9730, (_9622 * _6210), (_9625 * _6211), (_9627 * _6212), _9691)) + _5795) + (((((_9828 * _9822) + ((_9839 + (_9833 * _9601)) * _9645)) * _9800) + (_9846 * ((_9822 * _9825) + (_9852 * _9601)))) * 25.0f))
+            : (((_9746 * ((_9800 * _9803) + _9846)) + _5795) + (((((_9828 * _9822) + ((_9839 + (_9833 * _9601)) * _9645)) * _9800) + (_9846 * ((_9822 * _9825) + (_9852 * _9601)))) * 25.0f));
+          _9896 = SPECTRAL_SKY_AMBIENT
+            ? (((SKY_RAY_INSCATTER(1, _9785, _9786, _9787, _9622, _9625, _9627, (_9803 * _9691)) + SKY_RAY_INSCATTER(1, _9728, _9729, _9730, (_9622 * _6210), (_9625 * _6211), (_9627 * _6212), _9691)) + _5794) + (((((_9828 * _9823) + ((_9839 + (_9833 * _9601)) * _9645)) * _9801) + (_9847 * ((_9823 * _9825) + (_9852 * _9601)))) * 25.0f))
+            : (((_9747 * ((_9801 * _9803) + _9847)) + _5794) + (((((_9828 * _9823) + ((_9839 + (_9833 * _9601)) * _9645)) * _9801) + (_9847 * ((_9823 * _9825) + (_9852 * _9601)))) * 25.0f));
+          _9897 = SPECTRAL_SKY_AMBIENT
+            ? (((SKY_RAY_INSCATTER(2, _9785, _9786, _9787, _9622, _9625, _9627, (_9803 * _9691)) + SKY_RAY_INSCATTER(2, _9728, _9729, _9730, (_9622 * _6210), (_9625 * _6211), (_9627 * _6212), _9691)) + _5793) + (((((_9828 * _9824) + ((_9839 + (_9833 * _9601)) * _9645)) * _9802) + (_9848 * ((_9824 * _9825) + (_9852 * _9601)))) * 25.0f))
+            : (((_9748 * ((_9802 * _9803) + _9848)) + _5793) + (((((_9828 * _9824) + ((_9839 + (_9833 * _9601)) * _9645)) * _9802) + (_9848 * ((_9824 * _9825) + (_9852 * _9601)))) * 25.0f));
+          // RenoDX: <<< [Patch: SpectralSkyAmbient]
+          // RenoDX: >>> [Patch: SpectralSkyAmbient] [Version: 1.16.00]
+          // Description: Converts this region's sun-path Rayleigh in-scatter per wavelength through
+          //              the spectral matrix instead of collapsing each output row onto its own
+          //              channel, the single-scatter term against the view transmittance triple
+          //              (_9660/_9661/_9662) and the multi-scatter gather against the sun
+          //              transmittance triple (_9728/_9729/_9730), with the per-wavelength gather
+          //              weight folded into the beta arguments. Volume fog, cloud and the cloud/fog
+          //              share of the gather carry display-referred colour and keep the vanilla
+          //              matrix, as does transmittance. Each Off arm is the complete native
+          //              expression.
+          _9898 = SPECTRAL_SKY_AMBIENT
+            ? (((((_9711 * ((_9698 * _9601) + (_9704 * _9593))) * SKY_VAN_DOT(0, _9660, _9661, _9662)) + SKY_RAY_INSCATTER(0, _9660, _9661, _9662, _9622, _9625, _9627, _9692) + SKY_RAY_INSCATTER(0, _9728, _9729, _9730, (_9622 * _6207), (_9625 * _6208), (_9627 * _6209), _9691) + (((_9750 * _9601) * _6207) * _9743)) * _336) + _5792)
+            : (((((((_9750 * _9601) + _9746) * _6207) * _9743) + ((((_9661 * 0.33951f) + (_9660 * 0.61312f)) + (_9662 * 0.04737f)) * ((_9711 * ((_9698 * _9601) + (_9704 * _9593))) + (_9622 * _9692)))) * _336) + _5792);
+          _9899 = SPECTRAL_SKY_AMBIENT
+            ? (((((_9711 * ((_9698 * _9601) + (_9704 * _9594))) * SKY_VAN_DOT(1, _9660, _9661, _9662)) + SKY_RAY_INSCATTER(1, _9660, _9661, _9662, _9622, _9625, _9627, _9692) + SKY_RAY_INSCATTER(1, _9728, _9729, _9730, (_9622 * _6207), (_9625 * _6208), (_9627 * _6209), _9691) + (((_9750 * _9601) * _6208) * _9744)) * _336) + _5791)
+            : (((((((_9750 * _9601) + _9747) * _6208) * _9744) + ((((_9661 * 0.91636f) + (_9660 * 0.0702f)) + (_9662 * 0.01345f)) * ((_9711 * ((_9698 * _9601) + (_9704 * _9594))) + (_9625 * _9692)))) * _336) + _5791);
+          _9900 = SPECTRAL_SKY_AMBIENT
+            ? (((((_9711 * ((_9698 * _9601) + (_9704 * _9595))) * SKY_VAN_DOT(2, _9660, _9661, _9662)) + SKY_RAY_INSCATTER(2, _9660, _9661, _9662, _9622, _9625, _9627, _9692) + SKY_RAY_INSCATTER(2, _9728, _9729, _9730, (_9622 * _6207), (_9625 * _6208), (_9627 * _6209), _9691) + (((_9750 * _9601) * _6209) * _9745)) * _336) + _5790)
+            : (((((((_9750 * _9601) + _9748) * _6209) * _9745) + ((((_9661 * 0.10958f) + (_9660 * 0.02062f)) + (_9662 * 0.8698f)) * ((_9711 * ((_9698 * _9601) + (_9704 * _9595))) + (_9627 * _9692)))) * _336) + _5790);
+          // RenoDX: <<< [Patch: SpectralSkyAmbient]
           _9901 = _9610;
           _9902 = _9611;
           _9903 = _9612;
@@ -12047,9 +12109,7 @@ void main(
           }
           _9989 = (exp2(log2(saturate((_9949 + -16.0f) / _9951)) * 0.5f) * 0.96875f) + 0.015625f;
           _9994 = (1.0f - exp2(-1.1541561f - (dot(float3(_9937, _9938, _9939), float3(_9924, _9925, _9926)) * 4.039546f))) * 1.0280913f;
-          // [sem: _3__36__0__0__g_texPrecomputedLUTSingleRayleigh_sampleLod]
           _9997 = __3__36__0__0__g_texPrecomputedLUTSingleRayleigh.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_9989, _9987, _9994), 0.0f);
-          // [sem: _3__36__0__0__g_texPrecomputedLUTSingleMie_sampleLod]
           _10002 = __3__36__0__0__g_texPrecomputedLUTSingleMie.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_9989, _9987, _9994), 0.0f);
           _10007 = _miePhaseConst;
           _10009 = (_9944 * _9944) + 1.0f;
@@ -12059,9 +12119,7 @@ void main(
           _10021 = _10007 * 2.0f;
           _10028 = (((1.0f - _10014) * 3.0f) / ((_10014 + 2.0f) * 2.0f)) * 0.07957747f;
           _10029 = (_10009 / exp2(log2(_10020 - (_10021 * _9944)) * 1.5f)) * _10028;
-          // [sem: _3__36__0__0__g_texPrecomputedLUTMulti_sampleLod]
           _10034 = __3__36__0__0__g_texPrecomputedLUTMulti.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_9989, _9987, _9994), 0.0f);
-          // [sem: _3__36__0__0__g_texPrecomputedLUTMultiMie_sampleLod]
           _10039 = __3__36__0__0__g_texPrecomputedLUTMultiMie.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_9989, _9987, _9994), 0.0f);
           _10043 = _9929 + (_162 * _66);
           _10049 = sqrt(((_9913 * _9913) + (_9912 * _9912)) + (_10043 * _10043));
@@ -12080,13 +12138,9 @@ void main(
           }
           _10096 = (exp2(log2(saturate((_10058 + -16.0f) / _9951)) * 0.5f) * 0.96875f) + 0.015625f;
           _10101 = (1.0f - exp2(-1.1541561f - (dot(float3(_10050, _10051, _10052), float3(_9924, _9925, _9926)) * 4.039546f))) * 1.0280913f;
-          // [sem: _3__36__0__0__g_texPrecomputedLUTSingleRayleigh_sampleLod]
           _10102 = __3__36__0__0__g_texPrecomputedLUTSingleRayleigh.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_10096, _10094, _10101), 0.0f);
-          // [sem: _3__36__0__0__g_texPrecomputedLUTSingleMie_sampleLod]
           _10106 = __3__36__0__0__g_texPrecomputedLUTSingleMie.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_10096, _10094, _10101), 0.0f);
-          // [sem: _3__36__0__0__g_texPrecomputedLUTMulti_sampleLod]
           _10116 = __3__36__0__0__g_texPrecomputedLUTMulti.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_10096, _10094, _10101), 0.0f);
-          // [sem: _3__36__0__0__g_texPrecomputedLUTMultiMie_sampleLod]
           _10120 = __3__36__0__0__g_texPrecomputedLUTMultiMie.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_10096, _10094, _10101), 0.0f);
           _10133 = dot(float3(_9921, _9930, _9922), float3(_71, _66, _73));
           _10134 = _10133 / _9936;
@@ -12136,9 +12190,13 @@ void main(
           _10277 = ((_10272 + 1.0f) * _10271) * ((sqrt(_10146 * _10240) * 2e-05f) * exp2((_10245 / _10146) * 1.442695f));
           _10278 = _10277 * (_10254 + _10196);
           _10279 = _ozoneRatio;
-          _10283 = (((float)((uint)((uint)(((uint)((uint)(_10259)) >> 16) & 255)))) * 1.9607843e-07f) + (_10279 * 2.0556001e-06f);
-          _10286 = (((float)((uint)((uint)(((uint)((uint)(_10259)) >> 8) & 255)))) * 1.9607843e-07f) + (_10279 * 4.9788005e-06f);
-          _10289 = (((float)((uint)((uint)(_10259 & 255)))) * 1.9607843e-07f) + (_10279 * 2.1360002e-07f);
+          // RenoDX: >>> [Patch: SkySpectralOzone] [Version: 1.13.00]
+          // Description: Routes the exact native ozone absorption literal(s) through the gated spectral constants; every Off selection resolves to the original float value.
+          float3 _rndx_beta_8339 = SkySpectralRayleighBeta(_10259);
+          _10283 = _rndx_beta_8339.r + (_10279 * SKY_OZONE_1);
+          _10286 = _rndx_beta_8339.g + (_10279 * SKY_OZONE_2);
+          _10289 = _rndx_beta_8339.b + (_10279 * SKY_OZONE_3);
+          // RenoDX: <<< [Patch: SkySpectralOzone]
           _10317 = _moonDirection.x;
           _10318 = _moonDirection.y;
           _10319 = _moonDirection.z;
@@ -12149,16 +12207,12 @@ void main(
             _10343 = ((exp2(log2(saturate((_9964 - _9942) / (_9964 + 1.0f))) * 0.2f) * 0.4921875f) + 0.00390625f);
           }
           _10348 = (1.0f - exp2(-1.1541561f - (dot(float3(_9937, _9938, _9939), float3(_10317, _10318, _10319)) * 4.039546f))) * 1.0280913f;
-          // [sem: _3__36__0__0__g_texPrecomputedLUTSingleRayleigh_sampleLod]
           _10349 = __3__36__0__0__g_texPrecomputedLUTSingleRayleigh.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_9989, _10343, _10348), 0.0f);
-          // [sem: _3__36__0__0__g_texPrecomputedLUTSingleMie_sampleLod]
           _10353 = __3__36__0__0__g_texPrecomputedLUTSingleMie.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_9989, _10343, _10348), 0.0f);
           _10358 = (_10321 * _10321) + 1.0f;
           _10359 = _10358 * 0.059683103f;
           _10369 = (_10358 / exp2(log2(_10020 - (_10021 * _10321)) * 1.5f)) * _10028;
-          // [sem: _3__36__0__0__g_texPrecomputedLUTMulti_sampleLod]
           _10373 = __3__36__0__0__g_texPrecomputedLUTMulti.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_9989, _10343, _10348), 0.0f);
-          // [sem: _3__36__0__0__g_texPrecomputedLUTMultiMie_sampleLod]
           _10377 = __3__36__0__0__g_texPrecomputedLUTMultiMie.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_9989, _10343, _10348), 0.0f);
           if (_10072) {
             _10403 = ((exp2(log2(saturate((_10055 - _10071) / (1.0f - _10071))) * 0.2f) * 0.4921875f) + 0.50390625f);
@@ -12166,13 +12220,9 @@ void main(
             _10403 = ((exp2(log2(saturate((_10071 - _10055) / (_10071 + 1.0f))) * 0.2f) * 0.4921875f) + 0.00390625f);
           }
           _10408 = (1.0f - exp2(-1.1541561f - (dot(float3(_10050, _10051, _10052), float3(_10317, _10318, _10319)) * 4.039546f))) * 1.0280913f;
-          // [sem: _3__36__0__0__g_texPrecomputedLUTSingleRayleigh_sampleLod]
           _10409 = __3__36__0__0__g_texPrecomputedLUTSingleRayleigh.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_10096, _10403, _10408), 0.0f);
-          // [sem: _3__36__0__0__g_texPrecomputedLUTSingleMie_sampleLod]
           _10413 = __3__36__0__0__g_texPrecomputedLUTSingleMie.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_10096, _10403, _10408), 0.0f);
-          // [sem: _3__36__0__0__g_texPrecomputedLUTMulti_sampleLod]
           _10423 = __3__36__0__0__g_texPrecomputedLUTMulti.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_10096, _10403, _10408), 0.0f);
-          // [sem: _3__36__0__0__g_texPrecomputedLUTMultiMie_sampleLod]
           _10427 = __3__36__0__0__g_texPrecomputedLUTMultiMie.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_10096, _10403, _10408), 0.0f);
           if (_10185) {
             _10444 = exp2(_10183 * 1.442695f);
@@ -12207,9 +12257,13 @@ void main(
         _10518 = _cloudScatteringCoefficient;
         _10519 = _distanceScale;
         _10524 = ((_10518 / _10519) * (_9904 + _9903)) + (((_9902 * 2e-05f) * _10506) * (_10507 + 1.0f));
-        _10535 = exp2(((((((float)((uint)((uint)(((uint)((uint)(_10493)) >> 16) & 255)))) * 1.9607843e-07f) + (_10513 * 2.0556001e-06f)) * _9901) + _10524) * -1.442695f);
-        _10536 = exp2(((((((float)((uint)((uint)(((uint)((uint)(_10493)) >> 8) & 255)))) * 1.9607843e-07f) + (_10513 * 4.9788005e-06f)) * _9901) + _10524) * -1.442695f);
-        _10537 = exp2((_10524 + (((_10513 * 2.1360002e-07f) + (((float)((uint)((uint)(_10493 & 255)))) * 1.9607843e-07f)) * _9901)) * -1.442695f);
+        // RenoDX: >>> [Patch: SkySpectralOzone] [Version: 1.13.00]
+        // Description: Routes the exact native ozone absorption literal(s) through the gated spectral constants; every Off selection resolves to the original float value.
+        float3 _rndx_beta_8116 = SkySpectralRayleighBeta(_10493);
+        _10535 = exp2((((_rndx_beta_8116.r + (_10513 * SKY_OZONE_1)) * _9901) + _10524) * -1.442695f);
+        _10536 = exp2((((_rndx_beta_8116.g + (_10513 * SKY_OZONE_2)) * _9901) + _10524) * -1.442695f);
+        _10537 = exp2((_10524 + (((_10513 * SKY_OZONE_3) + _rndx_beta_8116.b) * _9901)) * -1.442695f);
+        // RenoDX: <<< [Patch: SkySpectralOzone]
         _10556 = (((_10485 * _336) * _10535) + _9898) + (((_10535 * _10488) + _9895) * _443);
         _10557 = (((_10486 * _336) * _10536) + _9899) + (((_10536 * _10489) + _9896) * _443);
         _10558 = (((_10487 * _336) * _10537) + _9900) + (((_10537 * _10490) + _9897) * _443);
@@ -12340,9 +12394,13 @@ void main(
       _10762 = (exp2(log2(saturate((_10732 + -16.0f) / (_10631 + -32.0f))) * 0.5f) * 0.96875f) + 0.015625f;
       _10768 = _rayleighScatteringColor;
       _10781 = _ozoneRatio;
-      _10785 = (((float)((uint)((uint)(((uint)((uint)(_10768)) >> 16) & 255)))) * 1.9607843e-07f) + (_10781 * 2.0556001e-06f);
-      _10786 = (((float)((uint)((uint)(((uint)((uint)(_10768)) >> 8) & 255)))) * 1.9607843e-07f) + (_10781 * 4.9788005e-06f);
-      _10787 = (((float)((uint)((uint)(_10768 & 255)))) * 1.9607843e-07f) + (_10781 * 2.1360002e-07f);
+      // RenoDX: >>> [Patch: SkySpectralOzone] [Version: 1.13.00]
+      // Description: Routes the exact native ozone absorption literal(s) through the gated spectral constants; every Off selection resolves to the original float value.
+      float3 _rndx_beta_8910 = SkySpectralRayleighBeta(_10768);
+      _10785 = _rndx_beta_8910.r + (_10781 * SKY_OZONE_1);
+      _10786 = _rndx_beta_8910.g + (_10781 * SKY_OZONE_2);
+      _10787 = _rndx_beta_8910.b + (_10781 * SKY_OZONE_3);
+      // RenoDX: <<< [Patch: SkySpectralOzone]
       _10788 = (((float2)(__3__36__0__0__g_texNetDensity.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_10762, _10760), 0.0f))).x) * -1.442695f;
       _10800 = _underwaterLightExtinction;
       _10801 = (_10800 == 0.0f);
@@ -12736,7 +12794,6 @@ void main(
           _11358 = _climateTextureOnePixelMeter.y;
           _11363 = (float)((int)(_11350));
           _11364 = (float)((int)(_11351));
-          // [sem: _3__36__0__0__g_climateTex2_sampleLod]
           _11370 = __3__36__0__0__g_climateTex2.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((_11354 + (_11346 / _11357)) / _11363), (1.0f - ((_11355 + (_11348 / _11358)) / _11364))), 0.0f);
           _11377 = select(and((_11339 >= _11160), (_11339 <= _11161)), _11162, 0);
           _11381 = select(and((_11335 >= _11160), (_11335 <= _11161)), _11162, 0);
@@ -13101,7 +13158,6 @@ void main(
                 _12056 = ((exp2(log2(saturate((_12033 - _12008) / (_12033 + 1.0f))) * 0.2f) * 0.4921875f) + 0.00390625f);
               }
               _12058 = (exp2(log2(saturate((_12018 + -16.0f) / (_12015 + -32.0f))) * 0.5f) * 0.96875f) + 0.015625f;
-              // [sem: _3__36__0__0__g_texPrecomputedLUTMultiGatherAccum_sampleLod]
               _12065 = __3__36__0__0__g_texPrecomputedLUTMultiGatherAccum.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_12058, _12056, ((1.0f - exp2(-1.1541561f - (dot(float3(_12002, _12003, _12004), float3(_12010, _12011, _12012)) * 4.039546f))) * 1.0280913f)), 0.0f);
               _12070 = _moonDirection.x;
               _12071 = _moonDirection.y;
@@ -13111,7 +13167,6 @@ void main(
               } else {
                 _12095 = ((exp2(log2(saturate((_12033 - _12008) / (_12033 + 1.0f))) * 0.2f) * 0.4921875f) + 0.00390625f);
               }
-              // [sem: _3__36__0__0__g_texPrecomputedLUTMultiGatherAccum_sampleLod]
               _12101 = __3__36__0__0__g_texPrecomputedLUTMultiGatherAccum.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_12058, _12095, ((1.0f - exp2(-1.1541561f - (dot(float3(_12002, _12003, _12004), float3(_12070, _12071, _12072)) * 4.039546f))) * 1.0280913f)), 0.0f);
               _12109 = _12065.x;  // [sem: _3__36__0__0__g_texPrecomputedLUTMultiGatherAccum_sampleLod_derived]
               _12110 = _12065.y;  // [sem: _3__36__0__0__g_texPrecomputedLUTMultiGatherAccum_sampleLod_derived]
@@ -13450,7 +13505,6 @@ void main(
                             if (!or((_12748 >= 1.0f), or((_12453 <= 0.0f), (_12748 <= 0.0f)))) {
                               _12755 = _12525 * _12472;
                               _12759 = max(_12452, 0.0001f);
-                              // [sem: expr_sat]
                               _12783 = saturate(_12748 - ((((__3__36__0__0__g_texCloudDetail.SampleLevel(__0__4__0__0__g_staticBilinearWrap, float3((((_12755 * _12475) + _12449) + (_12759 * _12666)), (((_12755 * _12476) + _12450) + (_12759 * _12667)), (((_12755 * _12477) + _12454) + (_12759 * _12668))), 0.0f)).x) * _12453) * saturate(1.0f - abs((_12748 * 2.0f) + -1.0f))));
                             } else {
                               _12783 = _12748;  // [sem: expr_sat]
@@ -13549,7 +13603,6 @@ void main(
             _12856 = _12849 * _11348;
             _12858 = _heightScaleMin;
             _12859 = _heightScaleMax;
-            // [sem: _3__36__0__0__g_texCloudDetail_sampleLod]
             _12882 = __3__36__0__0__g_texCloudDetail.SampleLevel(__0__4__0__0__g_staticBilinearWrap, float3(((_12854 * 6.393882f) - (_12852 * 1.871f)), (_12855 * 6.393882f), ((_12856 * 6.393882f) - (_12853 * 1.871f))), 0.0f);
             _12888 = _heightFogNoiseRange_reserved.x;
             _12890 = saturate(1.0f - _12888);  // [sem: expr_sat]
@@ -14327,13 +14380,11 @@ void main(
                                         _14235 = _14227;
                                       }
                                       _14237 = max(_13949, 0.0001f);
-                                      // [sem: expr_sat]
                                       _14243 = saturate((((_13948 - (_14164 * _13974)) + _14235) + _14237) / (_14237 * 2.0f));
                                       _14248 = 1.0f - ((_14243 * _14243) * (3.0f - (_14243 * 2.0f)));
                                       if (!or((_14248 >= 1.0f), or(or(((_13245 & 2) != 0), (_13957 <= 0.0f)), (_14248 <= 0.0f)))) {
                                         _14256 = _14025 * _13976;
                                         _14260 = max(_13956, 0.0001f);
-                                        // [sem: expr_sat]
                                         _14284 = saturate(_14248 - ((((__3__36__0__0__g_texCloudDetail.SampleLevel(__0__4__0__0__g_staticBilinearWrap, float3((((_14256 * _13979) + _13953) + (_14260 * _14166)), (((_14256 * _13980) + _13954) + (_14260 * _14167)), (((_14256 * _13981) + _13958) + (_14260 * _14168))), 0.0f)).x) * _13957) * saturate(1.0f - abs((_14248 * 2.0f) + -1.0f))));
                                       } else {
                                         _14284 = _14248;  // [sem: expr_sat]
@@ -14407,7 +14458,6 @@ void main(
                   _14334 = _cloudDensityVolumeInfo.y;
                   _14338 = _climateTextureOnePixelMeter.x;
                   _14339 = _climateTextureOnePixelMeter.y;
-                  // [sem: _3__36__0__0__g_climateTex2_sampleLod]
                   _14347 = __3__36__0__0__g_climateTex2.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2((((_11346 / _14338) + _11354) / _11363), (1.0f - (((_11348 / _14339) + _11355) / _11364))), 0.0f);
                   _14351 = select(((_14334 & 4) != 0), 1, (((uint)((uint)(_14334)) >> 1) & 1));
                   _14352 = _11346 + 50.0f;
@@ -14710,13 +14760,11 @@ void main(
                                     _14959 = _14951;
                                   }
                                   _14961 = max(_14673, 0.0001f);
-                                  // [sem: expr_sat]
                                   _14967 = saturate((((_14672 - (_14888 * _14698)) + _14959) + _14961) / (_14961 * 2.0f));
                                   _14972 = 1.0f - ((_14967 * _14967) * (3.0f - (_14967 * 2.0f)));
                                   if (!or((_14972 >= 1.0f), or(or((_14351 == 1), (_14681 <= 0.0f)), (_14972 <= 0.0f)))) {
                                     _14981 = _14749 * _14700;
                                     _14985 = max(_14680, 0.0001f);
-                                    // [sem: expr_sat]
                                     _15009 = saturate(_14972 - ((((__3__36__0__0__g_texCloudDetail.SampleLevel(__0__4__0__0__g_staticBilinearWrap, float3((((_14981 * _14703) + _14677) + (_14985 * _14890)), (((_14981 * _14704) + _14678) + (_14985 * _14891)), (((_14981 * _14705) + _14682) + (_14985 * _14892))), 0.0f)).x) * _14681) * saturate(1.0f - abs((_14972 * 2.0f) + -1.0f))));
                                   } else {
                                     _15009 = _14972;  // [sem: expr_sat]
@@ -15036,13 +15084,11 @@ void main(
                                     _15613 = _15605;
                                   }
                                   _15615 = max(_15327, 0.0001f);
-                                  // [sem: expr_sat]
                                   _15621 = saturate((((_15326 - (_15542 * _15352)) + _15613) + _15615) / (_15615 * 2.0f));
                                   _15626 = 1.0f - ((_15621 * _15621) * (3.0f - (_15621 * 2.0f)));
                                   if (!or((_15626 >= 1.0f), or(or((_14351 == 1), (_15335 <= 0.0f)), (_15626 <= 0.0f)))) {
                                     _15635 = _15403 * _15354;
                                     _15639 = max(_15334, 0.0001f);
-                                    // [sem: expr_sat]
                                     _15663 = saturate(_15626 - ((((__3__36__0__0__g_texCloudDetail.SampleLevel(__0__4__0__0__g_staticBilinearWrap, float3((((_15635 * _15357) + _15331) + (_15639 * _15544)), (((_15635 * _15358) + _15332) + (_15639 * _15545)), (((_15635 * _15359) + _15336) + (_15639 * _15546))), 0.0f)).x) * _15335) * saturate(1.0f - abs((_15626 * 2.0f) + -1.0f))));
                                   } else {
                                     _15663 = _15626;  // [sem: expr_sat]
@@ -15102,7 +15148,6 @@ void main(
                         _13284 = mad(_13271, _11348, mad(_13267, _11347, (_13263 * _11346))) + _13275;
                         _13288 = mad(_13272, _11348, mad(_13268, _11347, (_13264 * _11346))) + _13276;
                         if (!or(or((abs(_13280) >= 0.5f), (abs(_13284) >= 0.5f)), (abs(_13288) >= 0.5f))) {
-                          // [sem: _3__36__0__0__g_texCloudDensityVolumeShadow_sampleLod]
                           _13312 = __3__36__0__0__g_texCloudDensityVolumeShadow.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(min(max((_13280 + 0.5f), 0.03125f), 0.96875f), min(max((_13284 + 0.5f), 0.03125f), 0.96875f), ((min(max((_13288 + 0.5f), 0.03125f), 0.96875f) + ((float)((uint)((uint)(_13253))))) * 0.0625f)), 0.0f);
                           _13318 = max(_13251, _13312.x);
                           _13319 = max(_13252, _13312.y);
@@ -15152,7 +15197,6 @@ void main(
               _15728 = ((exp2(log2(saturate((_15705 - _15684) / (_15705 + 1.0f))) * 0.2f) * 0.4921875f) + 0.00390625f);
             }
             _15730 = (exp2(log2(saturate((_15688 + -16.0f) / (_15685 + -32.0f))) * 0.5f) * 0.96875f) + 0.015625f;
-            // [sem: _3__36__0__0__g_texNetDensity_sampleLod]
             _15733 = __3__36__0__0__g_texNetDensity.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_15730, _15728), 0.0f);
             _15736 = dot(float3(_12002, _12003, _12004), float3(_12116, _12117, _12118));
             if (_15736 > _15705) {
@@ -15160,7 +15204,6 @@ void main(
             } else {
               _15759 = ((exp2(log2(saturate((_15705 - _15736) / (_15705 + 1.0f))) * 0.2f) * 0.4921875f) + 0.00390625f);
             }
-            // [sem: _3__36__0__0__g_texNetDensity_sampleLod]
             _15760 = __3__36__0__0__g_texNetDensity.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_15730, _15759), 0.0f);
             _15764 = _volumeFogScatterColor.x;
             _15765 = _volumeFogScatterColor.y;
@@ -15218,12 +15261,21 @@ void main(
             _15858 = _distanceScale;
             _15859 = _15857 / _15858;
             _15860 = _15859 * (_15682 + _15828);
-            _15861 = (_15836 * 1.9607843e-07f) + (_15852 * 2.0556001e-06f);
+            // RenoDX: >>> [Patch: SkySpectralOzone] [Version: 1.13.00]
+            // Description: Routes the exact native ozone absorption literal(s) through the gated spectral constants; every Off selection resolves to the original float value.
+            _15861 = SkySpectralRayleighBeta(_rayleighScatteringColor).r + (_15852 * SKY_OZONE_1);
+            // RenoDX: <<< [Patch: SkySpectralOzone]
             _15862 = _15861 * _15829;
             _15863 = _15860 + _15850;
-            _15865 = (_15839 * 1.9607843e-07f) + (_15852 * 4.9788005e-06f);
+            // RenoDX: >>> [Patch: SkySpectralOzone] [Version: 1.13.00]
+            // Description: Routes the exact native ozone absorption literal(s) through the gated spectral constants; every Off selection resolves to the original float value.
+            _15865 = SkySpectralRayleighBeta(_rayleighScatteringColor).g + (_15852 * SKY_OZONE_2);
+            // RenoDX: <<< [Patch: SkySpectralOzone]
             _15866 = _15865 * _15829;
-            _15868 = (_15841 * 1.9607843e-07f) + (_15852 * 2.1360002e-07f);
+            // RenoDX: >>> [Patch: SkySpectralOzone] [Version: 1.13.00]
+            // Description: Routes the exact native ozone absorption literal(s) through the gated spectral constants; every Off selection resolves to the original float value.
+            _15868 = SkySpectralRayleighBeta(_rayleighScatteringColor).b + (_15852 * SKY_OZONE_3);
+            // RenoDX: <<< [Patch: SkySpectralOzone]
             _15869 = _15868 * _15829;
             _15874 = exp2((_15862 + _15863) * -1.442695f);
             _15875 = exp2((_15866 + _15863) * -1.442695f);
@@ -15249,9 +15301,26 @@ void main(
             _15971 = _15859 * ((_15812 * _13161) + (_15797 * _15786));
             _15972 = _15859 * ((_15813 * _13161) + (_15798 * _15786));
             _15973 = _15859 * ((_15814 * _13161) + (_15799 * _15786));
-            _15980 = (((_15956 * (_15971 + _15959)) * _12109) + ((((_15875 * 0.33951f) + (_15874 * 0.61312f)) + (_15876 * 0.04737f)) * ((_15836 * _15906) + (_15859 * ((_15912 * _15797) + (_15918 * _15783)))))) * _11342;
-            _15987 = (((_15957 * (_15972 + _15960)) * _12110) + ((((_15875 * 0.91636f) + (_15874 * 0.0702f)) + (_15876 * 0.01345f)) * ((_15839 * _15906) + (_15859 * ((_15912 * _15798) + (_15918 * _15784)))))) * _11342;
-            _15994 = (((_15958 * (_15973 + _15961)) * _12111) + ((((_15875 * 0.10958f) + (_15874 * 0.02062f)) + (_15876 * 0.8698f)) * ((_15859 * ((_15912 * _15799) + (_15918 * _15785))) + (_15841 * _15906)))) * _11342;
+            // RenoDX: >>> [Patch: SpectralSkyAmbient] [Version: 1.16.00]
+            // Description: Converts this region's sun-path Rayleigh in-scatter per wavelength through
+            //              the spectral matrix instead of collapsing each output row onto its own
+            //              channel, the single-scatter term against the view transmittance triple
+            //              (_15874/_15875/_15876) and the multi-scatter gather against the sun
+            //              transmittance triple (_15941/_15942/_15943), with the per-wavelength gather
+            //              weight folded into the beta arguments. Volume fog, cloud and the cloud/fog
+            //              share of the gather carry display-referred colour and keep the vanilla
+            //              matrix, as does transmittance. Each Off arm is the complete native
+            //              expression.
+            _15980 = SPECTRAL_SKY_AMBIENT
+              ? (((_15859 * ((_15912 * _15797) + (_15918 * _15783))) * SKY_VAN_DOT(0, _15874, _15875, _15876)) + SKY_RAY_INSCATTER(0, _15874, _15875, _15876, _15836, _15839, _15841, _15906) + SKY_RAY_INSCATTER(0, _15941, _15942, _15943, (_15836 * _12109), (_15839 * _12110), (_15841 * _12111), _15905) + ((_15971 * _12109) * _15956)) * _11342
+              : (((_15956 * (_15971 + _15959)) * _12109) + ((((_15875 * 0.33951f) + (_15874 * 0.61312f)) + (_15876 * 0.04737f)) * ((_15836 * _15906) + (_15859 * ((_15912 * _15797) + (_15918 * _15783)))))) * _11342;
+            _15987 = SPECTRAL_SKY_AMBIENT
+              ? (((_15859 * ((_15912 * _15798) + (_15918 * _15784))) * SKY_VAN_DOT(1, _15874, _15875, _15876)) + SKY_RAY_INSCATTER(1, _15874, _15875, _15876, _15836, _15839, _15841, _15906) + SKY_RAY_INSCATTER(1, _15941, _15942, _15943, (_15836 * _12109), (_15839 * _12110), (_15841 * _12111), _15905) + ((_15972 * _12110) * _15957)) * _11342
+              : (((_15957 * (_15972 + _15960)) * _12110) + ((((_15875 * 0.91636f) + (_15874 * 0.0702f)) + (_15876 * 0.01345f)) * ((_15839 * _15906) + (_15859 * ((_15912 * _15798) + (_15918 * _15784)))))) * _11342;
+            _15994 = SPECTRAL_SKY_AMBIENT
+              ? (((_15859 * ((_15912 * _15799) + (_15918 * _15785))) * SKY_VAN_DOT(2, _15874, _15875, _15876)) + SKY_RAY_INSCATTER(2, _15874, _15875, _15876, _15836, _15839, _15841, _15906) + SKY_RAY_INSCATTER(2, _15941, _15942, _15943, (_15836 * _12109), (_15839 * _12110), (_15841 * _12111), _15905) + ((_15973 * _12111) * _15958)) * _11342
+              : (((_15958 * (_15973 + _15961)) * _12111) + ((((_15875 * 0.10958f) + (_15874 * 0.02062f)) + (_15876 * 0.8698f)) * ((_15859 * ((_15912 * _15799) + (_15918 * _15785))) + (_15841 * _15906)))) * _11342;
+            // RenoDX: <<< [Patch: SpectralSkyAmbient]
             _15995 = _15760.x + _15824;
             _15997 = _15849 * (_15760.y + _15825);
             _15998 = _15861 * _15995;
@@ -15271,9 +15340,24 @@ void main(
             _16052 = ((_16049 * 0.07957747f) * (((1.0f - _16032) * 3.0f) / ((_16032 + 2.0f) * 2.0f))) * (_10934 / exp2(log2((_16032 + 1.0f) - (_16031 * _10935)) * 1.5f));
             _16057 = _15899 * (_15910 * _10942);
             _16063 = _15903 * ((_10950 * 2.0f) * _13161);
-            _16085 = ((((_15956 * (((_16046 * _16049) + _15959) + _15971)) * _12112) + ((((_15836 * _16027) + (_15859 * ((_16057 * _15797) + (_16063 * _13150)))) + (_16052 * _16046)) * (((_16009 * 0.33951f) + (_16008 * 0.61312f)) + (_16010 * 0.04737f)))) * _11342) + _11314;
-            _16095 = ((((_15957 * (((_16047 * _16049) + _15960) + _15972)) * _12113) + ((((_15839 * _16027) + (_15859 * ((_16057 * _15798) + (_16063 * _13151)))) + (_16052 * _16047)) * (((_16009 * 0.91636f) + (_16008 * 0.0702f)) + (_16010 * 0.01345f)))) * _11342) + _11313;
-            _16105 = ((((_15958 * (((_16048 * _16049) + _15961) + _15973)) * _12114) + ((((_15859 * ((_16057 * _15799) + (_16063 * _13152))) + (_15841 * _16027)) + (_16052 * _16048)) * (((_16009 * 0.10958f) + (_16008 * 0.02062f)) + (_16010 * 0.8698f)))) * _11342) + _11312;
+            // RenoDX: >>> [Patch: SpectralSkyAmbient] [Version: 1.16.00]
+            // Description: Converts this region's moon-path Rayleigh in-scatter per wavelength through
+            //              the spectral matrix, the single-scatter term against the moon transmittance
+            //              triple (_16008/_16009/_16010) and the multi-scatter gather against the sun
+            //              transmittance triple (_15941/_15942/_15943) the game mixes it with, with the
+            //              per-wavelength gather weight folded into the beta arguments. Cloud, Mie and
+            //              the cloud/fog share of the gather keep the vanilla matrix, as does
+            //              transmittance. Each Off arm is the complete native expression.
+            _16085 = SPECTRAL_SKY_AMBIENT
+              ? ((((_15956 * ((_16046 * _16049) + _15971)) * _12112) + (((_15859 * ((_16057 * _15797) + (_16063 * _13150))) + (_16052 * _16046)) * SKY_VAN_DOT(0, _16008, _16009, _16010)) + SKY_RAY_INSCATTER(0, _16008, _16009, _16010, _15836, _15839, _15841, _16027) + SKY_RAY_INSCATTER(0, _15941, _15942, _15943, (_15836 * _12112), (_15839 * _12113), (_15841 * _12114), _15905)) * _11342) + _11314
+              : ((((_15956 * (((_16046 * _16049) + _15959) + _15971)) * _12112) + ((((_15836 * _16027) + (_15859 * ((_16057 * _15797) + (_16063 * _13150)))) + (_16052 * _16046)) * (((_16009 * 0.33951f) + (_16008 * 0.61312f)) + (_16010 * 0.04737f)))) * _11342) + _11314;
+            _16095 = SPECTRAL_SKY_AMBIENT
+              ? ((((_15957 * ((_16047 * _16049) + _15972)) * _12113) + (((_15859 * ((_16057 * _15798) + (_16063 * _13151))) + (_16052 * _16047)) * SKY_VAN_DOT(1, _16008, _16009, _16010)) + SKY_RAY_INSCATTER(1, _16008, _16009, _16010, _15836, _15839, _15841, _16027) + SKY_RAY_INSCATTER(1, _15941, _15942, _15943, (_15836 * _12112), (_15839 * _12113), (_15841 * _12114), _15905)) * _11342) + _11313
+              : ((((_15957 * (((_16047 * _16049) + _15960) + _15972)) * _12113) + ((((_15839 * _16027) + (_15859 * ((_16057 * _15798) + (_16063 * _13151)))) + (_16052 * _16047)) * (((_16009 * 0.91636f) + (_16008 * 0.0702f)) + (_16010 * 0.01345f)))) * _11342) + _11313;
+            _16105 = SPECTRAL_SKY_AMBIENT
+              ? ((((_15958 * ((_16048 * _16049) + _15973)) * _12114) + (((_15859 * ((_16057 * _15799) + (_16063 * _13152))) + (_16052 * _16048)) * SKY_VAN_DOT(2, _16008, _16009, _16010)) + SKY_RAY_INSCATTER(2, _16008, _16009, _16010, _15836, _15839, _15841, _16027) + SKY_RAY_INSCATTER(2, _15941, _15942, _15943, (_15836 * _12112), (_15839 * _12113), (_15841 * _12114), _15905)) * _11342) + _11312
+              : ((((_15958 * (((_16048 * _16049) + _15961) + _15973)) * _12114) + ((((_15859 * ((_16057 * _15799) + (_16063 * _13152))) + (_15841 * _16027)) + (_16052 * _16048)) * (((_16009 * 0.10958f) + (_16008 * 0.02062f)) + (_16010 * 0.8698f)))) * _11342) + _11312;
+            // RenoDX: <<< [Patch: SpectralSkyAmbient]
             if (_15786 > 0.001f) {
               _16108 = _cloudPhaseConstFront;
               _16109 = _16108 * 0.5f;
@@ -15407,14 +15491,12 @@ void main(
           _16350 = _16349 + _16343;
           _16351 = _16349 + _16344;
           _16352 = _16349 + _16345;
-          // [sem: _3__36__0__0__g_texCirrus_SampleGrad]
           _16363 = __3__36__0__0__g_texCirrus.SampleGrad(__0__95__0__0__g_samplerAnisotropicWrap, float2((frac((_16350 + _16351) * _16352) + _16309), (frac((_16350 + _16352) * _16351) + _16310)), float2(_16318, _16319), float2(_16314, _16315), int2(0, 0));
           _16371 = frac(((_16323 + 1.0f) - _16329) * 0.103f);
           _16373 = dot(float3(_16343, _16371, _16345), float3((_16371 + 33.33f), _16347, _16348));
           _16374 = _16373 + _16343;
           _16375 = _16373 + _16371;
           _16376 = _16373 + _16345;
-          // [sem: _3__36__0__0__g_texCirrus_SampleGrad]
           _16385 = __3__36__0__0__g_texCirrus.SampleGrad(__0__95__0__0__g_samplerAnisotropicWrap, float2((frac((_16374 + _16375) * _16376) + _16309), (frac((_16374 + _16376) * _16375) + _16310)), float2(_16318, _16319), float2(_16314, _16315), int2(0, 0));
           _16391 = (1.0f - _16329) + _16322;
           _16394 = frac(_16391 * 0.1031f);
@@ -15423,7 +15505,6 @@ void main(
           _16399 = _16398 + _16394;
           _16400 = _16398 + _16344;
           _16401 = _16398 + _16395;
-          // [sem: _3__36__0__0__g_texCirrus_SampleGrad]
           _16410 = __3__36__0__0__g_texCirrus.SampleGrad(__0__95__0__0__g_samplerAnisotropicWrap, float2((frac((_16399 + _16400) * _16401) + _16309), (frac((_16399 + _16401) * _16400) + _16310)), float2(_16318, _16319), float2(_16314, _16315), int2(0, 0));
           _16424 = exp2(log2(max((-0.0f - (_16327 * _16331)), 0.0f)) * 7.0f);
           _16425 = exp2(log2(max((_16329 - (_16331 * _16325)), 0.0f)) * 7.0f);
@@ -15492,7 +15573,6 @@ void main(
               _16613 = ((exp2(log2(saturate((_16590 - _16565) / (_16590 + 1.0f))) * 0.2f) * 0.4921875f) + 0.00390625f);
             }
             _16615 = (exp2(log2(saturate((_16575 + -16.0f) / (_16572 + -32.0f))) * 0.5f) * 0.96875f) + 0.015625f;
-            // [sem: _3__36__0__0__g_texPrecomputedLUTMultiGatherAccum_sampleLod]
             _16623 = __3__36__0__0__g_texPrecomputedLUTMultiGatherAccum.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_16615, _16613, ((1.0f - exp2(-1.1541561f - (dot(float3(_16559, _16560, _16561), float3(_16567, _16568, _16569)) * 4.039546f))) * 1.0280913f)), 0.0f);
             _16628 = _moonDirection.x;
             _16629 = _moonDirection.y;
@@ -15502,7 +15582,6 @@ void main(
             } else {
               _16653 = ((exp2(log2(saturate((_16590 - _16565) / (_16590 + 1.0f))) * 0.2f) * 0.4921875f) + 0.00390625f);
             }
-            // [sem: _3__36__0__0__g_texPrecomputedLUTMultiGatherAccum_sampleLod]
             _16659 = __3__36__0__0__g_texPrecomputedLUTMultiGatherAccum.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_16615, _16653, ((1.0f - exp2(-1.1541561f - (dot(float3(_16559, _16560, _16561), float3(_16628, _16629, _16630)) * 4.039546f))) * 1.0280913f)), 0.0f);
             _16667 = _16623.x;  // [sem: _3__36__0__0__g_texPrecomputedLUTMultiGatherAccum_sampleLod_derived]
             _16668 = _16623.y;  // [sem: _3__36__0__0__g_texPrecomputedLUTMultiGatherAccum_sampleLod_derived]
@@ -15834,7 +15913,6 @@ void main(
                           if (!or((_17316 >= 1.0f), or((_17025 <= 0.0f), (_17316 <= 0.0f)))) {
                             _17323 = _17093 * _17044;
                             _17327 = max(_17024, 0.0001f);
-                            // [sem: expr_sat]
                             _17351 = saturate(_17316 - ((((__3__36__0__0__g_texCloudDetail.SampleLevel(__0__4__0__0__g_staticBilinearWrap, float3((((_17323 * _17047) + _17021) + (_17327 * _17234)), (((_17323 * _17048) + _17022) + (_17327 * _17235)), (((_17323 * _17049) + _17026) + (_17327 * _17236))), 0.0f)).x) * _17025) * saturate(1.0f - abs((_17316 * 2.0f) + -1.0f))));
                           } else {
                             _17351 = _17316;  // [sem: expr_sat]
@@ -15879,7 +15957,6 @@ void main(
           _17379 = _17376 * _16299;
           _17380 = _17376 * _16300;
           _17381 = _17376 * _16301;
-          // [sem: _3__36__0__0__g_texCloudDetail_sampleLod]
           _17402 = __3__36__0__0__g_texCloudDetail.SampleLevel(__0__4__0__0__g_staticBilinearWrap, float3(((_17379 * 6.393882f) - (_17377 * 1.871f)), (_17380 * 6.393882f), ((_17381 * 6.393882f) - (_17378 * 1.871f))), 0.0f);
           _17408 = _heightFogNoiseRange_reserved.x;
           _17410 = saturate(1.0f - _17408);  // [sem: expr_sat]
@@ -16462,13 +16539,11 @@ void main(
                                       _18514 = _18506;
                                     }
                                     _18516 = max(_18228, 0.0001f);
-                                    // [sem: expr_sat]
                                     _18522 = saturate((((_18227 - (_18443 * _18253)) + _18514) + _18516) / (_18516 * 2.0f));
                                     _18527 = 1.0f - ((_18522 * _18522) * (3.0f - (_18522 * 2.0f)));
                                     if (!or((_18527 >= 1.0f), or(or(((_17512 & 2) != 0), (_18236 <= 0.0f)), (_18527 <= 0.0f)))) {
                                       _18535 = _18304 * _18255;
                                       _18539 = max(_18235, 0.0001f);
-                                      // [sem: expr_sat]
                                       _18563 = saturate(_18527 - ((((__3__36__0__0__g_texCloudDetail.SampleLevel(__0__4__0__0__g_staticBilinearWrap, float3((((_18535 * _18258) + _18232) + (_18539 * _18445)), (((_18535 * _18259) + _18233) + (_18539 * _18446)), (((_18535 * _18260) + _18237) + (_18539 * _18447))), 0.0f)).x) * _18236) * saturate(1.0f - abs((_18527 * 2.0f) + -1.0f))));
                                     } else {
                                       _18563 = _18527;  // [sem: expr_sat]
@@ -16542,7 +16617,6 @@ void main(
                 _18613 = _cloudDensityVolumeInfo.y;
                 _18617 = _climateTextureOnePixelMeter.x;
                 _18618 = _climateTextureOnePixelMeter.y;
-                // [sem: _3__36__0__0__g_climateTex2_sampleLod]
                 _18626 = __3__36__0__0__g_climateTex2.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2((((_16299 / _18617) + _11354) / _11363), (1.0f - (((_16301 / _18618) + _11355) / _11364))), 0.0f);
                 _18630 = select(((_18613 & 4) != 0), 1, (((uint)((uint)(_18613)) >> 1) & 1));
                 _18631 = _16299 + 50.0f;
@@ -16850,7 +16924,6 @@ void main(
                                 if (!or((_19251 >= 1.0f), or(or((_18630 == 1), (_18960 <= 0.0f)), (_19251 <= 0.0f)))) {
                                   _19260 = _19028 * _18979;
                                   _19264 = max(_18959, 0.0001f);
-                                  // [sem: expr_sat]
                                   _19288 = saturate(_19251 - ((((__3__36__0__0__g_texCloudDetail.SampleLevel(__0__4__0__0__g_staticBilinearWrap, float3((((_19260 * _18982) + _18956) + (_19264 * _19169)), (((_19260 * _18983) + _18957) + (_19264 * _19170)), (((_19260 * _18984) + _18961) + (_19264 * _19171))), 0.0f)).x) * _18960) * saturate(1.0f - abs((_19251 * 2.0f) + -1.0f))));
                                 } else {
                                   _19288 = _19251;  // [sem: expr_sat]
@@ -17175,7 +17248,6 @@ void main(
                                 if (!or((_19905 >= 1.0f), or(or((_18630 == 1), (_19614 <= 0.0f)), (_19905 <= 0.0f)))) {
                                   _19914 = _19682 * _19633;
                                   _19918 = max(_19613, 0.0001f);
-                                  // [sem: expr_sat]
                                   _19942 = saturate(_19905 - ((((__3__36__0__0__g_texCloudDetail.SampleLevel(__0__4__0__0__g_staticBilinearWrap, float3((((_19914 * _19636) + _19610) + (_19918 * _19823)), (((_19914 * _19637) + _19611) + (_19918 * _19824)), (((_19914 * _19638) + _19615) + (_19918 * _19825))), 0.0f)).x) * _19614) * saturate(1.0f - abs((_19905 * 2.0f) + -1.0f))));
                                 } else {
                                   _19942 = _19905;  // [sem: expr_sat]
@@ -17235,7 +17307,6 @@ void main(
                       _17551 = mad(_17538, _16301, mad(_17534, _16300, (_17530 * _16299))) + _17542;
                       _17555 = mad(_17539, _16301, mad(_17535, _16300, (_17531 * _16299))) + _17543;
                       if (!or(or((abs(_17547) >= 0.5f), (abs(_17551) >= 0.5f)), (abs(_17555) >= 0.5f))) {
-                        // [sem: _3__36__0__0__g_texCloudDensityVolumeShadow_sampleLod]
                         _17579 = __3__36__0__0__g_texCloudDensityVolumeShadow.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(min(max((_17547 + 0.5f), 0.03125f), 0.96875f), min(max((_17551 + 0.5f), 0.03125f), 0.96875f), ((min(max((_17555 + 0.5f), 0.03125f), 0.96875f) + ((float)((uint)((uint)(_17520))))) * 0.0625f)), 0.0f);
                         _17585 = max(_17518, _17579.x);
                         _17586 = max(_17519, _17579.y);
@@ -17285,7 +17356,6 @@ void main(
             _20007 = ((exp2(log2(saturate((_19984 - _19963) / (_19984 + 1.0f))) * 0.2f) * 0.4921875f) + 0.00390625f);
           }
           _20009 = (exp2(log2(saturate((_19967 + -16.0f) / (_19964 + -32.0f))) * 0.5f) * 0.96875f) + 0.015625f;
-          // [sem: _3__36__0__0__g_texNetDensity_sampleLod]
           _20012 = __3__36__0__0__g_texNetDensity.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_20009, _20007), 0.0f);
           _20015 = dot(float3(_16559, _16560, _16561), float3(_16674, _16675, _16676));
           if (_20015 > _19984) {
@@ -17293,7 +17363,6 @@ void main(
           } else {
             _20038 = ((exp2(log2(saturate((_19984 - _20015) / (_19984 + 1.0f))) * 0.2f) * 0.4921875f) + 0.00390625f);
           }
-          // [sem: _3__36__0__0__g_texNetDensity_sampleLod]
           _20039 = __3__36__0__0__g_texNetDensity.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_20009, _20038), 0.0f);
           _20043 = _volumeFogScatterColor.x;
           _20044 = _volumeFogScatterColor.y;
@@ -17322,10 +17391,16 @@ void main(
           _20094 = _distanceScale;
           _20095 = _20093 / _20094;
           _20096 = _20095 * (_19961 + _20064);
-          _20097 = (_20072 * 1.9607843e-07f) + (_20088 * 2.0556001e-06f);
+          // RenoDX: >>> [Patch: SkySpectralOzone] [Version: 1.13.00]
+          // Description: Routes the exact native ozone absorption literal(s) through the gated spectral constants; every Off selection resolves to the original float value.
+          _20097 = SkySpectralRayleighBeta(_rayleighScatteringColor).r + (_20088 * SKY_OZONE_1);
+          // RenoDX: <<< [Patch: SkySpectralOzone]
           _20099 = _20096 + (_20085 * (_20012.y + _20061));
-          _20101 = (_20075 * 1.9607843e-07f) + (_20088 * 4.9788005e-06f);
-          _20104 = (_20077 * 1.9607843e-07f) + (_20088 * 2.1360002e-07f);
+          // RenoDX: >>> [Patch: SkySpectralOzone] [Version: 1.13.00]
+          // Description: Routes the exact native ozone absorption literal(s) through the gated spectral constants; every Off selection resolves to the original float value.
+          _20101 = SkySpectralRayleighBeta(_rayleighScatteringColor).g + (_20088 * SKY_OZONE_2);
+          _20104 = SkySpectralRayleighBeta(_rayleighScatteringColor).b + (_20088 * SKY_OZONE_3);
+          // RenoDX: <<< [Patch: SkySpectralOzone]
           _20110 = exp2(((_20097 * _20065) + _20099) * -1.442695f);
           _20111 = exp2(((_20101 * _20065) + _20099) * -1.442695f);
           _20112 = exp2(((_20104 * _20065) + _20099) * -1.442695f);
@@ -17373,12 +17448,44 @@ void main(
           _20298 = _20195 * _16672;
           _20302 = _20095 * _20199;
           _20343 = _11334;
-          _20344 = (((_20196 * ((_20250 * _20253) + _20296)) + _16242) + (((((_20278 * _20272) + ((_20289 + (_20283 * _20051)) * _20095)) * _20250) + (_20296 * ((_20272 * _20275) + (_20302 * _20051)))) * 25.0f));
-          _20345 = (((_20197 * ((_20251 * _20253) + _20297)) + _16243) + (((((_20278 * _20273) + ((_20289 + (_20283 * _20051)) * _20095)) * _20251) + (_20297 * ((_20273 * _20275) + (_20302 * _20051)))) * 25.0f));
-          _20346 = (((_20198 * ((_20252 * _20253) + _20298)) + _16244) + (((((_20278 * _20274) + ((_20289 + (_20283 * _20051)) * _20095)) * _20252) + (_20298 * ((_20274 * _20275) + (_20302 * _20051)))) * 25.0f));
-          _20347 = (((((((_20200 * _20051) + _20196) * _16667) * _20193) + ((((_20111 * 0.33951f) + (_20110 * 0.61312f)) + (_20112 * 0.04737f)) * ((_20161 * ((_20148 * _20051) + (_20154 * _20043))) + (_20072 * _20142)))) * _10828) + _16245);
-          _20348 = (((((((_20200 * _20051) + _20197) * _16668) * _20194) + ((((_20111 * 0.91636f) + (_20110 * 0.0702f)) + (_20112 * 0.01345f)) * ((_20161 * ((_20148 * _20051) + (_20154 * _20044))) + (_20075 * _20142)))) * _10828) + _16246);
-          _20349 = (((((((_20200 * _20051) + _20198) * _16669) * _20195) + ((((_20111 * 0.10958f) + (_20110 * 0.02062f)) + (_20112 * 0.8698f)) * ((_20161 * ((_20148 * _20051) + (_20154 * _20045))) + (_20077 * _20142)))) * _10828) + _16247);
+          // RenoDX: >>> [Patch: SpectralSkyAmbient] [Version: 1.16.00]
+          // Description: Converts this region's moon-path Rayleigh in-scatter per wavelength through
+          //              the spectral matrix, the single-scatter term against the moon transmittance
+          //              triple (_20235/_20236/_20237) and the multi-scatter gather against the sun
+          //              transmittance triple (_20178/_20179/_20180) the game mixes it with, with the
+          //              per-wavelength gather weight folded into the beta arguments. Cloud, Mie and
+          //              the cloud/fog share of the gather keep the vanilla matrix, as does
+          //              transmittance. Each Off arm is the complete native expression.
+          _20344 = SPECTRAL_SKY_AMBIENT
+            ? (((SKY_RAY_INSCATTER(0, _20235, _20236, _20237, _20072, _20075, _20077, (_20253 * _20141)) + SKY_RAY_INSCATTER(0, _20178, _20179, _20180, (_20072 * _16670), (_20075 * _16671), (_20077 * _16672), _20141)) + _16242) + (((((_20278 * _20272) + ((_20289 + (_20283 * _20051)) * _20095)) * _20250) + (_20296 * ((_20272 * _20275) + (_20302 * _20051)))) * 25.0f))
+            : (((_20196 * ((_20250 * _20253) + _20296)) + _16242) + (((((_20278 * _20272) + ((_20289 + (_20283 * _20051)) * _20095)) * _20250) + (_20296 * ((_20272 * _20275) + (_20302 * _20051)))) * 25.0f));
+          _20345 = SPECTRAL_SKY_AMBIENT
+            ? (((SKY_RAY_INSCATTER(1, _20235, _20236, _20237, _20072, _20075, _20077, (_20253 * _20141)) + SKY_RAY_INSCATTER(1, _20178, _20179, _20180, (_20072 * _16670), (_20075 * _16671), (_20077 * _16672), _20141)) + _16243) + (((((_20278 * _20273) + ((_20289 + (_20283 * _20051)) * _20095)) * _20251) + (_20297 * ((_20273 * _20275) + (_20302 * _20051)))) * 25.0f))
+            : (((_20197 * ((_20251 * _20253) + _20297)) + _16243) + (((((_20278 * _20273) + ((_20289 + (_20283 * _20051)) * _20095)) * _20251) + (_20297 * ((_20273 * _20275) + (_20302 * _20051)))) * 25.0f));
+          _20346 = SPECTRAL_SKY_AMBIENT
+            ? (((SKY_RAY_INSCATTER(2, _20235, _20236, _20237, _20072, _20075, _20077, (_20253 * _20141)) + SKY_RAY_INSCATTER(2, _20178, _20179, _20180, (_20072 * _16670), (_20075 * _16671), (_20077 * _16672), _20141)) + _16244) + (((((_20278 * _20274) + ((_20289 + (_20283 * _20051)) * _20095)) * _20252) + (_20298 * ((_20274 * _20275) + (_20302 * _20051)))) * 25.0f))
+            : (((_20198 * ((_20252 * _20253) + _20298)) + _16244) + (((((_20278 * _20274) + ((_20289 + (_20283 * _20051)) * _20095)) * _20252) + (_20298 * ((_20274 * _20275) + (_20302 * _20051)))) * 25.0f));
+          // RenoDX: <<< [Patch: SpectralSkyAmbient]
+          // RenoDX: >>> [Patch: SpectralSkyAmbient] [Version: 1.16.00]
+          // Description: Converts this region's sun-path Rayleigh in-scatter per wavelength through
+          //              the spectral matrix instead of collapsing each output row onto its own
+          //              channel, the single-scatter term against the view transmittance triple
+          //              (_20110/_20111/_20112) and the multi-scatter gather against the sun
+          //              transmittance triple (_20178/_20179/_20180), with the per-wavelength gather
+          //              weight folded into the beta arguments. Volume fog, cloud and the cloud/fog
+          //              share of the gather carry display-referred colour and keep the vanilla
+          //              matrix, as does transmittance. Each Off arm is the complete native
+          //              expression.
+          _20347 = SPECTRAL_SKY_AMBIENT
+            ? (((((_20161 * ((_20148 * _20051) + (_20154 * _20043))) * SKY_VAN_DOT(0, _20110, _20111, _20112)) + SKY_RAY_INSCATTER(0, _20110, _20111, _20112, _20072, _20075, _20077, _20142) + SKY_RAY_INSCATTER(0, _20178, _20179, _20180, (_20072 * _16667), (_20075 * _16668), (_20077 * _16669), _20141) + (((_20200 * _20051) * _16667) * _20193)) * _10828) + _16245)
+            : (((((((_20200 * _20051) + _20196) * _16667) * _20193) + ((((_20111 * 0.33951f) + (_20110 * 0.61312f)) + (_20112 * 0.04737f)) * ((_20161 * ((_20148 * _20051) + (_20154 * _20043))) + (_20072 * _20142)))) * _10828) + _16245);
+          _20348 = SPECTRAL_SKY_AMBIENT
+            ? (((((_20161 * ((_20148 * _20051) + (_20154 * _20044))) * SKY_VAN_DOT(1, _20110, _20111, _20112)) + SKY_RAY_INSCATTER(1, _20110, _20111, _20112, _20072, _20075, _20077, _20142) + SKY_RAY_INSCATTER(1, _20178, _20179, _20180, (_20072 * _16667), (_20075 * _16668), (_20077 * _16669), _20141) + (((_20200 * _20051) * _16668) * _20194)) * _10828) + _16246)
+            : (((((((_20200 * _20051) + _20197) * _16668) * _20194) + ((((_20111 * 0.91636f) + (_20110 * 0.0702f)) + (_20112 * 0.01345f)) * ((_20161 * ((_20148 * _20051) + (_20154 * _20044))) + (_20075 * _20142)))) * _10828) + _16246);
+          _20349 = SPECTRAL_SKY_AMBIENT
+            ? (((((_20161 * ((_20148 * _20051) + (_20154 * _20045))) * SKY_VAN_DOT(2, _20110, _20111, _20112)) + SKY_RAY_INSCATTER(2, _20110, _20111, _20112, _20072, _20075, _20077, _20142) + SKY_RAY_INSCATTER(2, _20178, _20179, _20180, (_20072 * _16667), (_20075 * _16668), (_20077 * _16669), _20141) + (((_20200 * _20051) * _16669) * _20195)) * _10828) + _16247)
+            : (((((((_20200 * _20051) + _20198) * _16669) * _20195) + ((((_20111 * 0.10958f) + (_20110 * 0.02062f)) + (_20112 * 0.8698f)) * ((_20161 * ((_20148 * _20051) + (_20154 * _20045))) + (_20077 * _20142)))) * _10828) + _16247);
+          // RenoDX: <<< [Patch: SpectralSkyAmbient]
           _20350 = _20060;
           _20351 = _20061;
           _20352 = _20062;
@@ -17443,9 +17550,7 @@ void main(
         }
         _20436 = (exp2(log2(saturate((_20396 + -16.0f) / _20398)) * 0.5f) * 0.96875f) + 0.015625f;
         _20441 = (1.0f - exp2(-1.1541561f - (dot(float3(_20384, _20385, _20386), float3(_20371, _20372, _20373)) * 4.039546f))) * 1.0280913f;
-        // [sem: _3__36__0__0__g_texPrecomputedLUTSingleRayleigh_sampleLod]
         _20444 = __3__36__0__0__g_texPrecomputedLUTSingleRayleigh.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_20436, _20434, _20441), 0.0f);
-        // [sem: _3__36__0__0__g_texPrecomputedLUTSingleMie_sampleLod]
         _20449 = __3__36__0__0__g_texPrecomputedLUTSingleMie.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_20436, _20434, _20441), 0.0f);
         _20454 = _miePhaseConst;
         _20456 = (_20391 * _20391) + 1.0f;
@@ -17455,9 +17560,7 @@ void main(
         _20468 = _20454 * 2.0f;
         _20475 = (((1.0f - _20461) * 3.0f) / ((_20461 + 2.0f) * 2.0f)) * 0.07957747f;
         _20476 = (_20456 / exp2(log2(_20467 - (_20468 * _20391)) * 1.5f)) * _20475;
-        // [sem: _3__36__0__0__g_texPrecomputedLUTMulti_sampleLod]
         _20481 = __3__36__0__0__g_texPrecomputedLUTMulti.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_20436, _20434, _20441), 0.0f);
-        // [sem: _3__36__0__0__g_texPrecomputedLUTMultiMie_sampleLod]
         _20486 = __3__36__0__0__g_texPrecomputedLUTMultiMie.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_20436, _20434, _20441), 0.0f);
         _20490 = _20376 + (_10656 * _66);
         _20496 = sqrt(((_20360 * _20360) + (_20359 * _20359)) + (_20490 * _20490));
@@ -17476,13 +17579,9 @@ void main(
         }
         _20543 = (exp2(log2(saturate((_20505 + -16.0f) / _20398)) * 0.5f) * 0.96875f) + 0.015625f;
         _20548 = (1.0f - exp2(-1.1541561f - (dot(float3(_20497, _20498, _20499), float3(_20371, _20372, _20373)) * 4.039546f))) * 1.0280913f;
-        // [sem: _3__36__0__0__g_texPrecomputedLUTSingleRayleigh_sampleLod]
         _20549 = __3__36__0__0__g_texPrecomputedLUTSingleRayleigh.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_20543, _20541, _20548), 0.0f);
-        // [sem: _3__36__0__0__g_texPrecomputedLUTSingleMie_sampleLod]
         _20553 = __3__36__0__0__g_texPrecomputedLUTSingleMie.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_20543, _20541, _20548), 0.0f);
-        // [sem: _3__36__0__0__g_texPrecomputedLUTMulti_sampleLod]
         _20563 = __3__36__0__0__g_texPrecomputedLUTMulti.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_20543, _20541, _20548), 0.0f);
-        // [sem: _3__36__0__0__g_texPrecomputedLUTMultiMie_sampleLod]
         _20567 = __3__36__0__0__g_texPrecomputedLUTMultiMie.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_20543, _20541, _20548), 0.0f);
         _20580 = dot(float3(_20368, _20377, _20369), float3(_71, _66, _73));
         _20581 = _20580 / _20383;
@@ -17532,9 +17631,13 @@ void main(
         _20724 = ((_20719 + 1.0f) * _20718) * ((sqrt(_20593 * _20687) * 2e-05f) * exp2((_20692 / _20593) * 1.442695f));
         _20725 = _20724 * (_20701 + _20643);
         _20726 = _ozoneRatio;
-        _20730 = (((float)((uint)((uint)(((uint)((uint)(_20706)) >> 16) & 255)))) * 1.9607843e-07f) + (_20726 * 2.0556001e-06f);
-        _20733 = (((float)((uint)((uint)(((uint)((uint)(_20706)) >> 8) & 255)))) * 1.9607843e-07f) + (_20726 * 4.9788005e-06f);
-        _20736 = (((float)((uint)((uint)(_20706 & 255)))) * 1.9607843e-07f) + (_20726 * 2.1360002e-07f);
+        // RenoDX: >>> [Patch: SkySpectralOzone] [Version: 1.13.00]
+        // Description: Routes the exact native ozone absorption literal(s) through the gated spectral constants; every Off selection resolves to the original float value.
+        float3 _rndx_beta_16787 = SkySpectralRayleighBeta(_20706);
+        _20730 = _rndx_beta_16787.r + (_20726 * SKY_OZONE_1);
+        _20733 = _rndx_beta_16787.g + (_20726 * SKY_OZONE_2);
+        _20736 = _rndx_beta_16787.b + (_20726 * SKY_OZONE_3);
+        // RenoDX: <<< [Patch: SkySpectralOzone]
         _20764 = _moonDirection.x;
         _20765 = _moonDirection.y;
         _20766 = _moonDirection.z;
@@ -17545,16 +17648,12 @@ void main(
           _20790 = ((exp2(log2(saturate((_20411 - _20389) / (_20411 + 1.0f))) * 0.2f) * 0.4921875f) + 0.00390625f);
         }
         _20795 = (1.0f - exp2(-1.1541561f - (dot(float3(_20384, _20385, _20386), float3(_20764, _20765, _20766)) * 4.039546f))) * 1.0280913f;
-        // [sem: _3__36__0__0__g_texPrecomputedLUTSingleRayleigh_sampleLod]
         _20796 = __3__36__0__0__g_texPrecomputedLUTSingleRayleigh.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_20436, _20790, _20795), 0.0f);
-        // [sem: _3__36__0__0__g_texPrecomputedLUTSingleMie_sampleLod]
         _20800 = __3__36__0__0__g_texPrecomputedLUTSingleMie.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_20436, _20790, _20795), 0.0f);
         _20805 = (_20768 * _20768) + 1.0f;
         _20806 = _20805 * 0.059683103f;
         _20816 = (_20805 / exp2(log2(_20467 - (_20468 * _20768)) * 1.5f)) * _20475;
-        // [sem: _3__36__0__0__g_texPrecomputedLUTMulti_sampleLod]
         _20820 = __3__36__0__0__g_texPrecomputedLUTMulti.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_20436, _20790, _20795), 0.0f);
-        // [sem: _3__36__0__0__g_texPrecomputedLUTMultiMie_sampleLod]
         _20824 = __3__36__0__0__g_texPrecomputedLUTMultiMie.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_20436, _20790, _20795), 0.0f);
         if (_20519) {
           _20850 = ((exp2(log2(saturate((_20502 - _20518) / (1.0f - _20518))) * 0.2f) * 0.4921875f) + 0.50390625f);
@@ -17562,13 +17661,9 @@ void main(
           _20850 = ((exp2(log2(saturate((_20518 - _20502) / (_20518 + 1.0f))) * 0.2f) * 0.4921875f) + 0.00390625f);
         }
         _20855 = (1.0f - exp2(-1.1541561f - (dot(float3(_20497, _20498, _20499), float3(_20764, _20765, _20766)) * 4.039546f))) * 1.0280913f;
-        // [sem: _3__36__0__0__g_texPrecomputedLUTSingleRayleigh_sampleLod]
         _20856 = __3__36__0__0__g_texPrecomputedLUTSingleRayleigh.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_20543, _20850, _20855), 0.0f);
-        // [sem: _3__36__0__0__g_texPrecomputedLUTSingleMie_sampleLod]
         _20860 = __3__36__0__0__g_texPrecomputedLUTSingleMie.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_20543, _20850, _20855), 0.0f);
-        // [sem: _3__36__0__0__g_texPrecomputedLUTMulti_sampleLod]
         _20870 = __3__36__0__0__g_texPrecomputedLUTMulti.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_20543, _20850, _20855), 0.0f);
-        // [sem: _3__36__0__0__g_texPrecomputedLUTMultiMie_sampleLod]
         _20874 = __3__36__0__0__g_texPrecomputedLUTMultiMie.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_20543, _20850, _20855), 0.0f);
         if (_20632) {
           _20891 = exp2(_20630 * 1.442695f);
@@ -17603,9 +17698,13 @@ void main(
       _20965 = _cloudScatteringCoefficient;
       _20966 = _distanceScale;
       _20971 = ((_20965 / _20966) * (_20353 + _20352)) + (((_20351 * 2e-05f) * _20953) * (_20954 + 1.0f));
-      _20982 = exp2(((((((float)((uint)((uint)(((uint)((uint)(_20940)) >> 16) & 255)))) * 1.9607843e-07f) + (_20960 * 2.0556001e-06f)) * _20350) + _20971) * -1.442695f);
-      _20983 = exp2(((((((float)((uint)((uint)(((uint)((uint)(_20940)) >> 8) & 255)))) * 1.9607843e-07f) + (_20960 * 4.9788005e-06f)) * _20350) + _20971) * -1.442695f);
-      _20984 = exp2((_20971 + (((_20960 * 2.1360002e-07f) + (((float)((uint)((uint)(_20940 & 255)))) * 1.9607843e-07f)) * _20350)) * -1.442695f);
+      // RenoDX: >>> [Patch: SkySpectralOzone] [Version: 1.13.00]
+      // Description: Routes the exact native ozone absorption literal(s) through the gated spectral constants; every Off selection resolves to the original float value.
+      float3 _rndx_beta_16166 = SkySpectralRayleighBeta(_20940);
+      _20982 = exp2((((_rndx_beta_16166.r + (_20960 * SKY_OZONE_1)) * _20350) + _20971) * -1.442695f);
+      _20983 = exp2((((_rndx_beta_16166.g + (_20960 * SKY_OZONE_2)) * _20350) + _20971) * -1.442695f);
+      _20984 = exp2((_20971 + (((_20960 * SKY_OZONE_3) + _rndx_beta_16166.b) * _20350)) * -1.442695f);
+      // RenoDX: <<< [Patch: SkySpectralOzone]
       _21003 = (((_20932 * _10828) * _20982) + _20347) + (((_20982 * _20935) + _20344) * _10931);
       _21004 = (((_20933 * _10828) * _20983) + _20348) + (((_20983 * _20936) + _20345) * _10931);
       _21005 = (((_20934 * _10828) * _20984) + _20349) + (((_20984 * _20937) + _20346) * _10931);
@@ -17958,15 +18057,27 @@ void main(
     }
     GroupMemoryBarrierWithGroupSync();
     if (!((uint)(int)(SV_DispatchThreadID.x) > (uint)8)) {
+      // RenoDX: >>> [Patch: DawnDuskSHDirectionalBias] [Version: 1.13.00]
+      // Description: Builds R/G/B directional biases from the three per-channel L0 slots before the native row switch; a disabled Dawn/Dusk gate returns three zero vectors.
+      float _rndx_dawn_dusk_factor = DawnDuskFactor(_sunDirection.y);
+      float3 _rndx_sh_bias_R, _rndx_sh_bias_G, _rndx_sh_bias_B;
+      SHDirectionalBias(float3(_sunDirection.x, _sunDirection.y, _sunDirection.z),
+                        _rndx_dawn_dusk_factor,
+                        float3(((_global_4[0]) * 0.0078125f), ((_global_6[0]) * 0.0078125f), ((_global_8[0]) * 0.0078125f)),
+                        _rndx_sh_bias_R, _rndx_sh_bias_G, _rndx_sh_bias_B);
+      // RenoDX: <<< [Patch: DawnDuskSHDirectionalBias]
       bool __defer_22642_23115 = false;
       bool __defer_22642_23107 = false;
       bool __defer_22642_23101 = false;
       switch ((uint)(SV_DispatchThreadID.x)) {
         case 0: {
           _23116 = ((_global_4[0]) * 0.0078125f);
-          _23117 = ((_global_4[1]) * 0.0078125f);
-          _23118 = ((_global_4[2]) * 0.0078125f);
-          _23119 = ((_global_4[3]) * 0.0078125f);
+          // RenoDX: >>> [Patch: DawnDuskSHDirectionalBias] [Version: 1.13.00]
+          // Description: Adds the gated sun-direction bias only to packed L1 slots [1..3] using [-y,+z,-x]; the native L0 slot [0] is unchanged.
+          _23117 = ((_global_4[1]) * 0.0078125f) - _rndx_sh_bias_R.y;
+          _23118 = ((_global_4[2]) * 0.0078125f) + _rndx_sh_bias_R.z;
+          _23119 = ((_global_4[3]) * 0.0078125f) - _rndx_sh_bias_R.x;
+          // RenoDX: <<< [Patch: DawnDuskSHDirectionalBias]
           __defer_22642_23115 = true;
           break;
         }
@@ -17980,9 +18091,12 @@ void main(
         }
         case 2: {
           _23116 = ((_global_6[0]) * 0.0078125f);
-          _23117 = ((_global_6[1]) * 0.0078125f);
-          _23118 = ((_global_6[2]) * 0.0078125f);
-          _23119 = ((_global_6[3]) * 0.0078125f);
+          // RenoDX: >>> [Patch: DawnDuskSHDirectionalBias] [Version: 1.13.00]
+          // Description: Adds the gated sun-direction bias only to packed L1 slots [1..3] using [-y,+z,-x]; the native L0 slot [0] is unchanged.
+          _23117 = ((_global_6[1]) * 0.0078125f) - _rndx_sh_bias_G.y;
+          _23118 = ((_global_6[2]) * 0.0078125f) + _rndx_sh_bias_G.z;
+          _23119 = ((_global_6[3]) * 0.0078125f) - _rndx_sh_bias_G.x;
+          // RenoDX: <<< [Patch: DawnDuskSHDirectionalBias]
           __defer_22642_23115 = true;
           break;
         }
@@ -17996,9 +18110,12 @@ void main(
         }
         case 4: {
           _23116 = ((_global_8[0]) * 0.0078125f);
-          _23117 = ((_global_8[1]) * 0.0078125f);
-          _23118 = ((_global_8[2]) * 0.0078125f);
-          _23119 = ((_global_8[3]) * 0.0078125f);
+          // RenoDX: >>> [Patch: DawnDuskSHDirectionalBias] [Version: 1.13.00]
+          // Description: Adds the gated sun-direction bias only to packed L1 slots [1..3] using [-y,+z,-x]; the native L0 slot [0] is unchanged.
+          _23117 = ((_global_8[1]) * 0.0078125f) - _rndx_sh_bias_B.y;
+          _23118 = ((_global_8[2]) * 0.0078125f) + _rndx_sh_bias_B.z;
+          _23119 = ((_global_8[3]) * 0.0078125f) - _rndx_sh_bias_B.x;
+          // RenoDX: <<< [Patch: DawnDuskSHDirectionalBias]
           __defer_22642_23115 = true;
           break;
         }
@@ -18084,9 +18201,13 @@ void main(
           _22830 = (exp2(log2(saturate((_22798 + -16.0f) / (_22796 + -32.0f))) * 0.5f) * 0.96875f) + 0.015625f;
           _22836 = _rayleighScatteringColor;
           _22849 = _ozoneRatio;
-          _22853 = (((float)((uint)((uint)(((uint)((uint)(_22836)) >> 16) & 255)))) * 1.9607843e-07f) + (_22849 * 2.0556001e-06f);
-          _22854 = (((float)((uint)((uint)(((uint)((uint)(_22836)) >> 8) & 255)))) * 1.9607843e-07f) + (_22849 * 4.9788005e-06f);
-          _22855 = (((float)((uint)((uint)(_22836 & 255)))) * 1.9607843e-07f) + (_22849 * 2.1360002e-07f);
+          // RenoDX: >>> [Patch: SkySpectralOzone] [Version: 1.13.00]
+          // Description: Routes the exact native ozone absorption literal(s) through the gated spectral constants; every Off selection resolves to the original float value.
+          float3 _rndx_beta_18002 = SkySpectralRayleighBeta(_22836);
+          _22853 = _rndx_beta_18002.r + (_22849 * SKY_OZONE_1);
+          _22854 = _rndx_beta_18002.g + (_22849 * SKY_OZONE_2);
+          _22855 = _rndx_beta_18002.b + (_22849 * SKY_OZONE_3);
+          // RenoDX: <<< [Patch: SkySpectralOzone]
           _22856 = (((float2)(__3__36__0__0__g_texNetDensity.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_22830, _22828), 0.0f))).x) * -1.442695f;
           _22867 = _moonDirection.x;
           _22868 = _moonDirection.y;

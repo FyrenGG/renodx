@@ -444,7 +444,7 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
   // fails — the draw simply never matches, RR is never detected, and every RR-gated setting silently
   // greys out. Verify with tools/crimsondesert/shader-port/audit-addon-hash-literals.py, which checks
   // every literal here against the old and new package indexes.
-  constexpr uint32_t kDlssRayReconstructionDetectorHash = 0x662CAE4Bu;  // PrepareDlssRRCS
+  constexpr uint32_t kDlssRayReconstructionDetectorHash = 0xCE907702u;  // PrepareDlssRRCS
   auto add_rr_detector = [&shaders](uint32_t hash) {
     if (auto it = shaders.find(hash); it != shaders.end()) {
       MarkShaderDraw(it->second, &rr_draw);
@@ -465,7 +465,7 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
   // rendering by themselves, but mark night_shader_active for transition timing.
   // Game version 1.16.00 merged the two SceneShadowTiledNight build variants into a single
   // shader, so the former A/B hash pair is now one hash.
-  constexpr uint32_t kSceneShadowTiledNightHash = 0x1EE254E2u;  // SceneShadowTiledNightCS
+  constexpr uint32_t kSceneShadowTiledNightHash = 0x609D0CE5u;  // SceneShadowTiledNightCS
   for (uint32_t hash : {kSceneShadowTiledNightHash}) {
     if (auto it = shaders.find(hash); it != shaders.end()) {
       MarkShaderDraw(it->second, &night_shader_active);
@@ -486,154 +486,154 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
   // current package, including composites, screen effects, KnowledgeGain, and
   // underwater variants across the native final-path arrangements.
   for (uint32_t hash : {
-           0x4FD1243Bu,
-           0x99F9BC94u,
-           0x60022FF4u,
-           0x4955F25Eu,
-           0xBBC8E114u,
-           0x995CED3Du,
-           0x86AB4347u,
-           0x43CE522Eu,
-           0x43CF818Cu,
-           0x88E6D00Bu,
-           0x66929B70u,
-           0xF86FBF5Bu,
-           0xEF78AB85u,
-           0x140BC2CFu,
-           0x52500F07u,
-           0x85BE7356u,
-           0x41884040u,
-           0x0059908Du,
-           0x840E72F7u,
-           0xED7F5BF1u,
-           0xB6438353u,
-           0x155B3FB9u,
-           0x20F49B0Cu,
-           0xE345C09Bu,
-           0xA6E88065u,
-           0x0E4F8D0Eu,
-           0xEE811687u,
-           0xF0D88E48u,
-           0x7943BF7Du,
-           0x65A8454Fu,
-           0x6C545628u,
-           0x1EFF07C9u,
-           0x7DB66758u,
-           0xCFC508D0u,
-           0x1539BEF1u,
-           0xFE61D9F0u,
-           0x7142D818u,
-           0x34B58B15u,
-           0xE31C72FAu,
-           0xCBB17C85u,
-           0x0A10E2E0u,
-           0xFC54CFDCu,
-           0x7C532760u,
-           0x4449404Fu,
-           0xD3E8D007u,
-           0x25B5660Eu,
-           0x0DA3C57Du,
-           0xE92F8A57u,
-           0x2BC89048u,
-           0xA049B628u,
-           0x24BCCBC2u,
-           0x9E614D8Cu,
-           0x8E794A6Au,
-           0x27766928u,
-           0xF2A7861Bu,
-           0xEEF3A71Bu,
-           0x651B044Fu,
-           0x45B66876u,
-           0x502F8F37u,
-           0x0E5CA890u,
-           0xE803A05Bu,
-           0x7ABA92DBu,
-           0x61F45573u,
-           0xCC2FDA2Fu,
-           0xEA81395Eu,
-           0x50F72482u,
-           0x91E79BDDu,
-           0xB21895EFu,
-           0xA699E9BEu,
-           0xD32D62FAu,
-           0x2F793F72u,
-           0x48AE18BDu,
-           0x356F52F3u,
-           0xD270C02Cu,
-           0x8E9C1A8Fu,
-           0x2606CEEFu,
-           0x7FA4FF15u,
-           0x25C1BDE0u,
-           0x7CE783DDu,
-           0x7D16EDCFu,
-           0x0C06D6DFu,
-           0xA51E4C71u,
-           0xF1256DD3u,
-           0x8CE4DFA5u,
-           0xAD768FBEu,
-           0xE7EC12CEu,
-           0x1174DEC7u,
-           0x05C9CF7Au,
-           0xDCE53C85u,
-           0x50E434D7u,
-           0x32FC21DAu,
-           0x969F3146u,
-           0x6FFE0CFFu,
-           0x26E0141Bu,
-           0x8D783759u,
-           0x9243FE40u,
-           0x811CD150u,
-           0x5D8EA5D2u,
-           0x11FC1CCEu,
-           0x907CEAE9u,
-           0x5F32DAE4u,
-           0xBFE4732Eu,
-           0x8EA1FDE6u,
-           0x89F12AD8u,
-           0x85D45A77u,
-           0xAF59A97Du,
-           0xA49939A5u,
-           0xE8FD9856u,
-           0xBA3384A2u,
-           0x6274D485u,
-           0x6158C406u,
-           0x95685CAEu,
-           0xB3BEF563u,
-           0x3526C8D8u,
-           0x7F5BF2E8u,
-           0x0032D237u,
-           0x9713E383u,
-           0x0458EA58u,
-           0xC05966E9u,
-           0xA51F5BE9u,
-           0x857A0529u,
-           0x42DAC63Bu,
-           0xBBA86C29u,
-           0x5F418F74u,
-           0x6431263Eu,
-           0x0E51455Fu,
-           0xA2138D48u,
-           0xED32E6ECu,
-           0x8599BE4Du,
-           0xF2588F12u,
-           0x1BC8A06Eu,
-           0x3634B1BEu,
-           0xB938A09Fu,
-           0xD14909D2u,
-           0x3A99BE32u,
-           0xE8B788B4u,
-           0x13DFE098u,
-           0x01BD3689u,
-           0xE7CB4983u,
-           0x91DEC1BFu,
-           0xAA74A2C3u,
-           0x310D5E6Eu,
-           0x78B54D67u,
-           0x20706C3Cu,
-           0xC81EFD7Cu,
-           0xEAFB0497u,
-           0x28775FF5u,
-           0xFF4207FDu,
+           0x7C3E2736u,
+           0xA37E42FCu,
+           0x44EDC6F1u,
+           0x236611ABu,
+           0x0FB2AFE0u,
+           0x5F43E9C8u,
+           0x000ADC3Du,
+           0x3AA98E78u,
+           0x36686C01u,
+           0xAF25C6FBu,
+           0x00C28D33u,
+           0x495B3FCBu,
+           0xD9569C4Au,
+           0x785BC468u,
+           0x8749F86Fu,
+           0xA5F69167u,
+           0x158E51FEu,
+           0x87A8F499u,
+           0x9443644Du,
+           0x34202B25u,
+           0xF5A6ADE3u,
+           0xA7B90069u,
+           0x17702E04u,
+           0x9B0FD7A2u,
+           0xA742BC41u,
+           0xFA3C5910u,
+           0x80BBBA28u,
+           0xC4AA9FDAu,
+           0xF4DA5F12u,
+           0x9E09621Eu,
+           0x83C43F34u,
+           0xBBF93FE1u,
+           0xC164FE74u,
+           0xC73C5345u,
+           0xC9CCB7DCu,
+           0x5FB62576u,
+           0x3118F099u,
+           0xC38BF4A4u,
+           0x3C3BD3B3u,
+           0x2D111A5Au,
+           0xCFFF3DB1u,
+           0x6C6110D2u,
+           0x29D240C3u,
+           0x77DCD3B6u,
+           0x9FDB2B8Bu,
+           0x991BF2E1u,
+           0x8F4C67D1u,
+           0x0441FCB6u,
+           0x41D21D86u,
+           0xD555550Fu,
+           0xFABEEBCEu,
+           0x93172F59u,
+           0xA30EEDC5u,
+           0xFB2FD49Du,
+           0x10EA577Bu,
+           0x0A5BFC99u,
+           0x83667974u,
+           0x543BF940u,
+           0x2FC571DAu,
+           0x5B276B5Cu,
+           0x9D174C94u,
+           0xF2214CC3u,
+           0xD64A0810u,
+           0xE2CD2FD6u,
+           0xE50B27ADu,
+           0x0164FA77u,
+           0xF8565F48u,
+           0x49345218u,
+           0xB70517F6u,
+           0x4D7B3BACu,
+           0x2E0FD5A4u,
+           0x084C7B0Du,
+           0x7053E656u,
+           0xAAF5B42Du,
+           0x861E597Bu,
+           0xB51210F3u,
+           0x571A31BDu,
+           0x98751A03u,
+           0x631C8407u,
+           0x19F5B698u,
+           0xD395886Eu,
+           0x40AA6F43u,
+           0x426EBBD7u,
+           0x1FB8BB8Cu,
+           0x9BF641AAu,
+           0x69711D8Du,
+           0xC42219B9u,
+           0x4711E9D4u,
+           0x899D9202u,
+           0x4F759819u,
+           0x4388B7AAu,
+           0x7D94E328u,
+           0x6A4880CAu,
+           0x5A3D87FDu,
+           0x061078C1u,
+           0x8E361E4Cu,
+           0x56594BA8u,
+           0x33C43022u,
+           0xE48FBDCDu,
+           0x0D816441u,
+           0x36EB5518u,
+           0x96798BBBu,
+           0x1B1421A6u,
+           0x2EB5D433u,
+           0xE58E56A7u,
+           0x4DC8B145u,
+           0x86ECAAD7u,
+           0xC28BFF77u,
+           0xF395A11Eu,
+           0x3D549E63u,
+           0xCABEE7ACu,
+           0x4CD78CCCu,
+           0x63EAD075u,
+           0x8AFAF6BDu,
+           0xB7898146u,
+           0xCF68ADC5u,
+           0x2246C1D0u,
+           0x34A99295u,
+           0xA9F54090u,
+           0xDAA53F11u,
+           0xBAFAF217u,
+           0xCB77AC9Fu,
+           0xDBE13268u,
+           0xEA7B7C38u,
+           0x423A87F4u,
+           0x256423CCu,
+           0x7F15BE16u,
+           0x8EFB9035u,
+           0x171FCE2Bu,
+           0x68B32581u,
+           0xFA0F2397u,
+           0xC5796865u,
+           0x9C5F809Eu,
+           0x4E2B30DDu,
+           0x45985BB7u,
+           0x7E258C0Du,
+           0x063D6642u,
+           0xF25787A4u,
+           0xE6FED6F6u,
+           0x538432F1u,
+           0x5189E991u,
+           0xF8D505A1u,
+           0xA9ABE02Eu,
+           0x76D85B59u,
+           0x5C116819u,
+           0x6CE7C383u,
+           0xF13293A9u,
+           0x73142FBAu,
        }) {
     if (auto it = shaders.find(hash); it != shaders.end()) {
       MarkShaderDraw(it->second, &postprocess_material_draw);
@@ -646,10 +646,10 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
   // black, so no scene pass can be running there. While none has drawn recently the
   // UI/HUD skip stays inert.
   // 2.04.00 builds the histogram twice: without and with the specular glare source.
-  constexpr uint32_t kAdaptExposureDetectorHash = 0x55ADA960u;           // AdaptExposureCS
-  constexpr uint32_t kExposureHistogramDetectorHash = 0xAEFA0BA0u;       // Histogram-AWB CS
-  constexpr uint32_t kExposureHistogramGlareDetectorHash = 0x059BFA79u;  // Histogram-AWB CS, specular glare
-  constexpr uint32_t kBloomDownsampleDetectorHash = 0x47E69540u;         // BloomDownsampleCS
+  constexpr uint32_t kAdaptExposureDetectorHash = 0x682116D0u;           // AdaptExposureCS
+  constexpr uint32_t kExposureHistogramDetectorHash = 0x314234F7u;       // Histogram-AWB CS
+  constexpr uint32_t kExposureHistogramGlareDetectorHash = 0x811A4395u;  // Histogram-AWB CS, specular glare
+  constexpr uint32_t kBloomDownsampleDetectorHash = 0xF5D95250u;         // BloomDownsampleCS
   for (uint32_t hash : {kAdaptExposureDetectorHash, kExposureHistogramDetectorHash,
                         kExposureHistogramGlareDetectorHash, kBloomDownsampleDetectorHash}) {
     if (auto it = shaders.find(hash); it != shaders.end()) {
@@ -659,8 +659,8 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
   // UI/HUD draw gates from SDR/HDR DevKit snapshots.
   // These VSMain families cover the observed UI pixel shader variants
   for (uint32_t hash : {
-           0x4A4004F5u,
-           0x47D2AF49u,
+           0xB9EC16BDu,
+           0xB4122EA1u,
        }) {
     AttachUIShaderDrawGate(shaders, hash);
   }
@@ -674,8 +674,8 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
   // square. A draw is swapped only when it uses this vertex shader together with one of these pixel shaders;
   // any other pairing keeps the game's own shaders on both sides. That includes the low-resolution particle
   // passes (pixel shaders 0x0878AC06 and 0xA54BF04D), which the fix leaves alone.
-  static constexpr uint32_t FINE_PARTICLE_VERTEX_SHADER = 0xB1E79828u;
-  static constexpr std::array<uint32_t, 2> FINE_PARTICLE_PIXEL_SHADERS = {0x364C2F4Eu, 0x34EC95A8u};
+  static constexpr uint32_t FINE_PARTICLE_VERTEX_SHADER = 0x8F5840DAu;
+  static constexpr std::array<uint32_t, 2> FINE_PARTICLE_PIXEL_SHADERS = {0x03E32AF7u, 0x81FBD07Du};
   const auto is_fine_particle_pair = [](reshade::api::command_list* cmd_list) {
     auto* state = renodx::utils::shader::GetCurrentState(cmd_list);
     if (state == nullptr) return false;
@@ -714,14 +714,14 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
     }
   };
 
-  // Smoke Fix Off: the smoke tile list (0x9E0076BE) and the first smoke upsample (0x3B861D00) only
+  // Smoke Fix Off: the smoke tile list (0x9E0076BE) and the first smoke upsample (0x1A5FB3A7) only
   // differ from the game in blocks gated on SMOKE_FIX_LEVEL >= 1.
-  attach_vanilla_state_decline({0x9E0076BEu, 0x3B861D00u}, []() {
+  attach_vanilla_state_decline({0x9E0076BEu, 0x1A5FB3A7u}, []() {
     return SMOKE_FIX_LEVEL == 0u;
   });
   // The fire composites (second smoke upsample) add the Smoke Fix blocks and the Flame Hue Correction /
   // Flame Saturation block, which the shader skips at hue 0 and saturation 1.
-  attach_vanilla_state_decline({0x52717694u, 0x1D32A3C8u}, []() {
+  attach_vanilla_state_decline({0x20C04A01u, 0x0476C0B7u}, []() {
     return SMOKE_FIX_LEVEL == 0u
            && LOCAL_LIGHT_HUE_CORRECTION == 0.f
            && LOCAL_LIGHT_SATURATION == 1.f;
@@ -729,16 +729,16 @@ renodx::mods::shader::CustomShaders custom_shaders = [] {
 
   // Auto Exposure Vanilla: the bloom chain's replacements only switch the bloom decode to the RenoDX
   // exposure (Auto Exposure Custom or Perceptual) and scale by Bloom Strength and Lens Flare Strength,
-  // an exact multiply by 1 at 100. BloomDownsample (0x47E69540) has only the exposure block.
-  attach_vanilla_state_decline({0x47E69540u}, []() {
+  // an exact multiply by 1 at 100. BloomDownsample (0xF5D95250) has only the exposure block.
+  attach_vanilla_state_decline({0xF5D95250u}, []() {
     return IMPROVED_AUTO_EXPOSURE == 0.f;
   });
-  attach_vanilla_state_decline({0xC7E0CAC5u}, []() {
+  attach_vanilla_state_decline({0x8DA9814Du}, []() {
     return IMPROVED_AUTO_EXPOSURE == 0.f && LENS_FLARE_STRENGTH == 1.f;
   });
-  // MotionBlur (0xD02E6C4B, 0x2C4DA07F) mixes the bloom in; where the Motion Blur switch exists it also
+  // MotionBlur (0xC9947BB0, 0x064BAE57) mixes the bloom in; where the Motion Blur switch exists it also
   // scales the blur by it.
-  attach_vanilla_state_decline({0xD02E6C4Bu, 0x2C4DA07Fu}, []() {
+  attach_vanilla_state_decline({0xC9947BB0u, 0x064BAE57u}, []() {
     return IMPROVED_AUTO_EXPOSURE == 0.f && BLOOM_STRENGTH == 1.f
 #ifdef CUSTOM_FLAGS2__MOTION_BLUR_OFF
            && CUSTOM_MOTION_BLUR == 1.f
@@ -763,14 +763,14 @@ void DisableWineWorldLoadingReplacements() {
   // Wine/vkd3d crashes while creating replacement pipelines for these 1.18
   // WorldLoading variants. Keep them packaged for Windows, but use vanilla under Wine.
   constexpr std::array<uint32_t, 8> world_loading_hashes = {
-      0x29C0614Bu,
-      0x379643CCu,
-      0xE48692C6u,
-      0xDFAC5A1Eu,
-      0xF1256DD3u,
-      0x6158C406u,
-      0x140BC2CFu,
-      0xB938A09Fu,
+      0x0AB0D384u,
+      0x09A2BD58u,
+      0x62A3936Du,
+      0xDB0ED380u,
+      0x426EBBD7u,
+      0xCABEE7ACu,
+      0x785BC468u,
+      0x9C5F809Eu,
   };
 
   std::size_t removed_count = 0;
@@ -2025,10 +2025,10 @@ renodx::utils::settings::Settings settings = {
         .label = "Sharpening Type",
         .section = "Post Processing",
         // Vanilla only scales the game's own sharpener, which lives in the standalone
-        // finals 0x1F3C5534 / 0xCE7E61B9 (SDR) and 0x8EF1F316 / 0xE80E776F (HDR).
+        // finals 0xB846F607 / 0x6E159EDE (SDR) and 0xEEF0C591 / 0x23A24047 (HDR).
         // With frame generation running and the game's Sharpen Before Frame Generation
         // option on, the game keeps drawing the standalone final. With that option off it
-        // draws its final through 0xB690521D / 0xCED7213B (SDR) or 0x3D3715EC / 0x442C4FA8
+        // draws its final through 0x6F4E9593 / 0xF1B7E4E6 (SDR) or 0x586DEDDD / 0x42D0E181
         // (HDR) instead, which have no sharpener and no depth input, and SDR DLAA skips the
         // standalone final, so Vanilla has nothing to scale in those modes.
         .tooltip = "Selects Vanilla or RCAS sharpening. (DLAA, and frame generation with the game's Sharpen Before Frame Generation off, support RCAS only)",
@@ -3092,7 +3092,7 @@ renodx::utils::settings::Settings settings = {
         .is_visible = []() { return current_settings_mode == rendering_group; },
         .new_in = "2.06",
     },
-    // The temporal bounce light pass (0x9812102A) reads its sample count from bits 0-9 and the sample age from bits
+    // The temporal bounce light pass (0x91427C00) reads its sample count from bits 0-9 and the sample age from bits
     // 10-15 of the reservoir, but writes them the other way round, so the count the spatial pass sees is 1 on every
     // frame a new ray wins. Fixed writes each where it is read. The game's code gives two limits for the count: its
     // writer stops at 63 (Fixed), its reader takes up to 1023 (Fixed, Longer). With 1023 only the game's own restart

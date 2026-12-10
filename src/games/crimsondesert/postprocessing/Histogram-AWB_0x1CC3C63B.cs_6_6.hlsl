@@ -1,3 +1,7 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 2.07.00]
+// Description: Read the exposure and white balance settings for the low-cost histogram.
+#include "../shared.h"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
 Texture2D<float4> __3__36__0__0__g_sceneColor : register(t17, space36);
 
 Texture2D<float4> __3__36__0__0__g_sceneColorLightingOnlyForAwb : register(t80, space36);
@@ -252,7 +256,10 @@ void main(
   _51 = _46.x & 126;  // [sem: _3__36__0__0__g_stencil_load_derived]
   _62 = (((int)((uint)(((((float4)(__3__36__0__0__g_vertexNormal.Load(int3(((int)((uint)(_41))), ((int)((uint)(_42))), 0)))).w) * 3.0f) + 0.5f))) == 3);
   _64 = __3__36__0__0__g_depth.SampleLevel(__0__4__0__0__g_staticPointClamp, float2(_30, _31), 0.0f);  // [sem: _3__36__0__0__g_depth_sampleLod]
-  _67 = _exposure0.y;
+  // RenoDX: >>> [Patch: GlareSourceFilteredExposure] [Version: 2.07.00]
+  // Description: Use the adapted exposure for glare to keep frame-to-frame metering noise out of bloom.
+  _67 = IMPROVED_AUTO_EXPOSURE >= 1 ? max(_exposure4.z, 0.001f) : _exposure0.y;
+  // RenoDX: <<< [Patch: GlareSourceFilteredExposure]
   _71 = _isPhotosensitiveMode_isAllolwBlood;
   _75 = (min(_67, 25.0f) * 0.001f) * select(((_71 & 2) != 0), 0.02f, 1.0f);
   __3__38__0__1__g_glareSourceUAV[int2((int)(SV_DispatchThreadID.x), (int)(SV_DispatchThreadID.y))] = float3((_75 * _34.x), (_75 * _34.y), (_75 * _34.z));
@@ -276,7 +283,10 @@ void main(
   _117 = (_109 * (_34.y - _105)) + _105;
   _118 = (_109 * (_34.z - _105)) + _105;
   if (or(_102, _62)) {
-    _127 = _exposure0.y;
+    // RenoDX: >>> [Patch: GlareSourceFilteredExposure] [Version: 2.07.00]
+    // Description: Apply the same exposure to the color adaptation source as to glare.
+    _127 = _67;
+    // RenoDX: <<< [Patch: GlareSourceFilteredExposure]
     _130 = ((_105 / max((((_116 + _117) + _118) * 0.33333334f), 0.0001f)) * 0.002f) * min(_127, 20.0f);
     _131 = _130 * _116;
     _132 = _130 * _117;
@@ -322,6 +332,18 @@ void main(
   _208 = __3__36__0__0__g_sceneColorLightingOnlyForAwb.SampleLevel(__0__4__0__0__g_staticPointClamp, float2(_30, _31), 0.0f);
   _210 = (_208.w > 0.0f);  // [sem: _3__36__0__0__g_sceneColorLightingOnlyForAwb_sampleLod_derived]
   _214 = select(or((_64.x < 1e-07f), (_64.x == 1.0f)), 1, 4);
+  // RenoDX: >>> [Patch: PerceptualAEHistogramMetering] [Version: 2.07.00]
+  // Description: Meter uncropped scene luminance with the center weighting used by Perceptual
+  // exposure. Retain the game's sky and foreground weights at the edges of the frame.
+  [branch]
+  if (IMPROVED_AUTO_EXPOSURE == 2) {
+    _205 = renodx::color::yf::from::BT709(_34.rgb);
+    float2 meterOffset = float2(_30, _31) - 0.5f;
+    const float meterSigma = 0.25f;
+    float centerWeight = exp(-0.5f * dot(meterOffset, meterOffset) / (meterSigma * meterSigma));
+    _214 = max(_214, (int)round((float)_214 * centerWeight * 4.0f));
+  }
+  // RenoDX: <<< [Patch: PerceptualAEHistogramMetering]
   _216 = _histogramParam.x;
   _217 = _histogramParam.y;
   InterlockedAdd(_global_1[min((uint)(((int)((uint)(saturate((log2(dot(float3(_94, _95, _96), float3(0.212671f, 0.71516f, 0.072169f))) * _216) + _217) * 255.0f)))), 255u)], (uint)((uint)(_214)), _232);
@@ -329,9 +351,22 @@ void main(
   if (and(((uint)((int)(_48) + (int)(-51)) > (uint)16), and((!(_64.x == 1.0f)), and((!(_64.x < 1e-07f)), _99)))) {
     _250 = _histogramParam.x;
     _251 = _histogramParam.y;
-    InterlockedAdd(_global_2[min((uint)(((int)((uint)(saturate((log2(select(_210, _208.x, _205)) * _250) + _251) * 255.0f)))), 255u)], (uint)((uint)(_214)), _271);
-    InterlockedAdd(_global_3[min((uint)(((int)((uint)(saturate((log2(select(_210, _208.y, _205)) * _250) + _251) * 255.0f)))), 255u)], (uint)((uint)(_214)), _273);
-    InterlockedAdd(_global_4[min((uint)(((int)((uint)(saturate((log2(select(_210, _208.z, _205)) * _250) + _251) * 255.0f)))), 255u)], (uint)((uint)(_214)), _275);
+    // RenoDX: >>> [Patch: AWBNeutralHistogramFallback] [Version: 2.07.00]
+    // Description: Disabling white balance gives all three channels the same luminance bin.
+    // Hero lights use that neutral correction. Disabling those lights too leaves the bins empty.
+    if (DISABLE_AWB > 0.0f) {
+      if (DISABLE_HERO_LIGHTS < 0.5f) {
+        uint neutralBin = (uint)(saturate(log2(_205) * _250 + _251) * 255.0f);
+        InterlockedAdd(_global_2[neutralBin], (uint)_214, _271);
+        InterlockedAdd(_global_3[neutralBin], (uint)_214, _273);
+        InterlockedAdd(_global_4[neutralBin], (uint)_214, _275);
+      }
+    } else {
+      InterlockedAdd(_global_2[min((uint)(((int)((uint)(saturate((log2(select(_210, _208.x, _205)) * _250) + _251) * 255.0f)))), 255u)], (uint)((uint)(_214)), _271);
+      InterlockedAdd(_global_3[min((uint)(((int)((uint)(saturate((log2(select(_210, _208.y, _205)) * _250) + _251) * 255.0f)))), 255u)], (uint)((uint)(_214)), _273);
+      InterlockedAdd(_global_4[min((uint)(((int)((uint)(saturate((log2(select(_210, _208.z, _205)) * _250) + _251) * 255.0f)))), 255u)], (uint)((uint)(_214)), _275);
+    }
+    // RenoDX: <<< [Patch: AWBNeutralHistogramFallback]
   }
   GroupMemoryBarrierWithGroupSync();
   InterlockedAdd(__3__39__0__1__g_histogram2UAV[(int)(SV_GroupIndex)], (_global_1[min((uint)((int)(SV_GroupIndex)), 255u)]), _279);

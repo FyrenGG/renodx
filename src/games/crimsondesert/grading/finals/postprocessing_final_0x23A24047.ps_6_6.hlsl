@@ -1,3 +1,8 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Imports "../../common.hlsl" for the common RenoDX color and shader-injection declarations used below.
+#include "../../common.hlsl"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 Texture2D<float4> __3__36__0__0__g_sceneColor : register(t17, space36);
 
 Texture2D<float> __3__36__0__0__g_depth : register(t35, space36);
@@ -277,8 +282,18 @@ float4 main(
     _122 = _99;
     _123 = _101;
   }
+  // RenoDX: >>> [Patch: FinalChromaticAberration] [Version: 1.16.00]
+  // Description: Scales only the native red/blue chromatic-aberration offsets between the unchanged center sample and native shifted samples. The effective scalar is 1 when RenoDX is Off, preserving the native offsets.
+  _122 = lerp(_99, _122, CUSTOM_CHROMATIC_ABERRATION);
+  _123 = lerp(_101, _123, CUSTOM_CHROMATIC_ABERRATION);
+  // RenoDX: <<< [Patch: FinalChromaticAberration]
+
   _125 = _slopeParams.w;
-  if (_125 > 0.0f) {
+  // RenoDX: >>> [Patch: CustomFilmGrainGate] [Version: 1.16.00]
+  // Description: Keeps the native film-grain branch enabled only when its native strength is positive and RenoDX custom film grain is not selected. RenoDX Off clears the custom type flag, restoring the native condition.
+  bool vanilla_film_grain = (_slopeParams.w > 0.0f) && CUSTOM_FILM_GRAIN_TYPE == 0;
+  if (vanilla_film_grain) {
+  // RenoDX: <<< [Patch: CustomFilmGrainGate]
     _132 = _time.x;
     _133 = ((TEXCOORD.y + 4.0f) * (TEXCOORD.x + 4.0f)) * _132;
     _134 = _133 * 0.7692308f;
@@ -296,12 +311,33 @@ float4 main(
     _168 = _100;
     _169 = _123;
   }
+  // RenoDX: >>> [Patch: FinalCustomPostProcessingHDR] [Version: 1.13.00]
+  // Description: When custom film grain or sharpening is selected, decodes the HDR intermediate with the matching native/custom luminance scale, applies the shared post-process once in BT.709, and restores the PQ intermediate. RenoDX Off clears both type flags, so this block does not execute. The neighbor taps are centered on the native screen-shift UV float2(_97, _98), the UV the center color was sampled at, so the taps stay aligned with the center while the shift is active (the UV equals TEXCOORD when it is not).
+  if (CUSTOM_FILM_GRAIN_TYPE != 0 || CUSTOM_SHARPENING_TYPE != 0) {
+    float3 color_pq = float3(_167, _168, _169);
+
+    float scaling = RENODX_TONE_MAP_TYPE == 0 ? 100.0f : RENODX_DIFFUSE_WHITE_NITS;
+    float3 color_bt2020 = renodx::color::pq::DecodeSafe(color_pq, scaling);
+    float3 color_bt709 = renodx::color::bt709::from::BT2020(color_bt2020);
+    color_bt709 = CustomPostProcessing(color_bt709, float2(_97, _98), __3__36__0__0__g_sceneColor, __0__4__0__0__g_staticBilinearClamp, 0, scaling);
+    color_bt2020 = renodx::color::bt2020::from::BT709(color_bt709);
+    color_pq = renodx::color::pq::EncodeSafe(color_bt2020, scaling);
+
+    _167 = color_pq.x;
+    _168 = color_pq.y;
+    _169 = color_pq.z;
+  }
+  // RenoDX: <<< [Patch: FinalCustomPostProcessingHDR]
+
   _173 = _screenSizeAndInvSize.x;
   _174 = _screenSizeAndInvSize.y;
   _177 = (uint)(_173 * saturate(_97));
   _178 = (uint)(_174 * saturate(_98));
   _181 = __3__36__0__0__g_depth.Sample(__0__4__0__0__g_staticPointBlackBorder, float2(_97, _98));  // [sem: _3__36__0__0__g_depth_sample]
-  if (!or((_181.x < 1e-07f), (_181.x == 1.0f))) {
+  // RenoDX: >>> [Patch: FinalVanillaSharpeningGate] [Version: 1.16.00]
+  // Description: The native depth-qualified sharpener would otherwise run before the RenoDX custom sharpening pass and apply two sharpeners to the same pixel. This block adds CUSTOM_SHARPENING_TYPE == 0 to the unchanged native depth condition so the native path runs only when custom sharpening is not selected. CUSTOM_SHARPENING_TYPE resolves to 0 when RenoDX is Off, restoring the native condition.
+  if (CUSTOM_SHARPENING_TYPE == 0 && !or((_181.x < 1e-07f), (_181.x == 1.0f))) {
+  // RenoDX: <<< [Patch: FinalVanillaSharpeningGate]
     _187 = _postProcessParams.z;
     _189 = select((_187 >= 1.0f), 1.0f, 0.25f);
     _197 = __3__36__0__0__g_sceneColor.Load(int3(_177, ((int)((uint)((uint)(_178)) + (uint)(-1))), 0));  // [sem: _3__36__0__0__g_sceneColor_load]
@@ -318,9 +354,12 @@ float4 main(
     _263 = _262 * _262;
     _264 = _263 * _263;
     _265 = _264 * _264;
-    _273 = ((_265 * _255) + _167);
-    _274 = ((_265 * _256) + _168);
-    _275 = ((_265 * _257) + _169);
+    // RenoDX: >>> [Patch: FinalSharpeningStrength] [Version: 1.16.00]
+    // Description: The native HDR final computes one sharpening delta per RGB channel and adds each delta back to its original center color. This block multiplies only those three native deltas by CUSTOM_SHARPENING while preserving the native center additions and channel order. CUSTOM_SHARPENING resolves to 1 when RenoDX is Off, restoring all three native equations.
+    _273 = ((_265 * _255 * CUSTOM_SHARPENING) + _167);
+    _274 = ((_265 * _256 * CUSTOM_SHARPENING) + _168);
+    _275 = ((_265 * _257 * CUSTOM_SHARPENING) + _169);
+    // RenoDX: <<< [Patch: FinalSharpeningStrength]
   } else {
     _273 = _167;
     _274 = _168;
@@ -329,9 +368,12 @@ float4 main(
   _301 = _etcParams.w;
   _303 = 1.0f - abs(_301);
   _307 = saturate(_301);  // [sem: _301_sat]
-  _308 = (_303 * select((_273 < 0.04045f), (_273 * 0.07739938f), exp2(log2((_273 + 0.055f) * 0.94786733f) * 2.4f))) + _307;
-  _309 = (_303 * select((_274 < 0.04045f), (_274 * 0.07739938f), exp2(log2((_274 + 0.055f) * 0.94786733f) * 2.4f))) + _307;
-  _310 = (_303 * select((_275 < 0.04045f), (_275 * 0.07739938f), exp2(log2((_275 + 0.055f) * 0.94786733f) * 2.4f))) + _307;
+  // RenoDX: >>> [Patch: RemoveFinalSrgbDecodeHDR] [Version: 1.16.00]
+  // Description: The paired HDR tonemap writer stores raw PQ, so the final pass must blend those three channels directly instead of applying vanilla's sRGB decode and corrupting the coordinated intermediate.
+  _308 = (_303 * _273) + _307;
+  _309 = (_303 * _274) + _307;
+  _310 = (_303 * _275) + _307;
+  // RenoDX: <<< [Patch: RemoveFinalSrgbDecodeHDR]
   _312 = _colorGradingParams.w;
   if (_312 > 0.0f) {
     _315 = saturate(_312);  // [sem: _312_sat]
@@ -373,7 +415,10 @@ float4 main(
   }
   _420 = abs(_369);
   _421 = abs(_370 + -1.0f);
-  _425 = saturate(1.0f - ((_417 * _404) * dot(float2(_420, _421), float2(_420, _421))));  // [sem: expr_sat]
+  // RenoDX: >>> [Patch: FinalVignetteStrength] [Version: 1.16.00]
+  // Description: The native final pass derives its vignette attenuation from _postProcessParams.x and the squared screen-space radius. This block multiplies only that native coefficient by CUSTOM_VIGNETTE so the control scales the existing vignette without changing its center, falloff equation, saturation, or output routing. CUSTOM_VIGNETTE resolves to 1 when RenoDX is Off, restoring the native expression.
+  _425 = saturate(1.0f - ((_417 * _404 * CUSTOM_VIGNETTE) * dot(float2(_420, _421), float2(_420, _421))));  // [sem: expr_sat]
+  // RenoDX: <<< [Patch: FinalVignetteStrength]
   _435 = exp2(log2(_425 * exp2(log2(max(0.0f, (_341 + -0.8359375f)) / (18.851562f - (_341 * 18.6875f))) * 6.277395f)) * 0.15930176f);
   _436 = exp2(log2(_425 * exp2(log2(max(0.0f, (_342 + -0.8359375f)) / (18.851562f - (_342 * 18.6875f))) * 6.277395f)) * 0.15930176f);
   _437 = exp2(log2(_425 * exp2(log2(max(0.0f, (_343 + -0.8359375f)) / (18.851562f - (_343 * 18.6875f))) * 6.277395f)) * 0.15930176f);
@@ -383,5 +428,10 @@ float4 main(
   SV_Target.y = select(_470, exp2(log2((1.0f / ((_436 * 18.6875f) + 1.0f)) * ((_436 * 18.851562f) + 0.8359375f)) * 78.84375f), 0.0f);
   SV_Target.z = select(_470, exp2(log2((1.0f / ((_437 * 18.6875f) + 1.0f)) * ((_437 * 18.851562f) + 0.8359375f)) * 78.84375f), 0.0f);
   SV_Target.w = _102;
+
+  // RenoDX: >>> [Patch: FinalizePostProcessHDR] [Version: 1.13.00]
+  // Description: Runs the shared HDR finalizer after the native output has been assembled so enabled RenoDX display adjustments are applied once. Its effective controls are neutral when RenoDX is Off.
+  SV_Target.xyz = FinalizeHDR(SV_Target.xyz, _sunDirection.y, _moonDirection.y);
+  // RenoDX: <<< [Patch: FinalizePostProcessHDR]
   return SV_Target;
 }

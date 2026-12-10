@@ -1,3 +1,8 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Imports "../shared.h" for the effective RenoDX option gates and injected constants used below.
+#include "../shared.h"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 struct LightDataEncoded {
   float4 _position;
   float4 _color;
@@ -369,7 +374,11 @@ void main(
       _106 = _75;
       _107 = _76;
     }
-    if (or(or((_100 < 0.0f), (_101 < 0.0f)), (_102 < 0.0f))) {
+    // RenoDX: >>> [Patch: DisableHeroLights] [Version: 2.07.00]
+    // Description: Remember the native negative-color tag before the light data is transformed.
+    bool isHeroLight = or(or((_100 < 0.0f), (_101 < 0.0f)), (_102 < 0.0f));
+    // RenoDX: <<< [Patch: DisableHeroLights]
+    if (isHeroLight) {
       _115 = _viewPos.x;
       _116 = _viewPos.y;
       _117 = _viewPos.z;
@@ -498,6 +507,12 @@ void main(
     ManyLightsData __struct_store_0;
     __struct_store_0._position = float4(_321, _322, _323, _348);
     __struct_store_0._color = float4(_318, _319, _320, select(((_95 & 1) != 0), (-0.0f - _173), _173));
+    // RenoDX: >>> [Patch: DisableHeroLights] [Version: 2.07.00]
+    // Description: Suppress only the tagged light RGB and preserve the native light record and auxiliary output.
+    if (DISABLE_HERO_LIGHTS > 0.5f && isHeroLight) {
+      __struct_store_0._color.rgb = 0.f;
+    }
+    // RenoDX: <<< [Patch: DisableHeroLights]
     __struct_store_0._up = int2(_316, _317);
     __struct_store_0._look = int2(_96, _97);
     __3__39__0__1__g_manyLightsDataBufferUAV[(int)(SV_DispatchThreadID.x)] = __struct_store_0;

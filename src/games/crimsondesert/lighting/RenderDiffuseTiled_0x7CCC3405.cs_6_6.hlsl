@@ -1,3 +1,11 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Imports the shared options and helpers used by this shader's RenoDX patches. This dependency-only prefix adds no native executable statement; removing it restores the native shader body byte-for-byte.
+#include "../shared.h"
+#include "diffuse_brdf.hlsli"
+#include "foliage_common.hlsli"
+#include "purkinje_common.hlsli"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 Texture2D<float4> __3__36__0__0__g_puddleMask : register(t140, space36);
 
 Texture2D<float4> __3__36__0__0__g_climateSandTex : register(t141, space36);
@@ -2063,11 +2071,8 @@ void main(
     _290 = saturate((half)(_163 * _163));  // [sem: expr_sat]
     _291 = saturate((half)(_167 * _167));  // [sem: expr_sat]
     _292 = saturate((half)(_172 * _172));  // [sem: expr_sat]
-    // [sem: expr_sat]
     _308 = saturate((half)(((half)(((half)(_291 * 0.3395996h)) + ((half)(_290 * 0.61328125h)))) + ((half)(_292 * 0.04736328h))));
-    // [sem: expr_sat]
     _309 = saturate((half)(((half)(((half)(_291 * 0.9165039h)) + ((half)(_290 * 0.07019043h)))) + ((half)(_292 * 0.013450623h))));
-    // [sem: expr_sat]
     _310 = saturate((half)(((half)(((half)(_291 * 0.109558105h)) + ((half)(_290 * 0.020614624h)))) + ((half)(_292 * 0.8696289h))));
     if (!((uint)((int)(_121) + (int)(-65)) < (uint)2)) {
       _322 = ((half)(_286 * _282));
@@ -2387,11 +2392,8 @@ void main(
       _717 = min(0.0f, (-0.0f - ((_680 * exp2(_668 * _636)) + (_706 * exp2(log2(exp2(_636)) * 0.8f)))));
       _718 = min(0.0f, (-0.0f - ((_680 * exp2(_668 * _637)) + (_706 * exp2(log2(exp2(_637)) * 0.8f)))));
       _727 = saturate(abs(dot(float3(_590, _591, _592), float3(_574, _575, _576))));  // [sem: expr_sat]
-      // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod]
       _736 = __3__36__0__0__g_hairDualScatteringLUT.SampleLevel(__3__40__0__0__g_samplerClamp, float3(_727, _586, saturate(sqrt(exp2(_635 * 1.5f)))), 0.0f);
-      // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod]
       _739 = __3__36__0__0__g_hairDualScatteringLUT.SampleLevel(__3__40__0__0__g_samplerClamp, float3(_727, _586, saturate(sqrt(exp2(_636 * 1.5f)))), 0.0f);
-      // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod]
       _742 = __3__36__0__0__g_hairDualScatteringLUT.SampleLevel(__3__40__0__0__g_samplerClamp, float3(_727, _586, saturate(sqrt(exp2(_637 * 1.5f)))), 0.0f);
       _747 = min(0.99f, _736.x);  // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod_derived]
       _748 = min(0.99f, _739.x);  // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod_derived]
@@ -2535,6 +2537,25 @@ void main(
       _1023 = 0.0f;
       _1024 = 0.0f;
     }
+    // RenoDX: >>> [Patch: FoliageColorCorrect] [Version: 1.16.00]
+    // Description: Applies RenoDX foliage color shaping to foliage stencil materials (stencil ids
+    //              12..18) right after the shader has resolved the direct-diffuse base color for the
+    //              pixel. Vanilla foliage albedo reads flat and yellow-green under strong sun, so the
+    //              helper re-balances hue and saturation. The shadow-map visibility term from
+    //              g_sceneShadowColor is passed in so foliage that is shadowed is not pushed through
+    //              the fully sunlit shaping curve, which would otherwise make shaded leaves glow.
+    //              Gated by FOLIAGE_COLOR_CORRECT; at 0 the block does not execute.
+    if (FOLIAGE_COLOR_CORRECT > 0.0f && ((uint)(_121 - 12) < 7u)) {
+      float3 _rndx_fcBaseColor = float3(float(_1020), float(_1021), float(_1022));
+      half4 _rndx_fcShadow = __3__36__0__0__g_sceneShadowColor.Load(int3(_103, _105, 0));
+      float _rndx_fcShadowVis = saturate(dot(float3(_rndx_fcShadow.xyz), float3(0.2126f, 0.7152f, 0.0722f)));
+      float3 _rndx_fcCorrected = FoliageColorCorrect(_rndx_fcBaseColor, _sunDirection.xyz, _rndx_fcShadowVis, float3(1.0f, 1.0f, 1.0f));
+      float3 _rndx_fscColor = FoliageSelectiveColor(_rndx_fcCorrected);
+      _1020 = half(_rndx_fscColor.x);
+      _1021 = half(_rndx_fscColor.y);
+      _1022 = half(_rndx_fscColor.z);
+    }
+    // RenoDX: <<< [Patch: FoliageColorCorrect]
     _1025 = _945 & -2;
     _1026 = (_1025 == 66);
     _1027 = (_945 == 52);
@@ -2798,7 +2819,6 @@ void main(
     _1652 = __3__36__0__0__g_diffuseResultPrev.Load(int3(_1646, _1137, 0));  // [sem: _3__36__0__0__g_diffuseResultPrev_load]
     _1657 = __3__36__0__0__g_diffuseResultPrev.Load(int3(_1136, _1137, 0));  // [sem: _3__36__0__0__g_diffuseResultPrev_load]
     _1662 = dot(float4(_1602, _1603, _1604, _1605), float4(1.0f, 1.0f, 1.0f, 1.0f));
-    // [sem: expr_sat]
     _1671 = saturate(dot(float4(_1602, _1603, _1604, _1605), float4(float(_1641.w), float(_1647.w), float(_1652.w), float(_1657.w))) * (1.0f / max(1.0f, _1662)));
     _1676 = sqrt((_1110 * _1110) + (_1109 * _1109)) * 50.0f;
     if (_1260) {
@@ -2819,7 +2839,6 @@ void main(
     _1707 = _1702 * _1605;
     if (!((_1702 * _1662) == 0.0f)) {
       _1720 = _renderParams.z;
-      // [sem: expr_sat]
       _1725 = saturate(saturate(max(_1638, (1.0f / ((min(31.0f, ((_1685 * 15.0f) * _1689)) * saturate((_1691 * _1691) * 4.0f)) + 1.0f))) + _1720));
     } else {
       _1725 = 1.0f;  // [sem: expr_sat]
@@ -3041,7 +3060,6 @@ void main(
     _2024 = float(_1938);
     _2026 = _cavityParams.y;
     _2029 = min(max((_2026 + -1.0f), 0.0f), 2.0f);
-    // [sem: expr_sat]
     _2055 = saturate(saturate(1.0f - (((_2024 * _125) / max(0.001f, _1037)) * 0.001f)) * 1.25f) * saturate(((((-0.05f - (_2029 * 0.075f)) + max(0.02f, _1943)) + (saturate(_125 * 0.025f) * 0.1f)) * min(max((_125 + 1.0f), 5.0f), 50.0f)) * (1.0f - (saturate(_2024) * 0.75f)));
     if (_1939 == 64) {
       _2064 = ((saturate(_125 * 0.25f) * (_2055 + -0.39990234f)) + 0.39990234f);
@@ -3063,7 +3081,6 @@ void main(
     }
     _2089 = _lightingParams.y;
     _2093 = saturate(_125 * 0.0625f);  // [sem: expr_sat]
-    // [sem: expr_sat]
     _2097 = saturate(1.0f - (select((_2089 == 0.0f), 0.0f, _2087) * _2093)) * saturate(sqrt((_2006 * _2006) + (_2005 * _2005)));
     bool __defer_2086_2108 = false;
     if ((uint)_1939 > (uint)50) {
@@ -3154,16 +3171,11 @@ void main(
       if (_2018) {
         _2294 = _bufferSizeAndInvSize.w;
         _2297 = _bufferSizeAndInvSize.z;
-        // [sem: _3__36__0__0__g_stencilPrev_gather]
         _2313 = __3__36__0__0__g_stencilPrev.GatherRed(__3__40__0__0__g_samplerPoint, float2(((_2282 + 0.5f) * _2297), ((_2283 + 0.5f) * _2294)));
         _2320 = mad(_2313.w, 16777216, mad(_2313.z, 65536, mad(_2313.y, 256, _2313.x)));
-        // [sem: expr_sat]
         _2349 = saturate(((float)((bool)(and(((uint)(_2320 & 24) > (uint)23), ((_2320 & 127) != 24))))) * saturate((_2146 * _1460) * _2290));
-        // [sem: expr_sat]
         _2350 = saturate(((float)((bool)(and(((uint)(_2320 & 6144) > (uint)5888), ((_2320 & 32512) != 6144))))) * saturate((_2147 * _1461) * _2291));
-        // [sem: expr_sat]
         _2351 = saturate(((float)((bool)(and(((uint)(_2320 & 1572864) > (uint)1507328), ((_2320 & 8323072) != 1572864))))) * saturate((_2148 * _1462) * _2289));
-        // [sem: expr_sat]
         _2352 = saturate(((float)((bool)(and(((uint)(_2320 & 402653184) > (uint)385875968), ((_2320 & 2130706432) != 402653184))))) * saturate((_2149 * _1463) * _2288));
         _2377 = max(saturate(min(max(((_1024 / (((_125 * _125) * 0.005f) + 1.0f)) + (_2097 * 500.0f)), 0.03125f), 0.5f) + _2263), saturate(1.0f - dot(float4(_2349, _2350, _2351, _2352), float4(1.0f, 1.0f, 1.0f, 1.0f))));
         _2378 = _2280;
@@ -3273,9 +3285,7 @@ void main(
       _2652 = select(_2650, _2647, _2643);
       _2653 = select(_2650, _2648, _2644);
       if (or((_1939 == 52), (_2015 == 66))) {
-        // [sem: _3__36__0__0__g_hairBrdfLookup_sampleLod]
         _2668 = __3__36__0__0__g_hairBrdfLookup.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(min(0.99f, (1.0f - saturate(abs(dot(float3(_942, _943, _944), float3(_425, _426, _427)))))), (1.0f - max(0.75f, (_2609 * 2.0f)))), 0.0f);
-        // [sem: _3__36__0__0__g_iblBrdfLookup_sampleLod]
         _2674 = __3__36__0__0__g_iblBrdfLookup.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(min(0.99f, _1037), (1.0f - _2609)), 0.0f);
         _2681 = ((_2674.x - _2668.x) * _940) + _2668.x;
         _2682 = ((_2674.y - _2668.y) * _940) + _2668.y;
@@ -3306,7 +3316,6 @@ void main(
           _2715 = _2712 + _420;
           _2716 = _2713 + _421;
           _2717 = _2714 + _422;
-          // [sem: _3__36__0__0__g_blueNoise_sampleLod]
           _2722 = __3__36__0__0__g_blueNoise.SampleLevel(__0__4__0__0__g_staticBilinearWrap, float2(dot(float3(_2698, 0.0f, _2699), float3(_2715, _2716, _2717)), dot(float3((_2707 * _2701), (_2704 * _2707), (_2707 * _2705)), float3(_2715, _2716, _2717))), 0.0f);
           _2726 = _2722.x + -0.5f;  // [sem: _3__36__0__0__g_blueNoise_sampleLod_derived]
           _2727 = _2722.y + -0.5f;  // [sem: _3__36__0__0__g_blueNoise_sampleLod_derived]
@@ -3316,7 +3325,6 @@ void main(
           _2735 = (_2727 * _2730) + _378;
           _2736 = (_2728 * _2730) + _379;
           _2738 = rsqrt(dot(float3(_2734, _2735, _2736), float3(_2734, _2735, _2736)));  // [sem: invLength]
-          // [sem: _3__36__0__0__g_iblBrdfLookup_sampleLod]
           _2751 = __3__36__0__0__g_iblBrdfLookup.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(min(0.99f, _1037), (1.0f - _2609)), 0.0f);
           _2758 = _2751.y + (exp2(log2(saturate(dot(float3(_1029, _1030, _1031), float3((_2734 * _2738), (_2735 * _2738), (_2736 * _2738))))) * 32.0f) * 2.5f);
           _2851 = _2751.x;
@@ -3347,9 +3355,7 @@ void main(
           __defer_2762_2833 = true;
         } else {
           _2771 = min(0.99f, _1037);
-          // [sem: _3__36__0__0__g_iblBrdfLookup_sampleLod]
           _2776 = __3__36__0__0__g_iblBrdfLookup.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_2771, saturate(1.0f - (_2609 * 1.33f))), 0.0f);
-          // [sem: _3__36__0__0__g_iblBrdfLookup_sampleLod]
           _2781 = __3__36__0__0__g_iblBrdfLookup.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_2771, saturate(1.0f - (_2609 * 0.47998047f))), 0.0f);
           _2785 = (_2781.x + _2776.x) * 0.5f;
           _2787 = (_2781.y + _2776.y) * 0.5f;
@@ -3377,7 +3383,6 @@ void main(
         __defer_2762_2833 = true;
       }
       if (__defer_2762_2833) {
-        // [sem: _3__36__0__0__g_iblBrdfLookup_sampleLod]
         _2841 = __3__36__0__0__g_iblBrdfLookup.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(min(0.99f, _1037), (1.0f - _2609)), 0.0f);
         _2851 = _2841.x;
         _2852 = _2841.y;
@@ -3406,7 +3411,6 @@ void main(
           _2890 = _viewPos.x;
           _2891 = _viewPos.y;
           _2892 = _viewPos.z;
-          // [sem: _3__36__0__0__g_puddleMask_sampleLod]
           _2898 = __3__36__0__0__g_puddleMask.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_113, _114), 0.0f);
           bool __branch_chain_2882;
           if (or((_945 == 15), or((_1025 == 12), ((_945 & -4) == 16)))) {
@@ -3450,7 +3454,6 @@ void main(
                     _2932 = _climateTextureSize.y;
                     _2938 = _climateTextureOnePixelMeter.x;
                     _2939 = _climateTextureOnePixelMeter.y;
-                    // [sem: _3__36__0__0__g_climateSandTex_sampleLod]
                     _2950 = __3__36__0__0__g_climateSandTex.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((((float)((int)((int)(_2931) >> 1))) + ((_2890 + _420) / _2938)) / ((float)((int)(_2931)))), (1.0f - ((((float)((int)((int)(_2932) >> 1))) + ((_2892 + _422) / _2939)) / ((float)((int)(_2932)))))), 0.0f);
                     _2956 = _2950.x;  // [sem: _3__36__0__0__g_climateSandTex_sampleLod_derived]
                     _2957 = _2950.y;  // [sem: _3__36__0__0__g_climateSandTex_sampleLod_derived]
@@ -3483,7 +3486,6 @@ void main(
                         _3028 = _2982;
                         _3029 = _2983;
                         _3030 = _2984;
-                        // [sem: _3025_sat]
                         _3031 = ((((_3005 * 2.0f) * max((_2989 * _2898.x), min((_2969 * ((_2898.x * 7.0f) + 3.0f)), (_3005 * 40.0f)))) + (((_2994 * 10.0f) * _2969) * saturate((0.5f - _2959) * 2.0f))) * _2966);
                       }
                     } else {
@@ -3745,7 +3747,6 @@ void main(
     } else {
       _3351 = ((exp2(log2(saturate((_3328 - _3307) / (_3328 + 1.0f))) * 0.2f) * 0.4921875f) + 0.00390625f);
     }
-    // [sem: _3__36__0__0__g_texNetDensity_sampleLod]
     _3356 = __3__36__0__0__g_texNetDensity.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((exp2(log2(saturate((_3313 + -16.0f) / (_3309 + -32.0f))) * 0.5f) * 0.96875f) + 0.015625f), _3351), 0.0f);
     _3360 = _rayleighScatteringColor;
     _3373 = _mieAerosolDensity;
@@ -3779,9 +3780,64 @@ void main(
     _3481 = _3480 * (((_3397 * 0.33951f) + (_3396 * 0.61312f)) + (_3398 * 0.04737f));
     _3482 = _3480 * (((_3397 * 0.91636f) + (_3396 * 0.0702f)) + (_3398 * 0.01345f));
     _3483 = _3480 * (((_3397 * 0.10958f) + (_3396 * 0.02062f)) + (_3398 * 0.8698f));
-    _3499 = (((_3481 * 0.61312f) + (_3482 * 0.33951f)) + (_3483 * 0.04737f)) * _3286;
-    _3500 = (((_3481 * 0.0702f) + (_3482 * 0.91636f)) + (_3483 * 0.01345f)) * _3286;
-    _3501 = (((_3481 * 0.02062f) + (_3482 * 0.10958f)) + (_3483 * 0.8698f)) * _3286;
+    // RenoDX: >>> [Patch: DirectLightMatrixFix] [Version: 1.16.00]
+    // Description: The direct beam's atmospheric transmittance is converted to working space on the three
+    //              lines above, and the game converts the result a second time here. The conversion's rows
+    //              sum to one, so applying it twice keeps the overall brightness and only pulls the colour
+    //              toward grey, which strips the warmth the transmittance itself carries. On uses the single
+    //              conversion and keeps every other factor, including the cloud blend already folded into
+    //              the inputs and the trailing sun/moon scalar, so low-sun light keeps the colour of the sky
+    //              it arrives through. Off is the exact vanilla expression.
+    _3499 = (DIRECT_LIGHT_MATRIX_FIX != 0.f)
+                ? (_3481 * _3286)
+                : ((((_3481 * 0.61312f) + (_3482 * 0.33951f)) + (_3483 * 0.04737f)) * _3286);
+    _3500 = (DIRECT_LIGHT_MATRIX_FIX != 0.f)
+                ? (_3482 * _3286)
+                : ((((_3481 * 0.0702f) + (_3482 * 0.91636f)) + (_3483 * 0.01345f)) * _3286);
+    _3501 = (DIRECT_LIGHT_MATRIX_FIX != 0.f)
+                ? (_3483 * _3286)
+                : ((((_3481 * 0.02062f) + (_3482 * 0.10958f)) + (_3483 * 0.8698f)) * _3286);
+    // RenoDX: <<< [Patch: DirectLightMatrixFix]
+    // RenoDX: >>> [Patch: DawnDuskDirectLightTint] [Version: 1.16.00]
+    // Description: Applies the weather-driven dawn/dusk hue shift to the active sun or moon colour. Vanilla
+    //              reddens direct light only through atmospheric transmittance, which leaves twilight
+    //              sunlight closer to neutral than the sky it arrives through, so lit surfaces read cool
+    //              against a warm horizon. This shifts the direct light in LMS toward the current dawn/dusk
+    //              weather preset. The helper attenuates that shift to a tenth of the inscatter shift
+    //              because direct light is high energy and feeds the BRDF on every surface, and it clamps
+    //              the result to non-negative.
+    //              Placed immediately before the Purkinje shift and after the native cloud and atmosphere
+    //              transforms, so the ordering is physical: the atmosphere colours the light, then the
+    //              scotopic response reacts to the light that actually arrives. It is also before the scene
+    //              shadow and ambient-occlusion channels are consumed, matching the Purkinje placement.
+    //              Triple-gated and inert by default: DAWN_DUSK_IMPROVEMENTS here, the helper returns its
+    //              input unchanged when DawnDuskFactor is 0 (outside the twilight window) or when the
+    //              weather preset is identity, and CUSTOM_WEATHER_EDITING additionally requires Ray
+    //              Reconstruction (shared.h). Off is bit-exact vanilla.
+    if (DAWN_DUSK_IMPROVEMENTS == 1.f) {
+      float3 _rndx_dd_direct = WeatherDirectLightCorrection(
+          float3(_3499, _3500, _3501), DawnDuskFactor(_sunDirection.y));
+      _3499 = _rndx_dd_direct.x;
+      _3500 = _rndx_dd_direct.y;
+      _3501 = _rndx_dd_direct.z;
+    }
+    // RenoDX: <<< [Patch: DawnDuskDirectLightTint]
+    // RenoDX: >>> [Patch: PurkinjeDirectLight] [Version: 1.16.00]
+    // Description: Applies the scotopic direct-light shift only after the active sun or moon color has
+    //              passed through the native cloud and atmosphere transforms and before scene shadow or
+    //              ambient-occlusion channels are consumed. The moon predicate reuses the native
+    //              sun-above-horizon selector and the shader's sun-versus-moon elevation rule.
+    //              The explicit feature gate performs no RGB write when disabled; the helper repeats the
+    //              same gate and returns its input for all inactive cases.
+    if (PURKINJE_EFFECT == 1.f) {
+      bool _rndx_purkinje_is_moon = !_3190 && (_sunDirection.y <= _moonDirection.y);
+      float3 _rndx_purkinje_light = ApplyPurkinjeShift(
+          float3(_3499, _3500, _3501), _sunDirection.y, _rndx_purkinje_is_moon);
+      _3499 = _rndx_purkinje_light.x;
+      _3500 = _rndx_purkinje_light.y;
+      _3501 = _rndx_purkinje_light.z;
+    }
+    // RenoDX: <<< [Patch: PurkinjeDirectLight]
     _3503 = _lightingParams.x;
     _3505 = _renderParams2.w;
     _3507 = float(_959.x);  // [sem: _3__36__0__0__g_sceneAO_load_derived]
@@ -3887,7 +3943,22 @@ void main(
       _3664 = _3636;
       _3665 = _3637;
     }
-    _3666 = _3521 * _3521;
+    // RenoDX: >>> [Patch: MaterialSpecularAA] [Version: 1.16.00]
+    // Description: Squaring the raw material roughness here produces the GGX alpha used by every
+    //              direct-light specular branch below. On surfaces whose shading normal varies rapidly
+    //              within a pixel, a low roughness leaves the specular lobe narrower than the pixel
+    //              footprint, which shimmers and crawls under camera motion. This block widens the
+    //              roughness first using a normal-derivative (NDF) filter driven by the current
+    //              shading normal, so the lobe covers at least the pixel footprint. Gated by
+    //              SPECULAR_AA; at 0 the filtered roughness is the unmodified material roughness and
+    //              the squared value below is unchanged. `_rndx_spec_rough` is also reused by the
+    //              diffraction hook further down.
+    float _rndx_spec_rough = _3521;
+    if (SPECULAR_AA > 0.0f) {
+      _rndx_spec_rough = NDFFilterRoughnessCS(float3(_3602, _3603, _3604), _3521, SPECULAR_AA);
+    }
+    _3666 = _rndx_spec_rough * _rndx_spec_rough;
+    // RenoDX: <<< [Patch: MaterialSpecularAA]
     _3667 = _3666 * _3666;
     _3669 = ((uint)((int)(_3567) + (int)(-97)) < (uint)2);
     _3671 = select(_3669, 0.5f, (_3521 * 0.60009766f));
@@ -3984,7 +4055,6 @@ void main(
       }
       _3768 = _1951 + 1.0f;
       _3772 = (_940 * 7.0f) + 1.0f;
-      // [sem: _3__36__0__0__g_blueNoise_sampleLod]
       _3777 = __3__36__0__0__g_blueNoise.SampleLevel(__0__4__0__0__g_staticBilinearWrap, float2((((dot(float3(_420, _421, _422), float3(((_944 * _2635) - (_943 * _2636)), ((_942 * _2636) - (_944 * _2634)), ((_943 * _2634) - (_942 * _2635)))) * 2.0f) / _3768) * _3772), (((dot(float3(_420, _421, _422), float3(_942, _943, _944)) * 0.5f) / _3768) * _3772)), 0.0f);
       _3784 = saturate((_3521 * 2.0f) + (_940 * 0.5f));  // [sem: expr_sat]
       _3785 = _3777.x * 2.0f;  // [sem: _3__36__0__0__g_blueNoise_sampleLod_derived]
@@ -3999,7 +4069,6 @@ void main(
       _3815 = _1029 - (_3799 * _942);
       _3816 = _1030 - (_3799 * _943);
       _3817 = _1031 - (_3799 * _944);
-      // [sem: invLength]
       _3824 = rsqrt((dot(float3(_3815, _3816, _3817), float3(_3815, _3816, _3817)) * dot(float3(_3809, _3810, _3811), float3(_3809, _3810, _3811))) + 0.0001f) * dot(float3(_3809, _3810, _3811), float3(_3815, _3816, _3817));
       _3828 = sqrt(saturate((_3824 * 0.5f) + 0.5f));
       _3833 = _debugNormal.x;
@@ -4195,7 +4264,26 @@ void main(
               _4261 = _4260 * _4260;
               _4266 = 1.0f - _3729;
               _4267 = _4266 * _4266;
-              _4294 = (_4253 * 0.31830987f) * ((((_3734 * ((((_4254 * 34.5f) + -59.0f) * _4254) + 24.5f)) * exp2(-0.0f - (max(((_4254 * 73.2f) + -21.2f), 8.9f) * sqrt(_3731)))) + _4259) + ((((1.0f - ((_4261 * _4261) * (_4260 * 0.75f))) * (1.0f - ((_4267 * _4267) * (_4266 * 0.75f)))) - _4259) * saturate((_4254 * 2.2f) + -0.5f)));
+              // RenoDX: >>> [Patch: MaterialDiffuseBRDF] [Version: 1.16.00]
+              // Description: Replaces the vanilla direct-light diffuse scalar with the RenoDX diffuse BRDF
+              //              when a non-default diffuse model is selected. The vanilla expression is a
+              //              Lambert term with a fitted multi-scatter/retro-reflection correction; the
+              //              replacement is an energy-conserving rough-diffuse model that additionally depends
+              //              on the light-view angle, which keeps rough dielectrics from losing energy at
+              //              grazing angles. The shader clones this direct-lighting maths into several
+              //              mutually exclusive material branches, so this block is repeated in each clone and
+              //              at most one copy runs per pixel. With DIFFUSE_BRDF_MODE below 1 the else branch
+              //              runs the vanilla expression unchanged.
+              // 2.05.00 port: the native has this maths once now. Up to 2.04 this hook sat in a clone the game
+              //               never reaches; (_3737 && !_4074) is that clone's condition and keeps the hook off here
+              //               as before.
+              if (DIFFUSE_BRDF_MODE >= 1.0f && (_3737 && !_4074)) {
+                float _eon_LdotV = dot(float3(_3712, _3713, _3714), float3(_1029, _1030, _1031));
+                _4294 = _4253 * EON_DiffuseScalar(_4253, _3729, _eon_LdotV, _3521);
+              } else {
+                _4294 = (_4253 * 0.31830987f) * ((((_3734 * ((((_4254 * 34.5f) + -59.0f) * _4254) + 24.5f)) * exp2(-0.0f - (max(((_4254 * 73.2f) + -21.2f), 8.9f) * sqrt(_3731)))) + _4259) + ((((1.0f - ((_4261 * _4261) * (_4260 * 0.75f))) * (1.0f - ((_4267 * _4267) * (_4266 * 0.75f)))) - _4259) * saturate((_4254 * 2.2f) + -0.5f)));
+              }
+              // RenoDX: <<< [Patch: MaterialDiffuseBRDF]
               _4297 = saturate(1.0f - saturate(_3732));  // [sem: expr_sat]
               _4298 = _4297 * _4297;
               _4300 = (_4298 * _4298) * _4297;
@@ -4217,6 +4305,93 @@ void main(
                 _4341 = 0.0f;
                 _4342 = 0.0f;
               }
+              // RenoDX: >>> [Patch: MaterialSmoothTerminator] [Version: 1.18.00]
+              // Description: Softens the geometric shadow terminator after this direct-light clone has
+              //              resolved its diffuse scalar and specular RGB. The shared factor multiplies
+              //              all four outputs at the clone's common post-specular boundary so the direct
+              //              lighting response remains consistent across material branches. The entire
+              //              mutation is gated; at zero no output is written.
+              // 2.05.00 port: up to 2.04 this copy sat in a clone the game never reaches. (_3737 && _4074) is that clone's
+              //               condition and keeps the copy off as before. The copy that runs has no such
+              //               condition, so removing this one would apply the factor twice.
+              if (SMOOTH_TERMINATOR > 0.0f && (_3737 && _4074)) {
+                float _rndx_c2 = CallistoSmoothTerminator(_4253, _3734, _3731, SMOOTH_TERMINATOR, 0.5f);
+                _4294 *= _rndx_c2;
+                _4340 *= _rndx_c2;
+                _4341 *= _rndx_c2;
+                _4342 *= _rndx_c2;
+              }
+              // RenoDX: <<< [Patch: MaterialSmoothTerminator]
+              // RenoDX: >>> [Patch: MaterialDiffraction] [Version: 1.16.00]
+              // Description: Two optional direct-light hooks share this branch's diffuse scalar and specular
+              //              RGB, so they are kept adjacent in one block per branch clone.
+              //              MaterialDiffraction adds a wavelength-dependent tint and speckle to specular
+              //              highlights on materials with a metal/specular weight, approximating the
+              //              iridescence of finely structured surfaces that a single-lobe GGX cannot produce;
+              //              it is blended by the material weight so dielectrics are unaffected.
+              //              MaterialSmoothTerminator scales both diffuse and specular near the shadow
+              //              terminator to soften the hard band a pure N.L lobe leaves on curved geometry.
+              //              The shader clones this direct-lighting maths into several mutually exclusive
+              //              material branches, so this block is repeated in each clone and at most one copy
+              //              runs per pixel. Each hook has its own gate (DIFFRACTION, SMOOTH_TERMINATOR); at 0
+              //              neither executes.
+              // 2.05.00 port: the native has this maths once now. Up to 2.04 this hook sat in a clone the game
+              //               never reaches; (_3737 && !_4074) is that clone's condition and keeps the hook off here
+              //               as before.
+              if (DIFFRACTION > 0.0f && (_3737 && !_4074) && _3618 > 0.0f) {
+                float3 _rndx_dShift = DiffractionShiftAndSpeckleCS(
+                    _3731, _3729, _rndx_spec_rough,
+                    float2(_103, _105), _125,
+                    float3(_3723, _3724, _3725),
+                    float3(_3602, _3603, _3604),
+                    float3(_3511, _3512, _3513));
+                float3 _rndx_dMod = lerp(1.0f, _rndx_dShift, DIFFRACTION * _3618);
+                _4340 *= _rndx_dMod.x;
+                _4341 *= _rndx_dMod.y;
+                _4342 *= _rndx_dMod.z;
+              }
+              // 2.05.00 port: up to 2.04 this copy sat in a clone the game never reaches. (_3737 && !_4074) is that clone's
+              //               condition and keeps the copy off as before. The copy that runs has no such
+              //               condition, so removing this one would apply the factor twice.
+              if (SMOOTH_TERMINATOR > 0.0f && (_3737 && !_4074)) {
+                float _rndx_c2 = CallistoSmoothTerminator(_4253, _3734, _3731, SMOOTH_TERMINATOR, 0.5f);
+                _4294 *= _rndx_c2;
+                _4340 *= _rndx_c2;
+                _4341 *= _rndx_c2;
+                _4342 *= _rndx_c2;
+              }
+              // RenoDX: <<< [Patch: MaterialDiffraction]
+              // RenoDX: >>> [Patch: MaterialSmoothTerminator] [Version: 1.18.00]
+              // Description: Softens the geometric shadow terminator after this direct-light clone has
+              //              resolved its diffuse scalar and specular RGB. The shared factor multiplies
+              //              all four outputs at the clone's common post-specular boundary so the direct
+              //              lighting response remains consistent across material branches. The entire
+              //              mutation is gated; at zero no output is written.
+              // 2.05.00 port: up to 2.04 this copy sat in a clone the game never reaches. (!_3737 && _4074) is that clone's
+              //               condition and keeps the copy off as before. The copy that runs has no such
+              //               condition, so removing this one would apply the factor twice.
+              if (SMOOTH_TERMINATOR > 0.0f && (!_3737 && _4074)) {
+                float _rndx_c2 = CallistoSmoothTerminator(_4253, _3734, _3731, SMOOTH_TERMINATOR, 0.5f);
+                _4294 *= _rndx_c2;
+                _4340 *= _rndx_c2;
+                _4341 *= _rndx_c2;
+                _4342 *= _rndx_c2;
+              }
+              // RenoDX: <<< [Patch: MaterialSmoothTerminator]
+              // RenoDX: >>> [Patch: MaterialSmoothTerminator] [Version: 1.18.00]
+              // Description: Softens the geometric shadow terminator after this direct-light clone has
+              //              resolved its diffuse scalar and specular RGB. The shared factor multiplies
+              //              all four outputs at the clone's common post-specular boundary so the direct
+              //              lighting response remains consistent across material branches. The entire
+              //              mutation is gated; at zero no output is written.
+              if (SMOOTH_TERMINATOR > 0.0f) {
+                float _rndx_c2 = CallistoSmoothTerminator(_4253, _3734, _3731, SMOOTH_TERMINATOR, 0.5f);
+                _4294 *= _rndx_c2;
+                _4340 *= _rndx_c2;
+                _4341 *= _rndx_c2;
+                _4342 *= _rndx_c2;
+              }
+              // RenoDX: <<< [Patch: MaterialSmoothTerminator]
               bool __defer_4339_4385 = false;
               bool __defer_4339_4380 = false;
               if (_3640) {
@@ -4397,11 +4572,8 @@ void main(
         _4635 = (pow(_3509, 1.2f));
         _4636 = (pow(_3510, 1.2f));
         _4642 = saturate(abs(dot(float3(_3712, _3713, _3714), float3(_942, _943, _944))));  // [sem: expr_sat]
-        // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod]
         _4651 = __3__36__0__0__g_hairDualScatteringLUT.SampleLevel(__3__40__0__0__g_samplerClamp, float3(_4642, _3521, saturate(sqrt(sqrt(_3511)))), 0.0f);
-        // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod]
         _4654 = __3__36__0__0__g_hairDualScatteringLUT.SampleLevel(__3__40__0__0__g_samplerClamp, float3(_4642, _3521, saturate(sqrt(sqrt(_3512)))), 0.0f);
-        // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod]
         _4657 = __3__36__0__0__g_hairDualScatteringLUT.SampleLevel(__3__40__0__0__g_samplerClamp, float3(_4642, _3521, saturate(sqrt(sqrt(_3513)))), 0.0f);
         _4666 = min(0.99f, _4651.x);  // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod_derived]
         _4667 = min(0.99f, _4654.x);  // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod_derived]
@@ -4635,7 +4807,6 @@ void main(
         _4960 = (_4955 * _2634) - (_4954 * _2636);
         _4961 = _4954 * _2635;
         _4963 = rsqrt(dot(float3(_4957, _4960, _4961), float3(_4957, _4960, _4961)));  // [sem: invLength]
-        // [sem: _3__36__0__0__g_blueNoise_sampleLod]
         _4971 = __3__36__0__0__g_blueNoise.SampleLevel(__0__4__0__0__g_staticBilinearWrap, float2(dot(float3(_4954, 0.0f, _4955), float3(_3293, _3294, _3296)), dot(float3((_4963 * _4957), (_4960 * _4963), (_4963 * _4961)), float3(_3293, _3294, _3296))), 0.0f);
         _4975 = _4971.x + -0.5f;  // [sem: _3__36__0__0__g_blueNoise_sampleLod_derived]
         _4976 = _4971.y + -0.5f;  // [sem: _3__36__0__0__g_blueNoise_sampleLod_derived]
@@ -4659,7 +4830,6 @@ void main(
         _5028 = (_5026 * _5026) * _5025;
         _5044 = 1.0f - ((_4527 * _4527) * 0.9999f);
         _5051 = (max((((3.1830987e-05f / (_5044 * _5044)) * (0.5f / ((((_5023 * 0.9999f) + 0.0001f) * _5021) + (_5023 * ((_5021 * 0.9999f) + 0.0001f))))) * (lerp(_5028, 1.0f, 0.08f))), 0.0f) * saturate(_5021)) + (exp2(log2(saturate(dot(float3(_1029, _1030, _1031), float3(_4988, _4989, _4990)))) * 1024.0f) * 50.0f);
-        // [sem: expr_sat]
         _5056 = saturate(1.0f - (_125 * 0.001f)) * ((1.0f - ((_5007 * _5007) * (3.0f - (_5007 * 2.0f)))) * (1.0f - ((_5006 * _5006) * (3.0f - (_5006 * 2.0f)))));
         _5070 = _4932;
         _5071 = _4933;
@@ -4685,6 +4855,29 @@ void main(
     _5085 = _5070 + _3143;
     _5086 = _5071 + _3144;
     _5087 = _5072 + _3145;
+    // RenoDX: >>> [Patch: FoliageTransmission] [Version: 2.06.00]
+    // Description: Thin leaves and grass (stencil ids 12..18) let part of the sun or moon light through
+    //              to the side the camera sees. The game gives foliage only a soft back-light term that
+    //              ignores where the camera is, so plants seen against a low sun look no brighter than
+    //              with the sun behind the viewer. This adds the light scattered forward through the leaf
+    //              toward the camera, scaled by the scene shadow and the light colour, so it appears only
+    //              where the light reaches the plant and is zero once the light is beside or behind the
+    //              camera. The helper caps it so the front lobe, the game's back-light term and this
+    //              together never exceed what a white surface facing the light returns. The sums below
+    //              are direct diffuse light before the surface colour, which the game applies later.
+    if (FOLIAGE_TRANSMISSION > 0.0f && ((uint)(_121 - 12) < 7u)) {
+      float3 _rndx_ft = FoliageTransmission(
+          float3(_1029, _1030, _1031),
+          float3(_3712, _3713, _3714),
+          float3(float(select(_983, _208, _3185)), float(select(_983, _209, _3186)), float(select(_983, _210, _3187))),
+          _3726,
+          float3(_3508, _3509, _3510),
+          float3(_3715, _3716, _3717));
+      _5085 += _rndx_ft.x;
+      _5086 += _rndx_ft.y;
+      _5087 += _rndx_ft.z;
+    }
+    // RenoDX: <<< [Patch: FoliageTransmission]
     _5089 = _frameNumber.x;
     _5090 = (uint)((uint)(_5089)) * (uint)(13);
     [branch]
@@ -4747,7 +4940,6 @@ void main(
     _5227 = _5224 + 0.04f;
     _5228 = _5225 + 0.04f;
     if (or(_3669, or(_3736, or(_3735, or((_3567 == 33), (_3567 == 53)))))) {
-      // [sem: _3__36__0__0__g_iblBrdfLookup_sampleLod]
       _5240 = __3__36__0__0__g_iblBrdfLookup.SampleLevel(__3__40__0__0__g_samplerClamp, float2(min(0.99f, _1037), (1.0f - max(0.02f, float(_281)))), 0.0f);
       _5244 = _5240.x;
       _5245 = _5240.y;
@@ -4908,7 +5100,6 @@ void main(
         _5654 = min(60000.0f, ((_5645 * (_5635 / _5641)) + (_5565 * (_5555 / _5561))));
         [branch]
         if (_5621 < 1.0f) {
-          // [sem: _3__36__0__0__g_glareSourceSpecularPrev_sampleLod]
           _5659 = __3__36__0__0__g_glareSourceSpecularPrev.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_5608, _5609), 0.0f);
           _5666 = min(0.0f, (-0.0f - _5659.x));  // [sem: _3__36__0__0__g_glareSourceSpecularPrev_sampleLod_derived]
           _5667 = min(0.0f, (-0.0f - _5659.y));  // [sem: _3__36__0__0__g_glareSourceSpecularPrev_sampleLod_derived]
@@ -5003,6 +5194,24 @@ void main(
         _5796 = _5775;
         _5797 = _5776;
       }
+      // RenoDX: >>> [Patch: FoliageFinalAO] [Version: 1.16.00]
+      // Description: Applies RenoDX foliage ambient-occlusion darkening to the final direct-lit scene
+      //              color for foliage stencil materials (stencil ids 12..18). Vanilla leaves the
+      //              direct sun contribution on foliage almost entirely unoccluded, so dense canopies
+      //              read flat and over-bright. The screen-space AO term is blended in proportionally
+      //              to how directly lit the pixel is, taken from the shadow-map colour, so already
+      //              shadowed foliage is not darkened twice. Gated by FOLIAGE_AO_STRENGTH; at 0 the
+      //              block does not execute, and the lerp keeps the multiplier at exactly 1.0 for
+      //              fully shadowed pixels.
+      if (FOLIAGE_AO_STRENGTH > 0.0f && ((uint)(_121 - 12) < 7u)) {
+        half4 _rndx_shadow = __3__36__0__0__g_sceneShadowColor.Load(int3(_103, _105, 0));
+        float _rndx_directRatio = saturate(dot(float3(_rndx_shadow.xyz), float3(0.333f, 0.333f, 0.333f)));
+        float _rndx_ao = lerp(1.0f, float(_959.x), _rndx_directRatio * FOLIAGE_AO_STRENGTH);
+        _5795 *= _rndx_ao;
+        _5796 *= _rndx_ao;
+        _5797 *= _rndx_ao;
+      }
+      // RenoDX: <<< [Patch: FoliageFinalAO]
       __3__38__0__1__g_sceneColorUAV[int2(_103, _105)] = float4(_5795, _5796, _5797, 1.0f);
     }
   }

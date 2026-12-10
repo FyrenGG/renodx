@@ -1,3 +1,8 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Imports "../shared.h" for the effective RenoDX option gates and injected constants used below.
+#include "../shared.h"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 Texture3D<float4> __3__36__0__0__g_texFroxel : register(t143, space36);
 
 Texture2D<float4> __3__36__0__0__g_sceneColor : register(t17, space36);
@@ -793,7 +798,6 @@ float4 main(
   _64 = _tileSizeAndInvSize.y;
   _71 = _tileSizeAndInvSize.z;
   _72 = _tileSizeAndInvSize.w;
-  // [sem: _3__36__0__0__g_velocityTile_sampleLod]
   _78 = __3__36__0__0__g_velocityTile.SampleLevel(__0__4__0__0__g_staticPointClamp, float2(saturate(_71 * min(((_63 * TEXCOORD.x) + ((_35 + -0.5f) * 0.5f)), _63)), saturate(min(((_64 * TEXCOORD.y) + ((frac(frac(dot(float2((_30 + 32.665f), (_31 + 11.815f)), float2(0.06711056f, 0.00583715f))) * 52.982918f) + -0.5f) * 0.5f)), _64) * _72)), 0.0f);
   _84 = _textureSizeAndInvSize.y;
   _85 = _textureSizeAndInvSize.x;
@@ -878,7 +882,6 @@ float4 main(
     } else {
       _275 = (log2((_254 * 0.04351966f) + 1.0f) * 17.673004f);
     }
-    // [sem: _3__36__0__0__g_texFroxel_sampleLod]
     _279 = __3__36__0__0__g_texFroxel.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(TEXCOORD.x, TEXCOORD.y, (_275 / _251)), 0.0f);
     if (_279.w < 0.9f) {
       _290 = min((((saturate(_193 * 1e-05f) * 98.0f) + 2.0f) * (1.0f - sqrt(_279.w))), 2.2f);
@@ -947,19 +950,41 @@ float4 main(
     _378 = _372 * 4.0f;
     _379 = TEXCOORD.x - _377;
     _380 = TEXCOORD.y - _378;
-    // [sem: _3__36__0__0__g_glareResult_sampleLod]
     _382 = __3__36__0__0__g_glareResult.SampleLevel(__0__4__0__0__g_staticBilinearBlackBorder, float2(_379, _380), 0.0f);
     _386 = _377 + TEXCOORD.x;
-    // [sem: _3__36__0__0__g_glareResult_sampleLod]
     _387 = __3__36__0__0__g_glareResult.SampleLevel(__0__4__0__0__g_staticBilinearBlackBorder, float2(_386, _380), 0.0f);
     _391 = _378 + TEXCOORD.y;
-    // [sem: _3__36__0__0__g_glareResult_sampleLod]
     _392 = __3__36__0__0__g_glareResult.SampleLevel(__0__4__0__0__g_staticBilinearBlackBorder, float2(_379, _391), 0.0f);
-    // [sem: _3__36__0__0__g_glareResult_sampleLod]
     _396 = __3__36__0__0__g_glareResult.SampleLevel(__0__4__0__0__g_staticBilinearBlackBorder, float2(_386, _391), 0.0f);
-    _407 = (((_387.z + _382.z) + _392.z) + _396.z) / _375;
-    _410 = (((_387.y + _382.y) + _392.y) + _396.y) / _375;
-    _413 = (((_387.x + _382.x) + _392.x) + _396.x) / _375;
+    // RenoDX: >>> [Patch: BloomExposureDecodeMatch] [Version: 1.16.00]
+    // Description: The glare/bloom buffer is written pre-multiplied by whatever exposure value the
+    //              histogram/auto-exposure pass used when it encoded it, and this pass divides that
+    //              factor back out. The native path always divides by the instantaneous exposure
+    //              (_exposure0.x). When the RenoDX improved auto-exposure path is active the encode
+    //              side uses the slow/filtered exposure instead, so dividing by the instantaneous
+    //              value here leaves a mismatched scale and bloom visibly pumps or flickers as the
+    //              exposure adapts. This block selects the matching slow-filtered exposure
+    //              (_exposure4.z, floored to avoid a divide by zero) whenever the improved
+    //              auto-exposure path is enabled, and falls back to the untouched native
+    //              _exposure0.x otherwise.
+    float _bloomDecodeExp = (IMPROVED_AUTO_EXPOSURE >= 1) ? max(_exposure4.z, 0.001f) : _exposure0.x;
+    _407 = (((_387.z + _382.z) + _392.z) + _396.z) / _bloomDecodeExp;
+    _410 = (((_387.y + _382.y) + _392.y) + _396.y) / _bloomDecodeExp;
+    _413 = (((_387.x + _382.x) + _392.x) + _396.x) / _bloomDecodeExp;
+    // RenoDX: <<< [Patch: BloomExposureDecodeMatch]
+
+    // RenoDX: >>> [Patch: BloomStrength] [Version: 1.16.00]
+    // Description: Scales the decoded bloom/glare contribution before it is mixed into the scene
+    //              colour so the effect's overall intensity becomes user controllable. The scale is
+    //              1.0 at the default setting, which reproduces the native bloom amount exactly,
+    //              and 0.0 removes bloom entirely.
+    {
+      float _bloomScale = BLOOM_STRENGTH;
+      _407 *= _bloomScale;
+      _410 *= _bloomScale;
+      _413 *= _bloomScale;
+    }
+    // RenoDX: <<< [Patch: BloomStrength]
     _418 = ((((_410 * 0.33951f) + (_413 * 0.61312f)) + (_407 * 0.04737f)) * 0.25f) + _364;
     _425 = ((((_410 * 0.91636f) + (_413 * 0.0702f)) + (_407 * 0.01345f)) * 0.25f) + _365;
     _432 = ((((_410 * 0.10958f) + (_413 * 0.02062f)) + (_407 * 0.8698f)) * 0.25f) + _366;
@@ -1040,35 +1065,51 @@ float4 main(
     _718 = _372 * _172;
     _719 = -0.0f - _717;
     _720 = -0.0f - _718;
-    // [sem: _3__36__0__0__g_glareResult_sampleLod]
     _722 = __3__36__0__0__g_glareResult.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(TEXCOORD.x, TEXCOORD.y), 0.0f);
-    _726 = _722.x / _375;
-    _727 = _722.y / _375;
-    _728 = _722.z / _375;
+    // RenoDX: >>> [Patch: BloomExposureDecodeMatch] [Version: 1.16.00]
+    // Description: High-motion branch counterpart of the bloom decode fix. The glare/bloom buffer is
+    //              stored pre-multiplied by the exposure value used when it was encoded, and this
+    //              pass divides that factor back out. The native path always divides by the instantaneous
+    //              exposure (_exposure0.x); when the RenoDX improved auto-exposure path is active the
+    //              encode side uses the slow/filtered exposure, so the native divisor leaves a
+    //              mismatched scale and bloom pumps as the exposure adapts. This block selects the
+    //              matching slow-filtered exposure (_exposure4.z, floored to avoid a divide by zero)
+    //              when the improved auto-exposure path is enabled and otherwise keeps the native
+    //              _exposure0.x divisor.
+    float _bloomDecodeExp2 = (IMPROVED_AUTO_EXPOSURE >= 1) ? max(_exposure4.z, 0.001f) : _exposure0.x;
+    _726 = _722.x / _bloomDecodeExp2;
+    _727 = _722.y / _bloomDecodeExp2;
+    _728 = _722.z / _bloomDecodeExp2;
+    // RenoDX: <<< [Patch: BloomExposureDecodeMatch]
+
+    // RenoDX: >>> [Patch: BloomStrength] [Version: 1.16.00]
+    // Description: High-motion branch counterpart of the bloom intensity control. Scales the decoded
+    //              bloom/glare contribution before it is mixed into the scene colour. The scale is
+    //              1.0 at the default setting, reproducing the native bloom amount exactly, and 0.0
+    //              removes bloom entirely.
+    {
+      float _bloomScale2 = BLOOM_STRENGTH;
+      _726 *= _bloomScale2;
+      _727 *= _bloomScale2;
+      _728 *= _bloomScale2;
+    }
+    // RenoDX: <<< [Patch: BloomStrength]
     if ((_189 * _189) > (_368 * 0.4f)) {
       _743 = _35 * 0.25f;
       _744 = (1.0f - _35) * 0.25f;
-      // [sem: _3__36__0__0__g_sceneColor_sampleLod]
       _762 = __3__36__0__0__g_sceneColor.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(min(max(((_717 * _743) + TEXCOORD.x), _709), _715), min(max(((_718 * _743) + TEXCOORD.y), _710), _716)), 0.0f);
-      // [sem: _3__36__0__0__g_sceneColor_sampleLod]
       _766 = __3__36__0__0__g_sceneColor.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(min(max(((_744 * _719) + TEXCOORD.x), _709), _715), min(max(((_744 * _720) + TEXCOORD.y), _710), _716)), 0.0f);
       _775 = (_35 + 1.0f) * 0.25f;
       _776 = (2.0f - _35) * 0.25f;
-      // [sem: _3__36__0__0__g_sceneColor_sampleLod]
       _793 = __3__36__0__0__g_sceneColor.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(min(max(((_717 * _775) + TEXCOORD.x), _709), _715), min(max(((_718 * _775) + TEXCOORD.y), _710), _716)), 0.0f);
-      // [sem: _3__36__0__0__g_sceneColor_sampleLod]
       _800 = __3__36__0__0__g_sceneColor.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(min(max(((_776 * _719) + TEXCOORD.x), _709), _715), min(max(((_776 * _720) + TEXCOORD.y), _710), _716)), 0.0f);
       _809 = (_35 + 2.0f) * 0.25f;
       _810 = (3.0f - _35) * 0.25f;
-      // [sem: _3__36__0__0__g_sceneColor_sampleLod]
       _827 = __3__36__0__0__g_sceneColor.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(min(max(((_717 * _809) + TEXCOORD.x), _709), _715), min(max(((_718 * _809) + TEXCOORD.y), _710), _716)), 0.0f);
-      // [sem: _3__36__0__0__g_sceneColor_sampleLod]
       _834 = __3__36__0__0__g_sceneColor.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(min(max(((_810 * _719) + TEXCOORD.x), _709), _715), min(max(((_810 * _720) + TEXCOORD.y), _710), _716)), 0.0f);
       _843 = (_35 + 3.0f) * 0.25f;
       _844 = (4.0f - _35) * 0.25f;
-      // [sem: _3__36__0__0__g_sceneColor_sampleLod]
       _861 = __3__36__0__0__g_sceneColor.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(min(max(((_717 * _843) + TEXCOORD.x), _709), _715), min(max(((_718 * _843) + TEXCOORD.y), _710), _716)), 0.0f);
-      // [sem: _3__36__0__0__g_sceneColor_sampleLod]
       _868 = __3__36__0__0__g_sceneColor.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(min(max(((_844 * _719) + TEXCOORD.x), _709), _715), min(max(((_844 * _720) + TEXCOORD.y), _710), _716)), 0.0f);
       _1988 = ((((((((_766.x + _762.x) + _793.x) + _800.x) + _827.x) + _834.x) + _861.x) + _868.x) * 0.125f);
       _1989 = ((((((((_766.y + _762.y) + _793.y) + _800.y) + _827.y) + _834.y) + _861.y) + _868.y) * 0.125f);
@@ -1083,7 +1124,6 @@ float4 main(
       _893 = (uint)(_892);
       _895 = ((_893 & 1) == 0);
       if (!_895) {
-        // [sem: _3__36__0__0__g_distortionOffsetHalf_load]
         _904 = __3__36__0__0__g_distortionOffsetHalf.Load(int3(((int)((uint)(((float)((uint)((uint)(_881)))) * 0.5f))), ((int)((uint)(((float)((uint)((uint)(_882)))) * 0.5f))), 0));
         _909 = (_904.x + _887);
         _910 = _904.y;  // [sem: _3__36__0__0__g_distortionOffsetHalf_load_derived]
@@ -1094,7 +1134,6 @@ float4 main(
       _911 = _910 - (_889 * _884.y);
       _913 = ((_893 & 2) == 0);
       if (!_913) {
-        // [sem: _3__36__0__0__g_distortionOffsetQuarter_load]
         _922 = __3__36__0__0__g_distortionOffsetQuarter.Load(int3(((int)((uint)(((float)((uint)((uint)(_881)))) * 0.25f))), ((int)((uint)(((float)((uint)((uint)(_882)))) * 0.25f))), 0));
         _928 = (_922.x + _909);
         _929 = (_922.y + _911);
@@ -1134,7 +1173,6 @@ float4 main(
       _1009 = __3__36__0__0__g_velocity.Load(int3(_1007, _1008, 0));  // [sem: _3__36__0__0__g_velocity_load]
       _1012 = _1009.x * _28;
       if (!_895) {
-        // [sem: _3__36__0__0__g_distortionOffsetHalf_load]
         _1022 = __3__36__0__0__g_distortionOffsetHalf.Load(int3(((int)((uint)(((float)((uint)((uint)(_1007)))) * 0.5f))), ((int)((uint)(((float)((uint)((uint)(_1008)))) * 0.5f))), 0));
         _1027 = (_1022.x + _1012);
         _1028 = _1022.y;  // [sem: _3__36__0__0__g_distortionOffsetHalf_load_derived]
@@ -1144,7 +1182,6 @@ float4 main(
       }
       _1029 = _1028 - (_889 * _1009.y);
       if (!_913) {
-        // [sem: _3__36__0__0__g_distortionOffsetQuarter_load]
         _1038 = __3__36__0__0__g_distortionOffsetQuarter.Load(int3(((int)((uint)(((float)((uint)((uint)(_1007)))) * 0.25f))), ((int)((uint)(((float)((uint)((uint)(_1008)))) * 0.25f))), 0));
         _1044 = (_1038.x + _1027);
         _1045 = (_1038.y + _1029);
@@ -1181,7 +1218,6 @@ float4 main(
       _1121 = __3__36__0__0__g_velocity.Load(int3(_1119, _1120, 0));  // [sem: _3__36__0__0__g_velocity_load]
       _1124 = _1121.x * _28;
       if (!_895) {
-        // [sem: _3__36__0__0__g_distortionOffsetHalf_load]
         _1134 = __3__36__0__0__g_distortionOffsetHalf.Load(int3(((int)((uint)(((float)((uint)((uint)(_1119)))) * 0.5f))), ((int)((uint)(((float)((uint)((uint)(_1120)))) * 0.5f))), 0));
         _1139 = (_1134.x + _1124);
         _1140 = _1134.y;  // [sem: _3__36__0__0__g_distortionOffsetHalf_load_derived]
@@ -1191,7 +1227,6 @@ float4 main(
       }
       _1141 = _1140 - (_889 * _1121.y);
       if (!_913) {
-        // [sem: _3__36__0__0__g_distortionOffsetQuarter_load]
         _1150 = __3__36__0__0__g_distortionOffsetQuarter.Load(int3(((int)((uint)(((float)((uint)((uint)(_1119)))) * 0.25f))), ((int)((uint)(((float)((uint)((uint)(_1120)))) * 0.25f))), 0));
         _1156 = (_1150.x + _1139);
         _1157 = (_1150.y + _1141);
@@ -1236,7 +1271,6 @@ float4 main(
       _1255 = __3__36__0__0__g_velocity.Load(int3(_1253, _1254, 0));  // [sem: _3__36__0__0__g_velocity_load]
       _1258 = _1255.x * _28;
       if (!_895) {
-        // [sem: _3__36__0__0__g_distortionOffsetHalf_load]
         _1268 = __3__36__0__0__g_distortionOffsetHalf.Load(int3(((int)((uint)(((float)((uint)((uint)(_1253)))) * 0.5f))), ((int)((uint)(((float)((uint)((uint)(_1254)))) * 0.5f))), 0));
         _1273 = (_1268.x + _1258);
         _1274 = _1268.y;  // [sem: _3__36__0__0__g_distortionOffsetHalf_load_derived]
@@ -1246,7 +1280,6 @@ float4 main(
       }
       _1275 = _1274 - (_889 * _1255.y);
       if (!_913) {
-        // [sem: _3__36__0__0__g_distortionOffsetQuarter_load]
         _1284 = __3__36__0__0__g_distortionOffsetQuarter.Load(int3(((int)((uint)(((float)((uint)((uint)(_1253)))) * 0.25f))), ((int)((uint)(((float)((uint)((uint)(_1254)))) * 0.25f))), 0));
         _1290 = (_1284.x + _1273);
         _1291 = (_1284.y + _1275);
@@ -1281,7 +1314,6 @@ float4 main(
       _1360 = __3__36__0__0__g_velocity.Load(int3(_1358, _1359, 0));  // [sem: _3__36__0__0__g_velocity_load]
       _1363 = _1360.x * _28;
       if (!_895) {
-        // [sem: _3__36__0__0__g_distortionOffsetHalf_load]
         _1373 = __3__36__0__0__g_distortionOffsetHalf.Load(int3(((int)((uint)(((float)((uint)((uint)(_1358)))) * 0.5f))), ((int)((uint)(((float)((uint)((uint)(_1359)))) * 0.5f))), 0));
         _1378 = (_1373.x + _1363);
         _1379 = _1373.y;  // [sem: _3__36__0__0__g_distortionOffsetHalf_load_derived]
@@ -1291,7 +1323,6 @@ float4 main(
       }
       _1380 = _1379 - (_889 * _1360.y);
       if (!_913) {
-        // [sem: _3__36__0__0__g_distortionOffsetQuarter_load]
         _1389 = __3__36__0__0__g_distortionOffsetQuarter.Load(int3(((int)((uint)(((float)((uint)((uint)(_1358)))) * 0.25f))), ((int)((uint)(((float)((uint)((uint)(_1359)))) * 0.25f))), 0));
         _1395 = (_1389.x + _1378);
         _1396 = (_1389.y + _1380);
@@ -1336,7 +1367,6 @@ float4 main(
       _1494 = __3__36__0__0__g_velocity.Load(int3(_1492, _1493, 0));  // [sem: _3__36__0__0__g_velocity_load]
       _1497 = _1494.x * _28;
       if (!_895) {
-        // [sem: _3__36__0__0__g_distortionOffsetHalf_load]
         _1507 = __3__36__0__0__g_distortionOffsetHalf.Load(int3(((int)((uint)(((float)((uint)((uint)(_1492)))) * 0.5f))), ((int)((uint)(((float)((uint)((uint)(_1493)))) * 0.5f))), 0));
         _1512 = (_1507.x + _1497);
         _1513 = _1507.y;  // [sem: _3__36__0__0__g_distortionOffsetHalf_load_derived]
@@ -1346,7 +1376,6 @@ float4 main(
       }
       _1514 = _1513 - (_889 * _1494.y);
       if (!_913) {
-        // [sem: _3__36__0__0__g_distortionOffsetQuarter_load]
         _1523 = __3__36__0__0__g_distortionOffsetQuarter.Load(int3(((int)((uint)(((float)((uint)((uint)(_1492)))) * 0.25f))), ((int)((uint)(((float)((uint)((uint)(_1493)))) * 0.25f))), 0));
         _1529 = (_1523.x + _1512);
         _1530 = (_1523.y + _1514);
@@ -1381,7 +1410,6 @@ float4 main(
       _1599 = __3__36__0__0__g_velocity.Load(int3(_1597, _1598, 0));  // [sem: _3__36__0__0__g_velocity_load]
       _1602 = _1599.x * _28;
       if (!_895) {
-        // [sem: _3__36__0__0__g_distortionOffsetHalf_load]
         _1612 = __3__36__0__0__g_distortionOffsetHalf.Load(int3(((int)((uint)(((float)((uint)((uint)(_1597)))) * 0.5f))), ((int)((uint)(((float)((uint)((uint)(_1598)))) * 0.5f))), 0));
         _1617 = (_1612.x + _1602);
         _1618 = _1612.y;  // [sem: _3__36__0__0__g_distortionOffsetHalf_load_derived]
@@ -1391,7 +1419,6 @@ float4 main(
       }
       _1619 = _1618 - (_889 * _1599.y);
       if (!_913) {
-        // [sem: _3__36__0__0__g_distortionOffsetQuarter_load]
         _1628 = __3__36__0__0__g_distortionOffsetQuarter.Load(int3(((int)((uint)(((float)((uint)((uint)(_1597)))) * 0.25f))), ((int)((uint)(((float)((uint)((uint)(_1598)))) * 0.25f))), 0));
         _1634 = (_1628.x + _1617);
         _1635 = (_1628.y + _1619);
@@ -1435,7 +1462,6 @@ float4 main(
       _1733 = __3__36__0__0__g_velocity.Load(int3(_1731, _1732, 0));  // [sem: _3__36__0__0__g_velocity_load]
       _1736 = _1733.x * _28;
       if (!_895) {
-        // [sem: _3__36__0__0__g_distortionOffsetHalf_load]
         _1746 = __3__36__0__0__g_distortionOffsetHalf.Load(int3(((int)((uint)(((float)((uint)((uint)(_1731)))) * 0.5f))), ((int)((uint)(((float)((uint)((uint)(_1732)))) * 0.5f))), 0));
         _1751 = (_1746.x + _1736);
         _1752 = _1746.y;  // [sem: _3__36__0__0__g_distortionOffsetHalf_load_derived]
@@ -1445,7 +1471,6 @@ float4 main(
       }
       _1753 = _1752 - (_889 * _1733.y);
       if (!_913) {
-        // [sem: _3__36__0__0__g_distortionOffsetQuarter_load]
         _1762 = __3__36__0__0__g_distortionOffsetQuarter.Load(int3(((int)((uint)(((float)((uint)((uint)(_1731)))) * 0.25f))), ((int)((uint)(((float)((uint)((uint)(_1732)))) * 0.25f))), 0));
         _1768 = (_1762.x + _1751);
         _1769 = (_1762.y + _1753);
@@ -1480,7 +1505,6 @@ float4 main(
       _1838 = __3__36__0__0__g_velocity.Load(int3(_1836, _1837, 0));  // [sem: _3__36__0__0__g_velocity_load]
       _1841 = _1838.x * _28;
       if (!_895) {
-        // [sem: _3__36__0__0__g_distortionOffsetHalf_load]
         _1851 = __3__36__0__0__g_distortionOffsetHalf.Load(int3(((int)((uint)(((float)((uint)((uint)(_1836)))) * 0.5f))), ((int)((uint)(((float)((uint)((uint)(_1837)))) * 0.5f))), 0));
         _1856 = (_1851.x + _1841);
         _1857 = _1851.y;  // [sem: _3__36__0__0__g_distortionOffsetHalf_load_derived]
@@ -1490,7 +1514,6 @@ float4 main(
       }
       _1858 = _1857 - (_889 * _1838.y);
       if (!_913) {
-        // [sem: _3__36__0__0__g_distortionOffsetQuarter_load]
         _1867 = __3__36__0__0__g_distortionOffsetQuarter.Load(int3(((int)((uint)(((float)((uint)((uint)(_1836)))) * 0.25f))), ((int)((uint)(((float)((uint)((uint)(_1837)))) * 0.25f))), 0));
         _1873 = (_1867.x + _1856);
         _1874 = (_1867.y + _1858);

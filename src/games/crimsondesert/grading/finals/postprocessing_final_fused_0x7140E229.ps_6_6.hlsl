@@ -97,6 +97,14 @@ cbuffer __3__35__0__0__SceneConstantBuffer : register(b15, space35) {
   float _sceneConstantDummy : packoffset(c172.w);
 };
 
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Reuses this shader's native SceneConstantBuffer time field, imports the shared tonemap declarations consumed by the fused final grading path, and begins suppressing the duplicate native exposure declaration.
+#define RENODX_TONEMAP_EXTERNAL_SCENE_CONSTANT_BUFFER 1
+#define RENODX_TONEMAP_SCENE_TIME_W _time.w
+#include "../tonemap.hlsli"
+#if 0 // Provided by tonemap.hlsli
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 cbuffer __3__35__0__0__ExposureConstantBuffer : register(b30, space35) {
   float4 _exposure0 : packoffset(c000.x);
   float4 _exposure1 : packoffset(c001.x);
@@ -104,7 +112,15 @@ cbuffer __3__35__0__0__ExposureConstantBuffer : register(b30, space35) {
   float4 _exposure3 : packoffset(c003.x);
   float4 _exposure4 : packoffset(c004.x);
 };
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Closes suppression of the native ExposureConstantBuffer so any intervening unrelated native declarations remain live.
+#endif
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
 
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Begins suppressing native GlobalPushConstants because tonemap.hlsli provides the ABI-compatible live declaration consumed by the fused final grading path.
+#if 0 // Provided by tonemap.hlsli
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
 cbuffer __3__1__0__0__GlobalPushConstants : register(b0, space1) {
   float4 _postProcessParams : packoffset(c000.x);
   float4 _postProcessParams1 : packoffset(c001.x);
@@ -121,6 +137,10 @@ cbuffer __3__1__0__0__GlobalPushConstants : register(b0, space1) {
   int _nightToneParm : packoffset(c012.x);
   int3 _padding : packoffset(c012.y);
 };
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Closes suppression of native GlobalPushConstants so the following unrelated native declarations remain live.
+#endif
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
 
 SamplerState __0__4__0__0__g_staticBilinearClamp : register(s3, space4);
 
@@ -329,8 +349,18 @@ float4 main(
     _124 = _101;
     _125 = _103;
   }
+  // RenoDX: >>> [Patch: FinalChromaticAberration] [Version: 1.16.00]
+  // Description: Scales only the native red/blue chromatic-aberration offsets between the unchanged center sample and native shifted samples. The effective scalar is 1 when RenoDX is Off, preserving the native offsets.
+  _124 = lerp(_101, _124, CUSTOM_CHROMATIC_ABERRATION);
+  _125 = lerp(_103, _125, CUSTOM_CHROMATIC_ABERRATION);
+  // RenoDX: <<< [Patch: FinalChromaticAberration]
+
   _127 = _slopeParams.w;
-  if (_127 > 0.0f) {
+  // RenoDX: >>> [Patch: CustomFilmGrainGate] [Version: 1.16.00]
+  // Description: Keeps the native film-grain branch enabled only when its native strength is positive and RenoDX custom film grain is not selected. RenoDX Off clears the custom type flag, restoring the native condition.
+  bool vanilla_film_grain = (_slopeParams.w > 0.0f) && CUSTOM_FILM_GRAIN_TYPE == 0;
+  if (vanilla_film_grain) {
+  // RenoDX: <<< [Patch: CustomFilmGrainGate]
     _134 = _time.x;
     _135 = ((TEXCOORD.y + 4.0f) * (TEXCOORD.x + 4.0f)) * _134;
     _136 = _135 * 0.7692308f;
@@ -367,67 +397,37 @@ float4 main(
   _215 = _185 * _204;
   _217 = _185 * _205;
   _219 = _185 * _206;
-  _233 = exp2(log2(max(0.0f, (_208 + (_215 * max(0.0f, (((_169 * 1.70505f) - (_170 * 0.62179f)) - (_171 * 0.08326f))))))) * _212);
-  _234 = exp2(log2(max(0.0f, (_209 + (_217 * max(0.0f, (((_170 * 1.1408f) - (_169 * 0.13026f)) - (_171 * 0.01055f))))))) * _213);
-  _235 = exp2(log2(max(0.0f, ((_219 * max(0.0f, (((_169 * -0.024f) - (_170 * 0.12897f)) + (_171 * 1.15297f)))) + _210))) * _214);
-  _236 = _powerParams.w;
-  _237 = dot(float3(_233, _234, _235), float3(0.212671f, 0.71516f, 0.072169f));
-  _244 = ((_233 - _237) * _236) + _237;
-  _245 = ((_234 - _237) * _236) + _237;
-  _246 = ((_235 - _237) * _236) + _237;
-  _249 = __3__36__0__0__g_depth.Sample(__0__4__0__0__g_staticPointBlackBorder, float2(_99, _100));  // [sem: _3__36__0__0__g_depth_sample]
-  if (!or((_249.x < 1e-07f), (_249.x == 1.0f))) {
-    _255 = _postProcessParams.z;
-    _257 = select((_255 >= 1.0f), 1.0f, 0.25f);
-    _265 = __3__36__0__0__g_sceneColor.Load(int3(_179, ((int)((uint)((uint)(_180)) + (uint)(-1))), 0));  // [sem: _3__36__0__0__g_sceneColor_load]
-    _270 = __3__36__0__0__g_sceneColor.Load(int3(((int)((uint)((uint)(_179)) + (uint)(-1))), _180, 0));  // [sem: _3__36__0__0__g_sceneColor_load]
-    _275 = __3__36__0__0__g_sceneColor.Load(int3(((int)((uint)((uint)(_179)) + (uint)(1))), _180, 0));  // [sem: _3__36__0__0__g_sceneColor_load]
-    _280 = __3__36__0__0__g_sceneColor.Load(int3(_179, ((int)((uint)((uint)(_180)) + (uint)(1))), 0));  // [sem: _3__36__0__0__g_sceneColor_load]
-    _317 = exp2(log2(max(0.0f, ((_215 * max(0.0f, (((_265.x * 1.70505f) - (_265.y * 0.62179f)) - (_265.z * 0.08326f)))) + _208))) * _212);
-    _318 = exp2(log2(max(0.0f, ((_217 * max(0.0f, (((_265.y * 1.1408f) - (_265.x * 0.13026f)) - (_265.z * 0.01055f)))) + _209))) * _213);
-    _319 = exp2(log2(max(0.0f, ((_219 * max(0.0f, (((_265.x * -0.024f) - (_265.y * 0.12897f)) + (_265.z * 1.15297f)))) + _210))) * _214);
-    _320 = dot(float3(_317, _318, _319), float3(0.212671f, 0.71516f, 0.072169f));
-    _325 = ((_318 - _320) * _236) + _320;
-    _359 = exp2(log2(max(0.0f, ((_215 * max(0.0f, (((_270.x * 1.70505f) - (_270.y * 0.62179f)) - (_270.z * 0.08326f)))) + _208))) * _212);
-    _360 = exp2(log2(max(0.0f, ((_217 * max(0.0f, (((_270.y * 1.1408f) - (_270.x * 0.13026f)) - (_270.z * 0.01055f)))) + _209))) * _213);
-    _361 = exp2(log2(max(0.0f, ((_219 * max(0.0f, (((_270.x * -0.024f) - (_270.y * 0.12897f)) + (_270.z * 1.15297f)))) + _210))) * _214);
-    _362 = dot(float3(_359, _360, _361), float3(0.212671f, 0.71516f, 0.072169f));
-    _367 = ((_360 - _362) * _236) + _362;
-    _401 = exp2(log2(max(0.0f, ((_215 * max(0.0f, (((_275.x * 1.70505f) - (_275.y * 0.62179f)) - (_275.z * 0.08326f)))) + _208))) * _212);
-    _402 = exp2(log2(max(0.0f, ((_217 * max(0.0f, (((_275.y * 1.1408f) - (_275.x * 0.13026f)) - (_275.z * 0.01055f)))) + _209))) * _213);
-    _403 = exp2(log2(max(0.0f, ((_219 * max(0.0f, (((_275.x * -0.024f) - (_275.y * 0.12897f)) + (_275.z * 1.15297f)))) + _210))) * _214);
-    _404 = dot(float3(_401, _402, _403), float3(0.212671f, 0.71516f, 0.072169f));
-    _409 = ((_402 - _404) * _236) + _404;
-    _443 = exp2(log2(max(0.0f, ((_215 * max(0.0f, (((_280.x * 1.70505f) - (_280.y * 0.62179f)) - (_280.z * 0.08326f)))) + _208))) * _212);
-    _444 = exp2(log2(max(0.0f, ((_217 * max(0.0f, (((_280.y * 1.1408f) - (_280.x * 0.13026f)) - (_280.z * 0.01055f)))) + _209))) * _213);
-    _445 = exp2(log2(max(0.0f, ((_219 * max(0.0f, (((_280.x * -0.024f) - (_280.y * 0.12897f)) + (_280.z * 1.15297f)))) + _210))) * _214);
-    _446 = dot(float3(_443, _444, _445), float3(0.212671f, 0.71516f, 0.072169f));
-    _451 = ((_444 - _446) * _236) + _446;
-    _459 = max(max(_245, _325), max(max(_367, _409), _451));
-    _466 = sqrt(saturate(min(min(min(_245, _325), min(min(_367, _409), _451)), (1.0f - _459)) * (1.0f / _459))) * (-1.0f / (((1.0f - _257) * 8.0f) + (_257 * 5.0f)));
-    _469 = 1.0f / ((_466 * 4.0f) + 1.0f);
-    _478 = (_404 + (_362 + _320)) + _446;
-    _498 = saturate(((_466 * (_478 + (((((_359 - _362) + (_317 - _320)) + (_401 - _404)) + (_443 - _446)) * _236))) + _244) * _469) - _244;
-    _499 = saturate(((_466 * (((_367 + _325) + _409) + _451)) + _245) * _469) - _245;
-    _500 = saturate(((_466 * (_478 + (((((_361 - _362) + (_319 - _320)) + (_403 - _404)) + (_445 - _446)) * _236))) + _246) * _469) - _246;
-    _505 = 1.0f - dot(float3(abs(_498), abs(_499), abs(_500)), float3(0.212671f, 0.71516f, 0.072169f));
-    _506 = _505 * _505;
-    _507 = _506 * _506;
-    _508 = _507 * _507;
-    _516 = ((_508 * _498) + _244);
-    _517 = ((_508 * _499) + _245);
-    _518 = ((_508 * _500) + _246);
-  } else {
-    _516 = _244;
-    _517 = _245;
-    _518 = _246;
+  // RenoDX: >>> [Patch: FusedFinalTonemapReplace] [Version: 1.13.00]
+  // Description: This standalone-final permutation inlines the vanilla tonemap pipeline directly in the final pass and runs it unconditionally on the raw scene color, so an unreplaced permutation renders the whole screen with the vanilla look whenever the game selects it. This block replaces everything from the color-matrix grade through the per-permutation tone curve and output transform with the shared TonemapReplacer. The vanilla screen fade that was fused with the curve output is re-emitted below so the untouched downstream suite - wash, user brightness and contrast, user gamma, color-blind matrix where present, vignette, letterbox, and the alpha passthrough - keeps running unchanged on the replaced color.
+  float3 _rndx_tonemapped_color = TonemapReplacer(float3(_169, _170, _171));
+  // RenoDX: <<< [Patch: FusedFinalTonemapReplace]
+  // RenoDX: >>> [Patch: FusedFinalSharpening] [Version: 1.13.00]
+  // Description: The standalone final pass is where RenoDX RCAS sharpening runs, but this fused permutation tonemaps inside the final pass itself, so no completed final-color texture exists to sample neighbor pixels from. Reconstruct the four RCAS neighbor taps by sampling the raw scene color one texel away in each direction and pass each tap through the same TonemapReplacer applied to the center pixel, then run the shared RCAS resolve. The fused vanilla sharpener, where this permutation carried one, was removed together with the replaced tonemap segment above. The neighbor taps are centered on the native screen-shift UV float2(_99, _100), the UV the center color was sampled at, so the taps stay aligned with the center while the shift is active (the UV equals TEXCOORD when it is not).
+  if (CUSTOM_SHARPENING_TYPE == 1 && CUSTOM_SHARPENING > 0.f) {
+    uint _rndx_scene_w, _rndx_scene_h;
+    __3__36__0__0__g_sceneColor.GetDimensions(_rndx_scene_w, _rndx_scene_h);
+    float2 _rndx_texel = 1.0f / float2(_rndx_scene_w, _rndx_scene_h);
+    float3 _rndx_tap_b = TonemapReplacer(__3__36__0__0__g_sceneColor.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_99, _100) + float2(0.0f, -_rndx_texel.y), 0).rgb);
+    float3 _rndx_tap_d = TonemapReplacer(__3__36__0__0__g_sceneColor.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_99, _100) + float2(-_rndx_texel.x, 0.0f), 0).rgb);
+    float3 _rndx_tap_f = TonemapReplacer(__3__36__0__0__g_sceneColor.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_99, _100) + float2(_rndx_texel.x, 0.0f), 0).rgb);
+    float3 _rndx_tap_h = TonemapReplacer(__3__36__0__0__g_sceneColor.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_99, _100) + float2(0.0f, _rndx_texel.y), 0).rgb);
+    _rndx_tonemapped_color = ApplyRCASTaps(_rndx_tonemapped_color, _rndx_tap_b, _rndx_tap_d, _rndx_tap_f, _rndx_tap_h);
   }
-  _520 = _etcParams.w;
-  _522 = 1.0f - abs(_520);
-  _526 = saturate(_520);  // [sem: _520_sat]
-  _527 = (_522 * _516) + _526;
-  _528 = (_522 * _517) + _526;
-  _529 = (_522 * _518) + _526;
+  // RenoDX: <<< [Patch: FusedFinalSharpening]
+  // RenoDX: >>> [Patch: FusedFinalFilmGrain] [Version: 1.13.00]
+  // Description: The standalone final pass is where RenoDX custom film grain runs. This fused permutation is the visible final output whenever it draws, so apply the custom film grain to the tonemapped color here, in the same pipeline position the slim standalone finals apply it. The vanilla film grain earlier in this shader stays under the CustomFilmGrainGate patch and only runs when custom grain is off.
+  if (CUSTOM_FILM_GRAIN_TYPE != 0) {
+    _rndx_tonemapped_color = renodx::effects::ApplyFilmGrain(_rndx_tonemapped_color, TEXCOORD, CUSTOM_RANDOM, CUSTOM_FILM_GRAIN_STRENGTH * 0.03f);
+  }
+  // RenoDX: <<< [Patch: FusedFinalFilmGrain]
+  // RenoDX: >>> [Patch: FusedFinalFadeRestore] [Version: 1.13.00]
+  // Description: Re-emits the vanilla screen-fade lines that were fused with the replaced tone curve so the downstream final-output suite consumes the replaced color through the original variables.
+  _522 = 1.0f - abs(_etcParams.w);
+  _526 = saturate(_etcParams.w);
+  _527 = (_522 * saturate(_rndx_tonemapped_color.x)) + _526;
+  _528 = (_522 * saturate(_rndx_tonemapped_color.y)) + _526;
+  _529 = (_522 * saturate(_rndx_tonemapped_color.z)) + _526;
+  // RenoDX: <<< [Patch: FusedFinalFadeRestore]
   _531 = _colorGradingParams.w;
   if (_531 > 0.0f) {
     _534 = saturate(_531);  // [sem: _531_sat]
@@ -469,7 +469,10 @@ float4 main(
   }
   _639 = abs(_588);
   _640 = abs(_589 + -1.0f);
-  _644 = saturate(1.0f - ((_636 * _623) * dot(float2(_639, _640), float2(_639, _640))));  // [sem: expr_sat]
+  // RenoDX: >>> [Patch: FinalVignetteStrength] [Version: 1.16.00]
+  // Description: The native final pass derives its vignette attenuation from _postProcessParams.x and the squared screen-space radius. This block multiplies only that native coefficient by CUSTOM_VIGNETTE so the control scales the existing vignette without changing its center, falloff equation, saturation, or output routing. CUSTOM_VIGNETTE resolves to 1 when RenoDX is Off, restoring the native expression.
+  _644 = saturate(1.0f - ((_636 * _623 * CUSTOM_VIGNETTE) * dot(float2(_639, _640), float2(_639, _640))));  // [sem: expr_sat]
+  // RenoDX: <<< [Patch: FinalVignetteStrength]
   _654 = exp2(log2(_644 * exp2(log2(max(0.0f, (_560 + -0.8359375f)) / (18.851562f - (_560 * 18.6875f))) * 6.277395f)) * 0.15930176f);
   _655 = exp2(log2(_644 * exp2(log2(max(0.0f, (_561 + -0.8359375f)) / (18.851562f - (_561 * 18.6875f))) * 6.277395f)) * 0.15930176f);
   _656 = exp2(log2(_644 * exp2(log2(max(0.0f, (_562 + -0.8359375f)) / (18.851562f - (_562 * 18.6875f))) * 6.277395f)) * 0.15930176f);
@@ -479,5 +482,10 @@ float4 main(
   SV_Target.y = select(_689, exp2(log2((1.0f / ((_655 * 18.6875f) + 1.0f)) * ((_655 * 18.851562f) + 0.8359375f)) * 78.84375f), 0.0f);
   SV_Target.z = select(_689, exp2(log2((1.0f / ((_656 * 18.6875f) + 1.0f)) * ((_656 * 18.851562f) + 0.8359375f)) * 78.84375f), 0.0f);
   SV_Target.w = _104;
+
+  // RenoDX: >>> [Patch: FinalizePostProcessHDR] [Version: 1.13.00]
+  // Description: Runs the shared HDR finalizer after the native output has been assembled so enabled RenoDX display adjustments are applied once. Its effective controls are neutral when RenoDX is Off.
+  SV_Target.xyz = FinalizeHDR(SV_Target.xyz, _sunDirection.y, _moonDirection.y);
+  // RenoDX: <<< [Patch: FinalizePostProcessHDR]
   return SV_Target;
 }

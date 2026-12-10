@@ -1,3 +1,8 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 2.04.08]
+// Description: Imports the Fine Particle Fix helpers; this declaration changes no native output by itself.
+#include "fine_particle_fix.hlsl"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 struct EffectUberStandardStruct {
   uint _materialFlags;
   uint _materialFlags2;
@@ -398,6 +403,10 @@ OutputSignature main(
   uint SV_InstanceID : SV_InstanceID,
   uint SV_VertexID : SV_VertexID
 ) {
+  // RenoDX: >>> [Patch: FineParticleFix] [Version: 2.04.08]
+  // Description: Hand-over for a sprite the fix draws as a glint; left unset, the sprite is drawn as the game draws it.
+  FineParticleGlint _renodxGlint = (FineParticleGlint)0;
+  // RenoDX: <<< [Patch: FineParticleFix]
   float4 SV_Position;
   float4 TEXCOORD_1;
   float4 TEXCOORD_2;
@@ -1613,7 +1622,7 @@ OutputSignature main(
   } else {
     _207 = false;
   }
-  _214 = select(and(((_185 & 16) != 0), (!_207)), ((int)((uint)((uint)(_198)) + (uint)((uint)(SV_InstanceID ^ -1)))), SV_InstanceID);
+  _214 = select((((_185 & 16) != 0) && (!_207)), ((int)((uint)((uint)(_198)) + (uint)((uint)(SV_InstanceID ^ -1)))), SV_InstanceID);
   if ((uint)_198 > (uint)_214) {
     bool __defer_216_224 = false;
     if ((uint16_t)_195 < (uint16_t)2) {
@@ -1641,7 +1650,7 @@ OutputSignature main(
       _244 = ((int)((uint)((float)((uint)((uint)((uint)(_214)) / (uint)((uint)(_196)))))));
       _245 = ((int)((uint)((uint)(_214)) % (uint)((uint)(_196))));
     }
-    if (and(_207, ((uint)_244 < (uint)_182))) {
+    if (_207 && ((uint)_244 < (uint)_182)) {
       _252 = __3__37__0__0__particleSortedLocalIndexBuffer[((int)((uint)((uint)(_244)) + (uint)((uint)(_179))))];
       _254 = _252;
     } else {
@@ -1658,7 +1667,7 @@ OutputSignature main(
     } else {
       _271 = false;
     }
-    if (!and(((_185 & 2048) != 0), ((_244 & 1) != 0))) {
+    if (!(((_185 & 2048) != 0) && ((_244 & 1) != 0))) {
       if (_187) {
         _291 = ((int)(uint)((int)((uint)((int)(_263) + (int)(-((int)(!_189)))) <= (uint)_262)));
       } else {
@@ -1680,7 +1689,7 @@ OutputSignature main(
         _306 = (uint)((uint)(_305)) >> 16;
         _308 = ((_295 & -2120548352) == -2146959360);
         if (_193) {
-          if (and(_308, ((_306 & 32776) == 32776))) {
+          if (_308 && ((_306 & 32776) == 32776)) {
             _318 = ((_306 & 403) == 0);
           } else {
             _318 = false;
@@ -1984,7 +1993,7 @@ OutputSignature main(
                 _739 = _735;
                 _740 = ((uint)_244 < (uint)((int)(_182) + (int)(-2)));
               } else {
-                _731 = or(_713, (_727 == 0));
+                _731 = _713 || (_727 == 0);
                 if (!((uint)_727 < (uint)((int)(_728) + (int)(-2)))) {
                   _735 = _731;
                   _739 = _735;
@@ -2124,7 +2133,7 @@ OutputSignature main(
                 _1014 = (((((float(_927) * _947) + (_776 * _960)) + (float(_934) * _956)) + (float(_941) * _952)) * 0.16666666f);
                 _1015 = (((((float(_928) * _947) + (_777 * _960)) + (float(_935) * _956)) + (float(_942) * _952)) * 0.16666666f);
               }
-              if (or(((uint)_182 < (uint)3), and(_187, ((uint)_728 < (uint)3)))) {
+              if (((uint)_182 < (uint)3) || (_187 && ((uint)_728 < (uint)3))) {
                 _1082 = (lerp(_378, _791, _234));  // [sem: blended]
                 _1083 = (lerp(_379, _792, _234));  // [sem: blended]
                 _1084 = (lerp(_380, _793, _234));  // [sem: blended]
@@ -2251,7 +2260,7 @@ OutputSignature main(
                   _1258 = _1230;
                 }
               }
-              if (and((_297 != 0), (_297 != 6))) {
+              if ((_297 != 0) && (_297 != 6)) {
                 _1264 = abs(dot(float3(_1158, _1159, _1160), float3(_1167, _1168, _1169)));
                 _1267 = (_1169 * _1159) - (_1168 * _1160);
                 _1270 = (_1167 * _1160) - (_1169 * _1158);
@@ -2267,7 +2276,7 @@ OutputSignature main(
                 _1290 = _1281 * _1289;
                 _1291 = _1284 * _1289;
                 _1292 = _1287 * _1289;
-                if (and(((_185 & 16777216) == 0), (_1264 > 0.98f))) {
+                if (((_185 & 16777216) == 0) && (_1264 > 0.98f)) {
                   _1299 = (1.0f - _1264) * 50.0f;
                   _1414 = (_1276 * _1299);
                   _1415 = (_1277 * _1299);
@@ -2377,8 +2386,7 @@ OutputSignature main(
               _2162 = ((_1427 * _1416) + _1084);
               _2163 = _711;
             } else {
-              _1437 = or(((uint)SV_VertexID < (uint)2), (SV_VertexID == 4));
-              // [sem: expr_sat]
+              _1437 = ((uint)SV_VertexID < (uint)2) || (SV_VertexID == 4);
               _1444 = saturate(((float)((uint)((uint)((uint)(_245)) + (uint)((uint)(((int)(uint)(_1437)) ^ 1))))) / ((float)((uint16_t)(_195))));
               _1446 = __3__37__0__0__particleBuffer[_303]._particleRightWithScale.x;
               _1447 = __3__37__0__0__particleBuffer[_303]._particleRightWithScale.y;
@@ -2425,7 +2433,7 @@ OutputSignature main(
               _1526 = mad(float(_1487), _1516, mad(float(_1482), _1515, (_1514 * float(_1477)))) + (_1496 - _329);
               _1527 = mad(float(_1488), _1516, mad(float(_1483), _1515, (_1514 * float(_1478)))) + (_1497 - _330);
               _1528 = mad(float(_1489), _1516, mad(float(_1484), _1515, (_1514 * float(_1479)))) + (_1498 - _331);
-              if (and(_187, (_262 == 0))) {
+              if (_187 && (_262 == 0)) {
                 _1596 = ((_378 * 2.0f) - _1526);
                 _1597 = ((_379 * 2.0f) - _1527);
                 _1598 = ((_380 * 2.0f) - _1528);
@@ -2460,7 +2468,7 @@ OutputSignature main(
               _1602 = _1598 - _1528;
               _1603 = _1597 - _1527;
               _1604 = _1596 - _1526;
-              if (and(_187, ((uint)_262 < (uint)_1599))) {
+              if (_187 && ((uint)_262 < (uint)_1599)) {
                 _1612 = (uint)((uint)((int)min((uint)(((int)((uint)((uint)(_244)) + (uint)(2)))), (uint)(_231)))) + (uint)((uint)(_179));
                 _1614 = __3__37__0__0__particleBuffer[_1612]._emitterRightWithScale.x;
                 _1615 = __3__37__0__0__particleBuffer[_1612]._emitterRightWithScale.y;
@@ -2513,7 +2521,7 @@ OutputSignature main(
                 _1698 = _1683;
                 _1699 = _1682;
               }
-              if (and(_187, ((uint)_263 < (uint)3))) {
+              if (_187 && ((uint)_263 < (uint)3)) {
                 _1792 = _1697;
                 _1793 = _1698;
                 _1794 = _1699;
@@ -2521,7 +2529,7 @@ OutputSignature main(
                 _1796 = (lerp(_379, _1527, _1444));  // [sem: blended]
                 _1797 = (lerp(_380, _1528, _1444));  // [sem: blended]
               } else {
-                if (and(_187, ((uint)_1599 <= (uint)_262))) {
+                if (_187 && ((uint)_1599 <= (uint)_262)) {
                   _1723 = ((_1526 - _378) + _1673);
                   _1724 = ((_1527 - _379) + _1674);
                   _1725 = ((_1528 - _380) + _1675);
@@ -2624,7 +2632,7 @@ OutputSignature main(
                 _1915 = _126;
                 _1916 = _126;
               }
-              if (and((_297 != 0), (_297 != 6))) {
+              if ((_297 != 0) && (_297 != 6)) {
                 _1923 = (_1806 * _1793) - (_1805 * _1794);
                 _1926 = (_1804 * _1794) - (_1806 * _1792);
                 _1929 = (_1805 * _1792) - (_1804 * _1793);
@@ -2746,7 +2754,7 @@ OutputSignature main(
             _2060 = __3__37__0__0__gpuEmitterRenderConstantsBuffer[_30]._cameraDistanceMin;
             if (!(_2060 <= 0.0f)) {
               _2064 = _fadeoutDistance;
-              if (!or(((_185 & 16384) != 0), (_2064 < 0.01f))) {
+              if (!(((_185 & 16384) != 0) || (_2064 < 0.01f))) {
                 _2076 = saturate((_707 - _2060) / max(0.001f, (_2060 * 2.0f)));  // [sem: expr_sat]
               } else {
                 _2076 = 1.0f;  // [sem: expr_sat]
@@ -2761,8 +2769,16 @@ OutputSignature main(
               _2090 = __3__37__0__0__gpuEmitterConstantsBuffer[_30]._pivotOffset.z;
               _2095 = __3__37__0__0__gpuEmitterRenderConstantsBuffer[_30]._fixedParticleScaleRatio;
               _2099 = (float(_2095) * (_707 + -1.0f)) + 1.0f;
-              _2101 = ((_2088 + _490) * _399) * _2099;
-              _2103 = ((_2089 + _491) * _403) * _2099;
+              // RenoDX: >>> [Patch: FineParticleFix] [Version: 2.04.08]
+              // Description: Works out the sprite's on-screen width and height in render pixels from its size, its distance and the render height, and scales its two corner terms by what the fix returns (1 when the sprite is left alone). The pivot is not scaled, so a glint stays centred where the game centres the sprite. The boost is the value the game hands the pixel shader in TEXCOORD14.x. An emitter that feeds the volumetric fog (rendering flag 65536) is passed as not self-lit, which leaves it alone: its pixel shader adds to the fog for every pixel drawn.
+              float _renodxDepth = dot(float3(_viewProjRelativeNoJitter[3].x, _viewProjRelativeNoJitter[3].y, _viewProjRelativeNoJitter[3].z), float3(_378, _379, _380)) + _viewProjRelativeNoJitter[3].w;
+              float _renodxPixelsPerUnit = length(float3(_viewProjRelativeNoJitter[1].x, _viewProjRelativeNoJitter[1].y, _viewProjRelativeNoJitter[1].z)) * _bufferSizeAndInvSize.y * 0.5f / max(_renodxDepth, 1e-4f);
+              float2 _renodxSize = float2(abs(_399) * length(float3(_687, _688, _689)), abs(_403) * length(float3(_690, _691, _692))) * abs(_2099) * _renodxPixelsPerUnit;
+              float _renodxBoost = ((_185 & 65536) != 0) ? 0.0f : max(select((__3__37__0__0__gpuEmitterConstantsBuffer[_30]._emissiveLightPreset < 0.0f), 1.0f, 0.0f), __3__37__0__0__gpuEmitterConstantsBuffer[_30]._emissiveAdaptationRatio);
+              float2 _renodxScale = FineParticleEnlarge(_renodxSize, _renodxBoost, float2(_490, _491), __3__37__0__0__particleBuffer[_256]._particleID, __3__37__0__0__particleBuffer[_256]._elapsedTime, _renodxGlint);
+              _2101 = ((_2088 + (_490 * _renodxScale.x)) * _399) * _2099;
+              _2103 = ((_2089 + (_491 * _renodxScale.y)) * _403) * _2099;
+              // RenoDX: <<< [Patch: FineParticleFix]
               _2105 = (((((((float)((uint16_t)(_46))) * 1.5259022e-05f) * (_63 - _59)) + _59) + _2090) * float(_385)) * _2099;
               _2115 = mad(_693, _2105, mad(_690, _2103, (_2101 * _687))) + _378;
               _2116 = mad(_694, _2105, mad(_691, _2103, (_2101 * _688))) + _379;
@@ -2924,7 +2940,7 @@ OutputSignature main(
             _2186 = half(mad(_2155, _121, mad(_2151, _109, (_2147 * _103))));
             _2187 = half(mad(_2156, _121, mad(_2152, _109, (_2148 * _103))));
             _2188 = half(mad(_2157, _121, mad(_2153, _109, (_2149 * _103))));
-            if (and(((_143 & 1) != 0), ((_176 & 262144) != 0))) {
+            if (((_143 & 1) != 0) && ((_176 & 262144) != 0)) {
               _2215 = frac(_2146);
             } else {
               _2215 = _2146;
@@ -2981,7 +2997,7 @@ OutputSignature main(
               _2340 = _2261;
             }
             _2341 = _2333 & 127;
-            if (and((_2341 != 127), (_2340 != -1))) {
+            if ((_2341 != 127) && (_2340 != -1)) {
               __0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_2340 < (uint)65000), _2340, 0))) + (uint)(0))))].GetDimensions(_2354.x, _2354.y);
               _2363 = __0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_2340 < (uint)65000), _2340, 0))) + (uint)(0))))].SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((_2329 * 0.9921875f) + 0.00390625f), ((((float)((uint)((uint)((uint)(_2341)) + (uint)((uint)(select((_2334 != 0), 0, _2331)))))) + 0.5f) / ((float)((uint)(_2354.y))))), 0.0f);
               _2369 = _2363.x;
@@ -3005,7 +3021,7 @@ OutputSignature main(
               _2393 = _2261;
             }
             _2394 = _2386 & 127;
-            if (and((_2394 != 127), (_2393 != -1))) {
+            if ((_2394 != 127) && (_2393 != -1)) {
               __0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_2393 < (uint)65000), _2393, 0))) + (uint)(0))))].GetDimensions(_2407.x, _2407.y);
               _2416 = __0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_2393 < (uint)65000), _2393, 0))) + (uint)(0))))].SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((_2329 * 0.9921875f) + 0.00390625f), ((((float)((uint)((uint)((uint)(_2394)) + (uint)((uint)(select((_2387 != 0), 0, _2383)))))) + 0.5f) / ((float)((uint)(_2407.y))))), 0.0f);
               _2421 = _2416.x;
@@ -3040,7 +3056,7 @@ OutputSignature main(
               _2457 = _2261;
             }
             _2458 = _2450 & 127;
-            if (and((_2458 != 127), (_2457 != -1))) {
+            if ((_2458 != 127) && (_2457 != -1)) {
               __0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_2457 < (uint)65000), _2457, 0))) + (uint)(0))))].GetDimensions(_2471.x, _2471.y);
               _2480 = __0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_2457 < (uint)65000), _2457, 0))) + (uint)(0))))].SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((_2448 * 0.9921875f) + 0.00390625f), ((((float)((uint)((uint)((uint)(_2458)) + (uint)((uint)(select((_2451 != 0), 0, _2442)))))) + 0.5f) / ((float)((uint)(_2471.y))))), 0.0f);
               _2486 = _2480.x;
@@ -3070,7 +3086,7 @@ OutputSignature main(
               _2512 = _2261;
             }
             _2513 = _2505 & 127;
-            if (and((_2513 != 127), (_2512 != -1))) {
+            if ((_2513 != 127) && (_2512 != -1)) {
               __0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_2512 < (uint)65000), _2512, 0))) + (uint)(0))))].GetDimensions(_2526.x, _2526.y);
               _2535 = __0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_2512 < (uint)65000), _2512, 0))) + (uint)(0))))].SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((_2502 * 0.9921875f) + 0.00390625f), ((((float)((uint)((uint)((uint)(_2513)) + (uint)((uint)(select((_2506 != 0), 0, _2496)))))) + 0.5f) / ((float)((uint)(_2526.y))))), 0.0f);
               _2541 = _2535.x;
@@ -3102,15 +3118,12 @@ OutputSignature main(
             _2571 = __3__37__0__0__gpuEmitterConstantsBuffer[_30]._emissiveLightPreset;
             _2573 = __3__37__0__0__gpuEmitterConstantsBuffer[_30]._curveBeginOffset;
             _2574 = WaveReadLaneFirst(_2551);
-            // [sem: bindlessParameters_EffectUberStandard_load]
             _2581 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2574 < (uint)170000), _2574, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._materialFlags;
             _2582 = WaveReadLaneFirst(_2581);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
             _2583 = WaveReadLaneFirst(_2551);
-            // [sem: bindlessParameters_EffectUberStandard_load]
             _2590 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2583 < (uint)170000), _2583, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._materialFlags2;
             _2591 = WaveReadLaneFirst(_2590);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
             _2592 = WaveReadLaneFirst(_2551);
-            // [sem: bindlessParameters_EffectUberStandard_load]
             _2599 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2592 < (uint)170000), _2592, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._fresnelAlphaSpline;
             _2600 = WaveReadLaneFirst(_2599);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
             _2601 = _2600 & 128;
@@ -3121,14 +3134,13 @@ OutputSignature main(
               _2607 = _2261;
             }
             _2608 = _2600 & 127;
-            if (and((_2608 != 127), (_2607 != -1))) {
+            if ((_2608 != 127) && (_2607 != -1)) {
               __0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_2607 < (uint)65000), _2607, 0))) + (uint)(0))))].GetDimensions(_2621.x, _2621.y);
               _2633 = (((float4)(__0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_2607 < (uint)65000), _2607, 0))) + (uint)(0))))].SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((_2215 * 0.9921875f) + 0.00390625f), ((((float)((uint)((uint)((uint)(_2608)) + (uint)((uint)(select((_2601 != 0), 0, _2573)))))) + 0.5f) / ((float)((uint)(_2621.y))))), 0.0f))).x);
             } else {
               _2633 = 1.0f;
             }
             _2634 = WaveReadLaneFirst(_2551);
-            // [sem: bindlessParameters_EffectUberStandard_load]
             _2641 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2634 < (uint)170000), _2634, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._alphaTestSpline;
             _2642 = WaveReadLaneFirst(_2641);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
             _2643 = _2642 & 128;
@@ -3139,14 +3151,13 @@ OutputSignature main(
               _2649 = _2261;
             }
             _2650 = _2642 & 127;
-            if (and((_2650 != 127), (_2649 != -1))) {
+            if ((_2650 != 127) && (_2649 != -1)) {
               __0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_2649 < (uint)65000), _2649, 0))) + (uint)(0))))].GetDimensions(_2663.x, _2663.y);
               _2675 = (((float4)(__0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_2649 < (uint)65000), _2649, 0))) + (uint)(0))))].SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((_2215 * 0.9921875f) + 0.00390625f), ((((float)((uint)((uint)((uint)(_2650)) + (uint)((uint)(select((_2643 != 0), 0, _2573)))))) + 0.5f) / ((float)((uint)(_2663.y))))), 0.0f))).x);
             } else {
               _2675 = 1.0f;
             }
             _2676 = WaveReadLaneFirst(_2551);
-            // [sem: bindlessParameters_EffectUberStandard_load]
             _2683 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2676 < (uint)170000), _2676, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._sceneDistortionIntensitySpline;
             _2684 = WaveReadLaneFirst(_2683);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
             _2685 = _2684 & 128;
@@ -3157,28 +3168,24 @@ OutputSignature main(
               _2691 = _2261;
             }
             _2692 = _2684 & 127;
-            if (and((_2692 != 127), (_2691 != -1))) {
+            if ((_2692 != 127) && (_2691 != -1)) {
               __0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_2691 < (uint)65000), _2691, 0))) + (uint)(0))))].GetDimensions(_2705.x, _2705.y);
               _2717 = (((float4)(__0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_2691 < (uint)65000), _2691, 0))) + (uint)(0))))].SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((_2215 * 0.9921875f) + 0.00390625f), ((((float)((uint)((uint)((uint)(_2692)) + (uint)((uint)(select((_2685 != 0), 0, _2573)))))) + 0.5f) / ((float)((uint)(_2705.y))))), 0.0f))).x);
             } else {
               _2717 = 1.0f;
             }
             _2718 = WaveReadLaneFirst(_2551);
-            // [sem: bindlessParameters_EffectUberStandard_load]
             _2725 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2718 < (uint)170000), _2718, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._sceneDistortionIntensity;
             _2726 = WaveReadLaneFirst(_2725);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
             _2727 = _2726 * _2717;
             _2728 = WaveReadLaneFirst(_2551);
-            // [sem: bindlessParameters_EffectUberStandard_load]
             _2735 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2728 < (uint)170000), _2728, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._selfDistortionIntensity;
             _2736 = WaveReadLaneFirst(_2735);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
             _2738 = WaveReadLaneFirst(_2551);
-            // [sem: bindlessParameters_EffectUberStandard_load]
             _2745 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2738 < (uint)170000), _2738, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._alphaTest;
             _2746 = WaveReadLaneFirst(_2745);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
             _2747 = _2746 * _2675;
             _2748 = WaveReadLaneFirst(_2551);
-            // [sem: bindlessParameters_EffectUberStandard_load]
             _2755 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2748 < (uint)170000), _2748, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._fresnelAlpha;
             _2756 = WaveReadLaneFirst(_2755);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
             _2758 = select(((_2225 * 0.003921569f) < 0.04045f), (_2225 * 0.000303527f), exp2(log2((_2225 * 0.003717127f) + 0.052132703f) * 2.4f)) * _137;
@@ -3186,16 +3193,13 @@ OutputSignature main(
             _2760 = select(((_2230 * 0.003921569f) < 0.04045f), (_2230 * 0.000303527f), exp2(log2((_2230 * 0.003717127f) + 0.052132703f) * 2.4f)) * _139;
             if (!((_2591 & 2) == 0)) {
               _2764 = WaveReadLaneFirst(_2551);
-              // [sem: bindlessParameters_EffectUberStandard_load]
               _2771 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2764 < (uint)170000), _2764, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._targetColorLerpRatio;
               _2772 = WaveReadLaneFirst(_2771);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
               _2773 = WaveReadLaneFirst(_2551);
-              // [sem: bindlessParameters_EffectUberStandard_load]
               _2780 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2773 < (uint)170000), _2773, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._targetEmissiveColor;
               _2781 = WaveReadLaneFirst(_2780);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
               _2790 = _2571 * 0.003921569f;
               _2794 = WaveReadLaneFirst(_2551);
-              // [sem: bindlessParameters_EffectUberStandard_load]
               _2801 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2794 < (uint)170000), _2794, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._targetBaseColor;
               _2802 = WaveReadLaneFirst(_2801);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
               _2835 = select((_2434 <= 0.0031308f), (_2434 * 12.92f), (((pow(_2434, 0.41666666f)) * 1.055f) + -0.055f));
@@ -3224,15 +3228,12 @@ OutputSignature main(
             _2898 = (_2760 * _2220) * _2886;
             if (!((_2591 & 1) == 0)) {
               _2902 = WaveReadLaneFirst(_2551);
-              // [sem: bindlessParameters_EffectUberStandard_load]
               _2909 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2902 < (uint)170000), _2902, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._emissiveIntensityExponent;
               _2910 = WaveReadLaneFirst(_2909);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
               _2913 = WaveReadLaneFirst(_2551);
-              // [sem: bindlessParameters_EffectUberStandard_load]
               _2920 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2913 < (uint)170000), _2913, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._fadeRatioScale;
               _2921 = WaveReadLaneFirst(_2920);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
               _2922 = WaveReadLaneFirst(_2551);
-              // [sem: bindlessParameters_EffectUberStandard_load]
               _2929 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2922 < (uint)170000), _2922, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._fadeRatioScaleSpline;
               _2930 = WaveReadLaneFirst(_2929);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
               _2931 = _2930 & 128;
@@ -3243,7 +3244,7 @@ OutputSignature main(
                 _2937 = _2261;
               }
               _2938 = _2930 & 127;
-              if (and((_2938 != 127), (_2937 != -1))) {
+              if ((_2938 != 127) && (_2937 != -1)) {
                 __0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_2937 < (uint)65000), _2937, 0))) + (uint)(0))))].GetDimensions(_2951.x, _2951.y);
                 _2963 = (((float4)(__0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_2937 < (uint)65000), _2937, 0))) + (uint)(0))))].SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((_163 * 1.5139809e-05f) + 0.00390625f), ((((float)((uint)((uint)((uint)(_2938)) + (uint)((uint)(select((_2931 != 0), 0, _2573)))))) + 0.5f) / ((float)((uint)(_2951.y))))), 0.0f))).x);
               } else {
@@ -3287,11 +3288,9 @@ OutputSignature main(
                 _3020 = _3005;
               }
               _3021 = WaveReadLaneFirst(_2551);
-              // [sem: bindlessParameters_EffectUberStandard_load]
               _3028 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_3021 < (uint)170000), _3021, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._offsetDirScale;
               _3029 = WaveReadLaneFirst(_3028);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
               _3030 = WaveReadLaneFirst(_2551);
-              // [sem: bindlessParameters_EffectUberStandard_load]
               _3037 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_3030 < (uint)170000), _3030, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._offsetDirScaleSpline;
               _3038 = WaveReadLaneFirst(_3037);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
               _3039 = _3038 & 128;
@@ -3302,7 +3301,7 @@ OutputSignature main(
                 _3045 = _2261;
               }
               _3046 = _3038 & 127;
-              if (and((_3046 != 127), (_3045 != -1))) {
+              if ((_3046 != 127) && (_3045 != -1)) {
                 __0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_3045 < (uint)65000), _3045, 0))) + (uint)(0))))].GetDimensions(_3059.x, _3059.y);
                 _3071 = (((float4)(__0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_3045 < (uint)65000), _3045, 0))) + (uint)(0))))].SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((_2215 * 0.9921875f) + 0.00390625f), ((((float)((uint)((uint)((uint)(_3046)) + (uint)((uint)(select((_3039 != 0), 0, _2573)))))) + 0.5f) / ((float)((uint)(_3059.y))))), 0.0f))).x);
               } else {
@@ -3318,7 +3317,6 @@ OutputSignature main(
               _3082 = _2162;
             }
             _3083 = WaveReadLaneFirst(_2551);
-            // [sem: bindlessParameters_EffectUberStandard_load]
             _3090 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_3083 < (uint)170000), _3083, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._depthOffset;
             _3091 = WaveReadLaneFirst(_3090);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
             if (_3091 > 0.0f) {
@@ -3753,6 +3751,15 @@ OutputSignature main(
   TEXCOORD_25.z = _3301;
   TEXCOORD_25.w = _3302;
   SV_ShadingRate = (uint)(_3303);
+  // RenoDX: >>> [Patch: FineParticleFix] [Version: 2.04.08]
+  // Description: Hands a glint to the pixel shader in outputs it does not otherwise read (see fine_particle_fix.hlsl).
+  if (_renodxGlint.width > 0.0f) {
+    TEXCOORD_25.x = _renodxGlint.position.x;
+    TEXCOORD_25.y = _renodxGlint.position.y;
+    TEXCOORD_25.z = -_renodxGlint.width;
+    TEXCOORD_14.y = _renodxGlint.glow;
+  }
+  // RenoDX: <<< [Patch: FineParticleFix]
   OutputSignature output_signature = { SV_Position, TEXCOORD_1, TEXCOORD_2, TEXCOORD_3, TEXCOORD_4, TEXCOORD_5, TEXCOORD_6, TEXCOORD_9, TEXCOORD_10, TEXCOORD_11, TEXCOORD_12, TEXCOORD_13, TEXCOORD_14, TEXCOORD_15, TEXCOORD_23, TEXCOORD_25, SV_ShadingRate };
   return output_signature;
 }

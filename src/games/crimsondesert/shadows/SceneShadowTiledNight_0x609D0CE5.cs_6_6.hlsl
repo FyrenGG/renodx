@@ -1,3 +1,8 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Imports the shared RenoDX option macros required by Contact Micro Shadows; this declaration changes no native output by itself.
+#include "../shared.h"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 Texture3D<float2> __3__36__0__0__g_FASTNoise3D : register(t231, space36);
 
 Texture2D<float4> __3__36__0__0__g_terrainShadowDepth : register(t47, space36);
@@ -172,6 +177,15 @@ SamplerComparisonState __3__40__0__0__g_samplerShadow : register(s0, space40);
 // DXIL FirstbitHi: returns bit position counting from MSB (leading zeros count)
 uint firstbithigh_msb(int value) { return (value == 0) ? 0xFFFFFFFF : (31u - firstbithigh(value)); }
 uint firstbithigh_msb(uint value) { return (value == 0) ? 0xFFFFFFFF : (31u - firstbithigh(value)); }
+// RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+// Description: Pulls in the shared depth-bias micro detail shadow helper used by the contact
+//              shadow region later in this shader. The include sits here rather than at the top
+//              of the file because the helper references the shader-local resource and cbuffer
+//              declarations above it. The helper returns its input unchanged when Contact Micro
+//              Shadows is Off, so pulling it in adds no behavior on the vanilla path.
+#include "micro_detail_shadows.hlsli"
+#include "micro_detail_shadows_previous.hlsli"
+// RenoDX: <<< [Patch: ContactMicroShadowsFamily]
 
 [numthreads(8, 8, 1)]
 void main(
@@ -180,6 +194,22 @@ void main(
   uint3 SV_GroupThreadID : SV_GroupThreadID,
   uint SV_GroupIndex : SV_GroupIndex
 ) {
+    // RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+    // Description: Zero-initialized carrier variables for the contact-shadow ray direction and ray
+    //              origin used by the micro detail shadow helper later in this shader. The native
+    //              temporaries they copy are only assigned inside the shadow-evaluation gate that
+    //              follows; reading those raw temporaries at the helper call site outside the gate
+    //              compiles to undefined values on the gate's skip edge (phi-undef in DXIL). The
+    //              helper call is gated on the same condition, so the zero fallbacks are never
+    //              actually marched; they exist so every control path carries defined values. These
+    //              are storage only and do not affect any native computation.
+    float _rndxMicroDirX = 0.0f;
+    float _rndxMicroDirY = 0.0f;
+    float _rndxMicroDirZ = 0.0f;
+    float _rndxMicroWorldPosX = 0.0f;
+    float _rndxMicroWorldPosY = 0.0f;
+    float _rndxMicroWorldPosZ = 0.0f;
+    // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
   int4 _31;
   int _32;
   int _33;
@@ -1164,7 +1194,6 @@ void main(
       _1499 = (uint)((uint)(_166)) << 2;
       _1500 = (uint)((uint)(_1499)) + (uint)(51);
       _1502 = (uint)((uint)(_1500)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _1511 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_1502)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_57)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_1502)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_58)))) & 127), (_1500 & 31), 0));
       _1514 = _1492 * 4.0f;
       _1516 = _1493 * 4.0f;
@@ -1173,19 +1202,16 @@ void main(
       _1527 = _1496 - _824;
       _1533 = (uint)((uint)((int)(_1499) | (int)(1))) + (uint)(51);
       _1535 = (uint)((uint)(_1533)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _1544 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_1535)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_57)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_1535)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_58)))) & 127), (_1533 & 28), 0));
       _1551 = ((_1544.x * _1514) - _1497) + _1494;
       _1552 = ((_1544.y * _1516) - _1498) + _1495;
       _1564 = (uint)((uint)((int)(_1499) | (int)(2))) + (uint)(51);
       _1566 = (uint)((uint)(_1564)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _1575 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_1566)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_57)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_1566)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_58)))) & 127), (_1564 & 29), 0));
       _1582 = ((_1575.x * _1514) - _1497) + _1494;
       _1583 = ((_1575.y * _1516) - _1498) + _1495;
       _1595 = (uint)((uint)((int)(_1499) | (int)(3))) + (uint)(51);
       _1597 = (uint)((uint)(_1595)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _1606 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_1597)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_57)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_1597)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_58)))) & 127), (_1595 & 30), 0));
       _1613 = ((_1606.x * _1514) - _1497) + _1494;
       _1614 = ((_1606.y * _1516) - _1498) + _1495;
@@ -1209,134 +1235,102 @@ void main(
       _849 = (uint)((uint)(_166)) << 4;
       _850 = (uint)((uint)(_849)) + (uint)(51);
       _852 = (uint)((uint)(_850)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _861 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_852)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_57)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_852)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_58)))) & 127), (_850 & 19), 0));
       _864 = _847 * 2.0f;
       _866 = _848 * 2.0f;
       _870 = ((_861.x * _864) - _847) + _839;
       _871 = ((_861.y * _866) - _848) + _840;
       _877 = _841 - _824;
-      // [sem: _3__36__0__0__g_dynamicShadowColorArray_sampleLod]
       _883 = __3__36__0__0__g_dynamicShadowColorArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_870, _871, _833), 0.0f);
       _888 = (uint)((uint)((int)(_849) | (int)(1))) + (uint)(51);
       _890 = (uint)((uint)(_888)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _899 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_890)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_57)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_890)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_58)))) & 127), (_888 & 20), 0));
       _906 = ((_899.x * _864) - _847) + _839;
       _907 = ((_899.y * _866) - _848) + _840;
-      // [sem: _3__36__0__0__g_dynamicShadowColorArray_sampleLod]
       _916 = __3__36__0__0__g_dynamicShadowColorArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_906, _907, _833), 0.0f);
       _923 = (uint)((uint)((int)(_849) | (int)(2))) + (uint)(51);
       _925 = (uint)((uint)(_923)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _934 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_925)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_57)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_925)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_58)))) & 127), (_923 & 21), 0));
       _941 = ((_934.x * _864) - _847) + _839;
       _942 = ((_934.y * _866) - _848) + _840;
-      // [sem: _3__36__0__0__g_dynamicShadowColorArray_sampleLod]
       _951 = __3__36__0__0__g_dynamicShadowColorArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_941, _942, _833), 0.0f);
       _958 = (uint)((uint)((int)(_849) | (int)(3))) + (uint)(51);
       _960 = (uint)((uint)(_958)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _969 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_960)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_57)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_960)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_58)))) & 127), (_958 & 22), 0));
       _976 = ((_969.x * _864) - _847) + _839;
       _977 = ((_969.y * _866) - _848) + _840;
-      // [sem: _3__36__0__0__g_dynamicShadowColorArray_sampleLod]
       _986 = __3__36__0__0__g_dynamicShadowColorArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_976, _977, _833), 0.0f);
       _993 = (uint)((uint)((int)(_849) | (int)(4))) + (uint)(51);
       _995 = (uint)((uint)(_993)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _1004 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_995)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_57)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_995)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_58)))) & 127), (_993 & 23), 0));
       _1011 = ((_1004.x * _864) - _847) + _839;
       _1012 = ((_1004.y * _866) - _848) + _840;
-      // [sem: _3__36__0__0__g_dynamicShadowColorArray_sampleLod]
       _1021 = __3__36__0__0__g_dynamicShadowColorArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_1011, _1012, _833), 0.0f);
       _1028 = (uint)((uint)((int)(_849) | (int)(5))) + (uint)(51);
       _1030 = (uint)((uint)(_1028)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _1039 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_1030)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_57)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_1030)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_58)))) & 127), (_1028 & 24), 0));
       _1046 = ((_1039.x * _864) - _847) + _839;
       _1047 = ((_1039.y * _866) - _848) + _840;
-      // [sem: _3__36__0__0__g_dynamicShadowColorArray_sampleLod]
       _1056 = __3__36__0__0__g_dynamicShadowColorArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_1046, _1047, _833), 0.0f);
       _1063 = (uint)((uint)((int)(_849) | (int)(6))) + (uint)(51);
       _1065 = (uint)((uint)(_1063)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _1074 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_1065)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_57)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_1065)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_58)))) & 127), (_1063 & 25), 0));
       _1081 = ((_1074.x * _864) - _847) + _839;
       _1082 = ((_1074.y * _866) - _848) + _840;
-      // [sem: _3__36__0__0__g_dynamicShadowColorArray_sampleLod]
       _1091 = __3__36__0__0__g_dynamicShadowColorArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_1081, _1082, _833), 0.0f);
       _1098 = (uint)((uint)((int)(_849) | (int)(7))) + (uint)(51);
       _1100 = (uint)((uint)(_1098)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _1109 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_1100)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_57)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_1100)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_58)))) & 127), (_1098 & 26), 0));
       _1116 = ((_1109.x * _864) - _847) + _839;
       _1117 = ((_1109.y * _866) - _848) + _840;
-      // [sem: _3__36__0__0__g_dynamicShadowColorArray_sampleLod]
       _1126 = __3__36__0__0__g_dynamicShadowColorArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_1116, _1117, _833), 0.0f);
       _1133 = (uint)((uint)((int)(_849) | (int)(8))) + (uint)(51);
       _1135 = (uint)((uint)(_1133)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _1144 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_1135)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_57)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_1135)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_58)))) & 127), (_1133 & 27), 0));
       _1151 = ((_1144.x * _864) - _847) + _839;
       _1152 = ((_1144.y * _866) - _848) + _840;
-      // [sem: _3__36__0__0__g_dynamicShadowColorArray_sampleLod]
       _1161 = __3__36__0__0__g_dynamicShadowColorArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_1151, _1152, _833), 0.0f);
       _1168 = (uint)((uint)((int)(_849) | (int)(9))) + (uint)(51);
       _1170 = (uint)((uint)(_1168)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _1179 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_1170)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_57)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_1170)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_58)))) & 127), (_1168 & 28), 0));
       _1186 = ((_1179.x * _864) - _847) + _839;
       _1187 = ((_1179.y * _866) - _848) + _840;
-      // [sem: _3__36__0__0__g_dynamicShadowColorArray_sampleLod]
       _1196 = __3__36__0__0__g_dynamicShadowColorArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_1186, _1187, _833), 0.0f);
       _1203 = (uint)((uint)((int)(_849) | (int)(10))) + (uint)(51);
       _1205 = (uint)((uint)(_1203)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _1214 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_1205)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_57)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_1205)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_58)))) & 127), (_1203 & 29), 0));
       _1221 = ((_1214.x * _864) - _847) + _839;
       _1222 = ((_1214.y * _866) - _848) + _840;
-      // [sem: _3__36__0__0__g_dynamicShadowColorArray_sampleLod]
       _1231 = __3__36__0__0__g_dynamicShadowColorArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_1221, _1222, _833), 0.0f);
       _1238 = (uint)((uint)((int)(_849) | (int)(11))) + (uint)(51);
       _1240 = (uint)((uint)(_1238)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _1249 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_1240)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_57)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_1240)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_58)))) & 127), (_1238 & 30), 0));
       _1256 = ((_1249.x * _864) - _847) + _839;
       _1257 = ((_1249.y * _866) - _848) + _840;
-      // [sem: _3__36__0__0__g_dynamicShadowColorArray_sampleLod]
       _1266 = __3__36__0__0__g_dynamicShadowColorArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_1256, _1257, _833), 0.0f);
       _1273 = (uint)((uint)((int)(_849) | (int)(12))) + (uint)(51);
       _1275 = (uint)((uint)(_1273)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _1284 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_1275)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_57)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_1275)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_58)))) & 127), (_1273 & 31), 0));
       _1291 = ((_1284.x * _864) - _847) + _839;
       _1292 = ((_1284.y * _866) - _848) + _840;
-      // [sem: _3__36__0__0__g_dynamicShadowColorArray_sampleLod]
       _1301 = __3__36__0__0__g_dynamicShadowColorArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_1291, _1292, _833), 0.0f);
       _1308 = (uint)((uint)((int)(_849) | (int)(13))) + (uint)(51);
       _1310 = (uint)((uint)(_1308)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _1319 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_1310)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_57)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_1310)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_58)))) & 127), (_1308 & 16), 0));
       _1326 = ((_1319.x * _864) - _847) + _839;
       _1327 = ((_1319.y * _866) - _848) + _840;
-      // [sem: _3__36__0__0__g_dynamicShadowColorArray_sampleLod]
       _1336 = __3__36__0__0__g_dynamicShadowColorArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_1326, _1327, _833), 0.0f);
       _1343 = (uint)((uint)((int)(_849) | (int)(14))) + (uint)(51);
       _1345 = (uint)((uint)(_1343)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _1354 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_1345)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_57)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_1345)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_58)))) & 127), (_1343 & 17), 0));
       _1361 = ((_1354.x * _864) - _847) + _839;
       _1362 = ((_1354.y * _866) - _848) + _840;
-      // [sem: _3__36__0__0__g_dynamicShadowColorArray_sampleLod]
       _1371 = __3__36__0__0__g_dynamicShadowColorArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_1361, _1362, _833), 0.0f);
       _1378 = (uint)((uint)((int)(_849) | (int)(15))) + (uint)(51);
       _1380 = (uint)((uint)(_1378)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _1389 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_1380)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_57)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_1380)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_58)))) & 127), (_1378 & 18), 0));
       _1396 = ((_1389.x * _864) - _847) + _839;
       _1397 = ((_1389.y * _866) - _848) + _840;
-      // [sem: _3__36__0__0__g_dynamicShadowColorArray_sampleLod]
       _1407 = __3__36__0__0__g_dynamicShadowColorArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_1396, _1397, _833), 0.0f);
       _1413 = (((((((((((((((saturate(1.0f - ((__3__36__0__0__g_dynamicShadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_906, _907, _833), _877)).x)) + saturate(1.0f - ((__3__36__0__0__g_dynamicShadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_870, _871, _833), _877)).x))) + saturate(1.0f - ((__3__36__0__0__g_dynamicShadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_941, _942, _833), _877)).x))) + saturate(1.0f - ((__3__36__0__0__g_dynamicShadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_976, _977, _833), _877)).x))) + saturate(1.0f - ((__3__36__0__0__g_dynamicShadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_1011, _1012, _833), _877)).x))) + saturate(1.0f - ((__3__36__0__0__g_dynamicShadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_1046, _1047, _833), _877)).x))) + saturate(1.0f - ((__3__36__0__0__g_dynamicShadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_1081, _1082, _833), _877)).x))) + saturate(1.0f - ((__3__36__0__0__g_dynamicShadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_1116, _1117, _833), _877)).x))) + saturate(1.0f - ((__3__36__0__0__g_dynamicShadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_1151, _1152, _833), _877)).x))) + saturate(1.0f - ((__3__36__0__0__g_dynamicShadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_1186, _1187, _833), _877)).x))) + saturate(1.0f - ((__3__36__0__0__g_dynamicShadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_1221, _1222, _833), _877)).x))) + saturate(1.0f - ((__3__36__0__0__g_dynamicShadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_1256, _1257, _833), _877)).x))) + saturate(1.0f - ((__3__36__0__0__g_dynamicShadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_1291, _1292, _833), _877)).x))) + saturate(1.0f - ((__3__36__0__0__g_dynamicShadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_1326, _1327, _833), _877)).x))) + saturate(1.0f - ((__3__36__0__0__g_dynamicShadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_1361, _1362, _833), _877)).x))) + saturate(1.0f - ((__3__36__0__0__g_dynamicShadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_1396, _1397, _833), _877)).x))) * 0.0625f;
       _1414 = (((((((((((((((max(0.0f, (_841 - (((float4)(__3__36__0__0__g_dynamicShadowDepthArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_906, _907, _833), 0.0f))).x))) + max(0.0f, (_841 - (((float4)(__3__36__0__0__g_dynamicShadowDepthArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_870, _871, _833), 0.0f))).x)))) + max(0.0f, (_841 - (((float4)(__3__36__0__0__g_dynamicShadowDepthArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_941, _942, _833), 0.0f))).x)))) + max(0.0f, (_841 - (((float4)(__3__36__0__0__g_dynamicShadowDepthArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_976, _977, _833), 0.0f))).x)))) + max(0.0f, (_841 - (((float4)(__3__36__0__0__g_dynamicShadowDepthArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_1011, _1012, _833), 0.0f))).x)))) + max(0.0f, (_841 - (((float4)(__3__36__0__0__g_dynamicShadowDepthArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_1046, _1047, _833), 0.0f))).x)))) + max(0.0f, (_841 - (((float4)(__3__36__0__0__g_dynamicShadowDepthArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_1081, _1082, _833), 0.0f))).x)))) + max(0.0f, (_841 - (((float4)(__3__36__0__0__g_dynamicShadowDepthArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_1116, _1117, _833), 0.0f))).x)))) + max(0.0f, (_841 - (((float4)(__3__36__0__0__g_dynamicShadowDepthArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_1151, _1152, _833), 0.0f))).x)))) + max(0.0f, (_841 - (((float4)(__3__36__0__0__g_dynamicShadowDepthArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_1186, _1187, _833), 0.0f))).x)))) + max(0.0f, (_841 - (((float4)(__3__36__0__0__g_dynamicShadowDepthArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_1221, _1222, _833), 0.0f))).x)))) + max(0.0f, (_841 - (((float4)(__3__36__0__0__g_dynamicShadowDepthArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_1256, _1257, _833), 0.0f))).x)))) + max(0.0f, (_841 - (((float4)(__3__36__0__0__g_dynamicShadowDepthArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_1291, _1292, _833), 0.0f))).x)))) + max(0.0f, (_841 - (((float4)(__3__36__0__0__g_dynamicShadowDepthArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_1326, _1327, _833), 0.0f))).x)))) + max(0.0f, (_841 - (((float4)(__3__36__0__0__g_dynamicShadowDepthArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_1361, _1362, _833), 0.0f))).x)))) + max(0.0f, (_841 - (((float4)(__3__36__0__0__g_dynamicShadowDepthArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_1396, _1397, _833), 0.0f))).x)))) * 0.0625f;
@@ -1422,13 +1416,55 @@ void main(
       _1775 = mad(_1751, _1688, mad(_1758, _1765, ((((_1766 * _1688) * _1763) + 1.0f) * _1757)));
       _1779 = mad(_1751, _1689, mad(_1758, (_1760 + (_1764 * _1689)), ((_1757 * _1760) * _1765)));
       _1783 = mad(_1751, _1690, mad(_1758, (-0.0f - _1689), (-0.0f - (_1766 * _1757))));
+      // RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+      // Description: The vanilla contact-shadow ray direction is the sun/moon direction rotated onto a
+      //              randomly sampled cone that changes every frame, which the shadow denoiser is expected
+      //              to resolve. Contact Micro Shadows adds extra sub-pixel occlusion on top of this march,
+      //              and the per-frame cone wobble makes that added detail crawl and shimmer between frames.
+      //              While any Contact Micro Shadows quality level is active this substitutes the unrotated
+      //              light direction so the added detail is temporally stable; with the feature Off the
+      //              vanilla jittered direction is left untouched.
+      if (CONTACT_SHADOW_STABLE_DIRECTION == 1.f) {
+        _1775 = _1688;
+        _1779 = _1689;
+        _1783 = _1690;
+      }
+      // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
       _1784 = select(_1669, 10, 8);
+      // RenoDX: >>> [Patch: ContactMarchNativeUnits] [Version: 2.06.00]
+      // Description: The game's sample count is also its unit for the ray's shortest length (a step is never under
+      //              one pixel), the first sample's distance and the hit fade. With the raised count those units
+      //              shrank: rays shorter than the count were stretched to it and every pixel's first sample sat
+      //              on its neighbouring texel, a one-pixel depth test that the per-frame jitter flips on stone
+      //              relief. The raised count now only adds samples between the game's own, at most one per
+      //              pixel of ray, and the start and fade stay in the game's steps. Off with Displaced Surface
+      //              Flicker Fix off; with the tuning off the count is the game's and nothing changes.
+      int _rndxMarchNativeCount = _1784;
+      float _rndxMarchUnit = 1.0f;
+      // RenoDX: <<< [Patch: ContactMarchNativeUnits]
+      // RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+      // Description: The vanilla screen-space contact-shadow ray takes only 8 or 10 march steps depending
+      //              on the material class, which undersamples thin and small occluders and leaves gaps in
+      //              the contact darkening. While a Contact Micro Shadows quality level is active this
+      //              raises the step count toward 16 in proportion to the selected quality; with the
+      //              feature Off the vanilla step count is used unchanged.
+      if (CONTACT_SHADOW_DETAIL_PATH == 1.f) {
+        _1784 = (int)(lerp(float(_1784), 16.0f, CONTACT_SHADOW_MARCH_BLEND) + 0.5f);
+      }
+      // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
       if (!_169) {
         _1790 = min(0.5f, ((_114 * 0.0025f) + 0.25f));
       } else {
         _1790 = 1.0f;
       }
-      _1796 = ((abs(_1689) * (select(_1671, 12.0f, 2.0f) - _1672)) + _1672) * select(_169, 0.01f, 0.1f);
+      // RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+      // Description: Sets how far along the light direction the non-ray-traced contact shadow is allowed to
+      //              march. Vanilla caps this path at a 0.01 world-space reach, which is too short to pick
+      //              up contact occlusion from anything larger than immediate sub-pixel detail. The lerp
+      //              extends the reach toward 0.05 in proportion to the Contact Micro Shadows quality; at
+      //              the Off value the lerp returns the vanilla 0.01 exactly, leaving the march unchanged.
+      _1796 = ((abs(_1689) * (select(_1671, 12.0f, 2.0f) - _1672)) + _1672) * select(_169, lerp(0.01f, 0.05f, CONTACT_SHADOW_REACH_BLEND), 0.1f);
+      // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
       if (!_169) {
         _1806 = max((_114 * select(or((_79 == 40), ((uint)((int)(_79) + (int)(-11)) < (uint)9)), 0.008f, 0.03f)), _1796);
       } else {
@@ -1465,7 +1501,16 @@ void main(
         _1984 = (((float)((uint)((uint)(((int)((uint)((uint)(_1978)) * (uint)(48271))) & 16777215)))) * 5.9604645e-08f);
       }
       if (and((_79 == 15), (!or(_1670, and((_79 != 15), ((uint)((int)(_79) + (int)(-12)) < (uint)7)))))) {
-        _1996 = ((10.0f - (saturate(_114 * 0.001f) * 9.0f)) * _1984);
+        // RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+        // Description: The contact ray's first sample is offset by a per-pixel random value scaled by this
+        //              factor, so neighbouring pixels start at different distances and the march dithers
+        //              instead of banding. On this depth-faded material branch vanilla scales the random by
+        //              up to 10 units, which pushes the first sample past small nearby occluders and loses
+        //              their contact darkening entirely. The lerp pulls the start scale toward 2 as the
+        //              Contact Micro Shadows quality rises; at the Off value it returns the vanilla scale
+        //              exactly.
+        _1996 = ((lerp((10.0f - (saturate(_114 * 0.001f) * 9.0f)), 2.0f, CONTACT_SHADOW_START_BLEND)) * _1984);
+        // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
       } else {
         _1996 = _1984;
       }
@@ -1482,6 +1527,19 @@ void main(
       _2008 = _2005 + _151;
       _2009 = _2006 + _152;
       _2010 = _2007 + _153;
+      // RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+      // Description: Seeds the contact-shadow ray carriers with the dominant light direction and the
+      //              world-space march origin the native contact path just computed. Runs on the main
+      //              path of the native shadow-evaluation gate, so the carriers hold the native values
+      //              on every path that can reach the micro detail helper call (which is gated on the
+      //              same condition). This block only copies values and changes no native result.
+      _rndxMicroDirX = _1688;
+      _rndxMicroDirY = _1689;
+      _rndxMicroDirZ = _1690;
+      _rndxMicroWorldPosX = _2008;
+      _rndxMicroWorldPosY = _2009;
+      _rndxMicroWorldPosZ = _2010;
+      // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
       _2012 = _viewRelative[2].x;
       _2014 = _viewRelative[2].y;
       _2016 = _viewRelative[2].z;
@@ -1517,6 +1575,13 @@ void main(
       _2094 = _2065 / _2069;
       _2098 = ((mad(_2045, _2075, mad(_2040, _2074, (_2035 * _2073))) + _2050) / _2091) - _2092;
       _2099 = ((mad(_2046, _2075, mad(_2041, _2074, (_2036 * _2073))) + _2051) / _2091) - _2093;
+      // RenoDX: >>> [Patch: ContactMarchNativeUnits] [Version: 2.06.00]
+      if (DISPLACED_DEPTH_FLICKER_FIX != 0.f && _1784 > _rndxMarchNativeCount) {
+        float _rndxRayPx = max(((_827 * 0.5f) * abs(_2098)), ((_828 * 0.5f) * abs(_2099)));
+        _1784 = (int)clamp(floor(_rndxRayPx), float(_rndxMarchNativeCount), float(_1784));
+        _rndxMarchUnit = float(_rndxMarchNativeCount) / float(_1784);
+      }
+      // RenoDX: <<< [Patch: ContactMarchNativeUnits]
       _2102 = 1.0f / ((float)((uint)((uint)(_1784))));
       _2113 = max(_2102, (1.0f / min(1.0f, (max(((_827 * 0.5f) * abs(_2098)), ((_828 * 0.5f) * abs(_2099))) * _2102))));
       _2114 = _2113 * (((mad(_2047, _2075, mad(_2042, _2074, (_2037 * _2073))) + _2052) / _2091) - _2094);
@@ -1527,13 +1592,14 @@ void main(
       _2136 = (_2098 * 0.5f) * _2134;
       _2138 = (_2099 * -0.5f) * _2134;
       _2139 = _2114 * _2102;
-      _2146 = max(_1996, (1.0f / max((abs(_2136) * _827), (abs(_2138) * _828))));
+      // RenoDX: >>> [Patch: ContactMarchNativeUnits] [Version: 2.06.00]
+      _2146 = max(_1996 / _rndxMarchUnit, (1.0f / max((abs(_2136) * _827), (abs(_2138) * _828))));
+      // RenoDX: <<< [Patch: ContactMarchNativeUnits]
       _2153 = 0.5f / _827;
       _2155 = (((_2092 * 0.5f) + 0.5f) + (_2146 * _2136));
       _2156 = ((0.5f - (_2093 * 0.5f)) + (_2146 * _2138));
       _2157 = ((_2146 * _2139) + _2094);
       _2158 = _1996;
-      // [sem: expr_sat]
       _2159 = saturate(((_114 * 0.01f) * (1.0f - saturate(dot(float3(_102, _103, _104), float3((-0.0f - (_151 * _155)), (-0.0f - (_152 * _155)), (-0.0f - (_153 * _155))))))) + 0.01f);
       _2160 = 0;
       _2161 = 0;
@@ -1541,8 +1607,15 @@ void main(
       _2163 = 0.0f;
       int __loop_exit_2154 = -1;
       while(true) {
-        // [sem: _3__36__0__0__g_depthStencil_load]
-        _2172 = __3__36__0__0__g_depthStencil.Load(int3(((int)(min(max(_2155, _2153), (1.0f - _2153)) * _827)), ((int)(_2156 * _828)), 0));
+        // RenoDX: >>> [Patch: ShadowEdgeNoiseFix] [Version: 1.16.00]
+        // Description: Replaces the vanilla X clamp at this contact-shadow depth load. Vanilla clamps the
+        //              sampled X coordinate to the first/last half texel while leaving Y unclamped, so a
+        //              ray that walks off the left or right edge of the screen keeps re-reading the same
+        //              border column and smears or flickers the shadow it produces there. The macro keeps
+        //              the vanilla clamp when the fix is off and passes X through unclamped when it is on,
+        //              which lets the out-of-bounds sample fail instead of stretching the edge column.
+        _2172 = __3__36__0__0__g_depthStencil.Load(int3(((int)(SHADOW_CONTACT_SAMPLE_X(_2155, _2153) * _bufferSizeAndInvSize.x)), ((int)(_2156 * _bufferSizeAndInvSize.y)), 0));
+        // RenoDX: <<< [Patch: ShadowEdgeNoiseFix]
         _2174 = (uint)((uint)(_2172.x)) >> 24;  // [sem: _3__36__0__0__g_depthStencil_load_derived]
         _2177 = ((float)((uint)((uint)(_2172.x & 16777215)))) * 5.960465e-08f;  // [sem: _3__36__0__0__g_depthStencil_load_derived]
         _2178 = _2174 & 127;
@@ -1609,8 +1682,39 @@ void main(
           _2264 = saturate(_2184 * 0.015625f);  // [sem: expr_sat]
           _2267 = (1.0f - _2264) + (_2264 * _2262);
           _2282 = _2178;
-          // [sem: expr_sat]
-          _2283 = saturate(((saturate(1.0f - ((_2267 * _2267) * _2262)) * (1.0f - _2163)) * saturate((-0.0f - _2187) / (_2158 * 0.0046548597f))) + _2163);
+          // RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+          // Description: Rewrites the contact-shadow accumulation so the occlusion term can be scaled
+          //              without disturbing the base shadow it is added to. The vanilla expression is
+          //              saturate(((saturate(1 - d*d*s) * (1 - base)) * fade) + base): d*d*s is the
+          //              accumulated ray occlusion, (1 - base) limits the contribution to the light that is
+          //              still unshadowed, and fade is an occluder thickness/penetration confidence ramp
+          //              that discards hits whose depth delta is too large to be a real contact. The whole
+          //              product is hoisted into a named value and multiplied by a quality-driven gain that
+          //              runs 1.0 -> 0.7, so higher Contact Micro Shadows settings soften the coarse native
+          //              contact result before the finer sub-pixel detail is composited on top of it and
+          //              the two do not stack into crushed black contacts. At the Off value the gain is
+          //              exactly 1.0 and the expression reduces to the vanilla one bit for bit.
+          //              With the Micro Shadow Flicker Fix on, each hit is additionally weighted by its
+          //              classification margin inside the thickness window divided by the sample's
+          //              jitter-uncertainty band - the measured along-ray depth gradient per screen pixel
+          //              times one texel of jitter envelope while jitter is live. A hit is trusted exactly in
+          //              proportion to how far its classification sits from what one jitter step can
+          //              overturn: stable flat content weighs 1, a texel that swaps surfaces between
+          //              frames collapses in both frames, so sub-pixel alternation loses its amplitude
+          //              instead of flipping the pixel's whole contact term. With the fix off the weight
+          //              is exactly 1 and the expression is unchanged.
+          float _rndxEvidenceW = 1.0f;
+          if (MICRO_SHADOW_FLICKER_FIX != 0.f && !_2179) {
+            float _rndxJitterPx = (length(_temporalAAJitter.xy - _temporalAAJitter.zw) > 0.0f) ? 1.0f : 0.0f;
+            float _rndxStepPx = max(length(float2((_2159 * _2136) * _bufferSizeAndInvSize.x, (_2159 * _2138) * _bufferSizeAndInvSize.y)), 1.0f);
+            float _rndxGradPerPx = abs(_2177 - _2162) / _rndxStepPx;
+            float _rndxBand = _rndxGradPerPx * _rndxJitterPx;
+            float _rndxMargin = _2133 - abs((_2157 + _2133) - _2177);
+            _rndxEvidenceW = (_rndxBand > 0.0f) ? saturate(_rndxMargin / _rndxBand) : 1.0f;
+          }
+          float _rndx_microFarAccum = (saturate(1.0f - ((_2267 * _2267) * _2262)) * (1.0f - _2163)) * saturate((-0.0f - _2187) / (_2158 * 0.0046548597f)) * _rndxEvidenceW;
+          _2283 = saturate((_rndx_microFarAccum * lerp(1.0f, 0.7f, CONTACT_SHADOW_BASE_TUNING)) + _2163);
+          // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
         } else {
           _2282 = _2161;
           _2283 = _2163;  // [sem: expr_sat]
@@ -1623,7 +1727,9 @@ void main(
             _2307 = ((_2180 * _2136) + _2155);
             _2308 = ((_2180 * _2138) + _2156);
             _2309 = ((_2180 * _2139) + _2157);
-            _2310 = (_2180 + _2158);
+            // RenoDX: >>> [Patch: ContactMarchNativeUnits] [Version: 2.06.00]
+            _2310 = ((_2180 * _rndxMarchUnit) + _2158);
+            // RenoDX: <<< [Patch: ContactMarchNativeUnits]
             _2311 = _2177;
           } else {
             _2307 = _2155;
@@ -1658,7 +1764,9 @@ void main(
       }
       if (__loop_exit_2154 == 0) {
         if (!_2179) {
-          _2315 = (saturate((_2162 - _2177) / (_2162 - _2157)) - min(_2158, _2180));
+          // RenoDX: >>> [Patch: ContactMarchNativeUnits] [Version: 2.06.00]
+          _2315 = (saturate((_2162 - _2177) / (_2162 - _2157)) - min(_2158 / _rndxMarchUnit, _2180));
+          // RenoDX: <<< [Patch: ContactMarchNativeUnits]
         } else {
           _2315 = 0.0f;
         }
@@ -1739,7 +1847,6 @@ void main(
           _2411 = _2409;
         }
         if (and(_557, (_2283 == 1.0f))) {
-          // [sem: expr_sat]
           _2435 = saturate(((((_1806 * 0.9375f) - max(0.0f, dot(float3(_1775, _1779, _1783), float3((((mad(_2359, _2326, mad(_2354, _2347, (_2349 * _2346))) + _2364) / _2383) - _2008), (((mad(_2360, _2326, mad(_2355, _2347, (_2350 * _2346))) + _2365) / _2383) - _2009), (((mad(_2361, _2326, mad(_2356, _2347, (_2351 * _2346))) + _2366) / _2383) - _2010))))) * ((_114 * 0.015625f) + 1.5f)) / _1806) * 0.9375f);
         } else {
           _2435 = _2283;  // [sem: expr_sat]
@@ -1794,10 +1901,74 @@ void main(
     } else {
       _2518 = 1.0f;  // [sem: expr_sat]
     }
+    // RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+    // Description: The native contact-shadow march is a short ray with very few steps, so it misses
+    //              sub-pixel and small-scale occluders and leaves surface detail such as ground litter,
+    //              pebbles, cloth folds and foliage sitting on the ground without any contact darkening.
+    //              This calls the shared depth-bias micro detail shadow helper, which re-marches the depth
+    //              buffer with a continuous thickness window instead of a binary hit test and returns a
+    //              darkened contact value. The helper returns its input unchanged when Contact Micro
+    //              Shadows is Off, so the vanilla shadow value is preserved. The whole region is gated
+    //              on the same native shadow-evaluation condition that seeds the ray carriers: when
+    //              that gate is skipped the carriers were never given real values, and the native
+    //              composite below takes min(gateValue, contactValue). On that edge the native else-branch
+    //              sets contactValue to exactly 1.0 and gateValue is <= 0, so the min returns the gate value
+    //              and the helper result could not affect the output there. The same holds if gateValue is
+    //              NaN: the native if/else still yields 1.0 and the min resolves to the non-NaN operand, so
+    //              gating actually restores vanilla for that pixel, where the un-gated form would have
+    //              marched with unseeded carriers and could have returned less than 1.0. The gate makes the
+    //              skip explicit instead of marching with unseeded carriers.
+    if (_1658 > 0.0f) {
+      _2518 = ApplyContactMicroDetailShadowPrevious(
+          _2518,
+          float2(_59, _60),
+          _114,
+          _79,
+          float3(_rndxMicroDirX, _rndxMicroDirY, _rndxMicroDirZ),
+          float3(_rndxMicroWorldPosX, _rndxMicroWorldPosY, _rndxMicroWorldPosZ),
+          (MICRO_SHADOW_LAB_PREVIOUS != 0.f ? CONTACT_MICRO_DETAIL_STRENGTH : 0.f),
+          (CONTACT_SHADOW_IS_FULL ? -0.022f : -0.025f),
+          (CONTACT_SHADOW_IS_FULL ? 3.10f : 3.0f),
+          CONTACT_MICRO_RANGE_NEAR,
+          CONTACT_MICRO_RANGE_FAR,
+          CONTACT_MICRO_THICKNESS_MULTIPLIER,
+          CONTACT_MICRO_OCCLUSION_SCALE,
+          CONTACT_MICRO_SELF_REJECT_PIXELS,
+          2.0f,
+          1.0f,
+          1.0f);
+      // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
+      // RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+      // Description: The micro detail shadow helper marches in screen space, so close to the frame border
+      //              its ray walks out of the depth buffer, loses the occluders that would have been found
+      //              there and produces an abrupt brightness seam along the edges of the image. This
+      //              attenuates the helper's extra darkening toward the border, falling back to a
+      //              half-strength blend at the outermost pixels so the transition is smooth. It only runs
+      //              when a Contact Micro Shadows quality level is active, so the vanilla value is
+      //              untouched when the feature is Off.
+      if (CONTACT_SHADOW_DETAIL_PATH == 1.f && _2518 < 1.0f) {
+        float2 _rndxMicroScreenUV = float2((_59 + 0.5f) * _bufferSizeAndInvSize.z,
+                                           (_60 + 0.5f) * _bufferSizeAndInvSize.w);
+        float2 _rndxMicroEdgeDist = min(_rndxMicroScreenUV, 1.0f - _rndxMicroScreenUV);
+        float _rndxMicroEdgeFade = saturate(min(_rndxMicroEdgeDist.x, _rndxMicroEdgeDist.y) * 10.0f);
+        _2518 = lerp(lerp(1.0f, _2518, 0.5f), _2518, _rndxMicroEdgeFade);
+      }
+    }
+    // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
+    // RenoDX: >>> [Patch: ContactMicroShadowsLab]
+    // Description: The previous code above runs when it is selected; otherwise its tuning is off
+    //              and the rebuilt helper adds its shadow here, per colour channel.
+    float3 _labMicro = _2518;
+    if (MICRO_SHADOW_LAB_PREVIOUS == 0.f && _1658 > 0.0f) {
+      float4 _labColor = ApplyContactMicroDetailShadowColor(_2518, _1658, float2(_59, _60), _114, _79);
+      _labMicro = _labColor.rgb;
+      _2518 = _labColor.a;
+    }
+    // RenoDX: <<< [Patch: ContactMicroShadowsLab]
     _2519 = min(_1658, _2518);
-    _2536 = float(saturate((half)(half(_2519 * float(_1634)))));
-    _2537 = float(saturate((half)(half(_2519 * float(_1635)))));
-    _2538 = float(saturate((half)(half(_2519 * float(_1636)))));
+    _2536 = float(saturate((half)(half(min(_1658, _labMicro.r) * float(_1634)))));
+    _2537 = float(saturate((half)(half(min(_1658, _labMicro.g) * float(_1635)))));
+    _2538 = float(saturate((half)(half(min(_1658, _labMicro.b) * float(_1636)))));
     _2539 = saturate((1.0f - _553) + (exp2(log2(saturate(select(_169, (_1643 + 0.98f), _1643))) * 0.45454544f) * _553));  // [sem: expr_sat]
   }
   __3__38__0__1__g_shadowColorResultUAV[int2(_57, _58)] = float4((half)(half(_2536)), (half)(half(_2537)), (half)(half(_2538)), (half)(half(_2539)));

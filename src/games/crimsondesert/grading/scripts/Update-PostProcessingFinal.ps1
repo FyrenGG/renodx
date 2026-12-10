@@ -253,7 +253,7 @@ foreach ($file in $files) {
         if (-not $pushWrap.Found) { $missingCBufferPattern.Add("$($file.Name): GlobalPushConstants") }
 
         # HDR fused permutations have no color-blind cbuffer; wrap only when present.
-        $colorBlindWrap = Set-CBufferWrap -Text $content -CBufferPattern '(?s)cbuffer __3__35__0__0__ColorBlindConstantBuffer : register\(b(?:46|47), space35\) \{.*?\};' -Newline $newline
+        $colorBlindWrap = Set-CBufferWrap -Text $content -CBufferPattern '(?s)cbuffer __3__35__0__0__ColorBlindConstantBuffer : register\(b(?:45|46|47), space35\) \{.*?\};' -Newline $newline
         $content = $colorBlindWrap.Content
         if (-not $colorBlindWrap.Found -and -not $isHdr) { $missingCBufferPattern.Add("$($file.Name): ColorBlindConstantBuffer") }
     } else {

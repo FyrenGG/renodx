@@ -1,3 +1,9 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 2.06.00]
+// Description: Imports "../shared.h" for the effective RenoDX option gates and injected constants used below,
+//              and the sky's night darkening curve (NightSkyAttenuation) from sky_dawn_dusk_common.hlsli.
+#include "../shared.h"
+#include "../sky-atmospheric/sky_dawn_dusk_common.hlsli"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
 struct ManyLightsData {
   float4 _position;
   float4 _color;
@@ -1422,7 +1428,6 @@ float4 main(
   _121 = __3__36__0__0__g_stencilTranslucent.Load(int3(_58, _59, 0));  // [sem: _3__36__0__0__g_stencilTranslucent_load]
   _123 = _121.x & 127;  // [sem: _3__36__0__0__g_stencilTranslucent_load_derived]
   if (_123 == 61) {
-    // [sem: _3__36__0__0__g_sceneColor_sampleLod]
     _128 = __3__36__0__0__g_sceneColor.SampleLevel(__0__4__0__0__g_staticPointMirror, float2(TEXCOORD.x, TEXCOORD.y), 0.0f);
     _3587 = _128.x;
     _3588 = _128.y;
@@ -1900,10 +1905,8 @@ float4 main(
       _1159 = _1153 - _1154;
       _1160 = (float)((uint)((uint)(_1156)));
       if (_981) {
-        // [sem: expr_sat]
         _1175 = saturate(1.0f - ((__3__36__0__0__g_shadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_1151, _1152, _1160), _1159)).x));
       } else {
-        // [sem: expr_sat]
         _1175 = saturate(1.0f - ((__3__36__0__0__g_dynamicShadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_1151, _1152, _1160), _1159)).x));
       }
     } else {
@@ -1932,7 +1935,6 @@ float4 main(
         _1232 = select((_1222.w > _1227), 1.0f, 0.0f);
         _1234 = select((_1222.x > _1227), 1.0f, 0.0f);
         _1241 = ((select((_1222.z > _1227), 1.0f, 0.0f) - _1232) * _1218) + _1232;
-        // [sem: expr_sat]
         _1247 = saturate((((((select((_1222.y > _1227), 1.0f, 0.0f) - _1234) * _1218) + _1234) - _1241) * frac((_1199 * 1024.0f) + -0.5f)) + _1241);
       } else {
         _1247 = 1.0f;  // [sem: expr_sat]
@@ -2023,7 +2025,6 @@ float4 main(
     } else {
       _1401 = ((exp2(log2(saturate((_1378 - _1357) / (_1378 + 1.0f))) * 0.2f) * 0.4921875f) + 0.00390625f);
     }
-    // [sem: _3__36__0__0__g_texNetDensity_sampleLod]
     _1406 = __3__36__0__0__g_texNetDensity.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((exp2(log2(saturate((_1363 + -16.0f) / (_1359 + -32.0f))) * 0.5f) * 0.96875f) + 0.015625f), _1401), 0.0f);
     _1410 = _rayleighScatteringColor;
     _1423 = _mieAerosolDensity;
@@ -2105,9 +2106,7 @@ float4 main(
       _1626 = _1619 * _1624;
       _1628 = frac(_1620 * _1624);
       _1637 = ((((float)((uint)((uint)((uint)(_1604)) * (uint)(66)))) + 1.0f) + ((select((_1628 < 0.0f), 1.0f, 0.0f) + _1628) * 64.0f)) * 0.003787879f;
-      // [sem: _3__36__0__1__g_indirectCacheVoxels_sampleLod]
       _1640 = __3__36__0__1__g_indirectCacheVoxelsTexturesLikeUav.SampleLevel(__0__4__0__0__g_staticVoxelSampler, float3(_1625, _1626, _1637), 0.0f);
-      // [sem: _3__36__0__1__g_indirectCacheChromaVoxels_sampleLod]
       _1646 = __3__36__0__1__g_indirectCacheChromaVoxelsTexturesLikeUav.SampleLevel(__0__4__0__0__g_staticVoxelSampler, float3(_1625, _1626, _1637), 0.0f);
       _1662 = (max(0.0f, ((sqrt(((_1640.y * _1640.y) + (_1640.z * _1640.z)) + (_1640.w * _1640.w)) * 1.0233277f) + (_1640.x * 0.88622755f))) * 1.3333309f) - (_1646.y * 0.5f);
       _1665 = _1662 - (_1646.x * 0.5f);
@@ -2158,9 +2157,7 @@ float4 main(
           _1751 = _1749 * _1619;
           _1753 = frac(_1749 * _1620);
           _1762 = ((((float)((uint)((uint)((uint)(_1743)) * (uint)(66)))) + 1.0f) + ((select((_1753 < 0.0f), 1.0f, 0.0f) + _1753) * 64.0f)) * 0.003787879f;
-          // [sem: _3__36__0__1__g_indirectCacheVoxels_sampleLod]
           _1763 = __3__36__0__1__g_indirectCacheVoxelsTexturesLikeUav.SampleLevel(__0__4__0__0__g_staticVoxelSampler, float3(_1750, _1751, _1762), 0.0f);
-          // [sem: _3__36__0__1__g_indirectCacheChromaVoxels_sampleLod]
           _1768 = __3__36__0__1__g_indirectCacheChromaVoxelsTexturesLikeUav.SampleLevel(__0__4__0__0__g_staticVoxelSampler, float3(_1750, _1751, _1762), 0.0f);
           _1784 = (max(0.0f, ((sqrt(((_1763.y * _1763.y) + (_1763.z * _1763.z)) + (_1763.w * _1763.w)) * 1.0233277f) + (_1763.x * 0.88622755f))) * 1.3333309f) - (_1768.y * 0.5f);
           _1787 = _1784 - (_1768.x * 0.5f);
@@ -2204,9 +2201,7 @@ float4 main(
             _1865 = _1863 * _1619;
             _1867 = frac(_1863 * _1620);
             _1876 = ((((float)((uint)((uint)((uint)(_1859)) * (uint)(66)))) + 1.0f) + ((select((_1867 < 0.0f), 1.0f, 0.0f) + _1867) * 64.0f)) * 0.003787879f;
-            // [sem: _3__36__0__1__g_indirectCacheVoxels_sampleLod]
             _1877 = __3__36__0__1__g_indirectCacheVoxelsTexturesLikeUav.SampleLevel(__0__4__0__0__g_staticVoxelSampler, float3(_1864, _1865, _1876), 0.0f);
-            // [sem: _3__36__0__1__g_indirectCacheChromaVoxels_sampleLod]
             _1882 = __3__36__0__1__g_indirectCacheChromaVoxelsTexturesLikeUav.SampleLevel(__0__4__0__0__g_staticVoxelSampler, float3(_1864, _1865, _1876), 0.0f);
             _1898 = (max(0.0f, ((sqrt(((_1877.y * _1877.y) + (_1877.z * _1877.z)) + (_1877.w * _1877.w)) * 1.0233277f) + (_1877.x * 0.88622755f))) * 1.3333309f) - (_1882.y * 0.5f);
             _1901 = _1898 - (_1882.x * 0.5f);
@@ -2451,7 +2446,6 @@ float4 main(
         _2482 = _frameNumber.x;
         _2483 = (uint)((uint)(_2482)) + (uint)(34);
         _2485 = (uint)((uint)(_2483)) >> 5;
-        // [sem: _3__36__0__0__g_FASTNoise3D_load]
         _2495 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_2485)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_2442)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_2485)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_2443)))) & 127), (_2483 & 31), 0));
         _2498 = __3__37__0__0__g_manyLightsDataBuffer[_2473]._position.x;
         _2499 = __3__37__0__0__g_manyLightsDataBuffer[_2473]._position.y;
@@ -2609,7 +2603,6 @@ float4 main(
             _2775 = (_2760 == -0.0f);
             _2776 = (_2763 <= -0.0f);
             _2777 = (_2763 > -0.0f);
-            // [sem: _3__36__0__0__g_lightProfile_sampleLod]
             _2794 = __3__36__0__0__g_lightProfile.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((asin(dot(float3(_2617, _2618, _2619), float3(_2737, _2738, _2739))) * 0.31830987f) + 0.5f), ((abs(f16tof32(((uint)((uint)((uint)(_2512)) >> 16)))) * saturate(abs(select(and(_2775, _2776), 0.5f, select(and(_2775, _2777), -0.5f, (select(and(_2774, _2777), (_2771 + -3.1415927f), select(and(_2774, _2776), (_2771 + 3.1415927f), _2771)) * 0.31830987f)))))) + _2723)), 0.0f);
             _2800 = (_2794.x * _2713);
             _2801 = (_2794.x * _2714);
@@ -2687,7 +2680,6 @@ float4 main(
           _2934 = _2933 * _2933;
           _2936 = (_2934 * _2934) * _2933;
           _2950 = 1.0f - ((_2929 * _2929) * 0.9999998f);
-          // [sem: expr_sat]
           _2957 = saturate(_2925) * max((((5.0929575e-08f / (_2950 * _2950)) * (0.5f / ((((_2927 * 0.9996f) + 0.0004f) * _2925) + (((_2925 * 0.9996f) + 0.0004f) * _2927)))) * (lerp(_2936, 1.0f, 0.04f))), 0.0f);
           _2965 = ((_2957 * _2800) + _2430);
           _2966 = ((_2957 * _2801) + _2431);
@@ -2737,9 +2729,7 @@ float4 main(
     _3050 = _volumeSize.y;
     _3065 = min((1.0f - ((((float)((bool)((_3047 - (_3049 * 4.0f)) > 0.0f))) + 0.5f) / _3049)), _602);
     _3066 = min((1.0f - ((((float)((bool)((_3048 - (_3050 * 4.0f)) > 0.0f))) + 0.5f) / _3050)), _603);
-    // [sem: _3__36__0__0__g_texFroxel_sampleLod]
     _3069 = __3__36__0__0__g_texFroxel.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_3065, _3066, (_3021 / _2997)), 0.0f);
-    // [sem: _3__36__0__0__g_texFroxel_sampleLod]
     _3074 = __3__36__0__0__g_texFroxel.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_3065, _3066, _3045), 0.0f);
     _3080 = 1.0f / max(0.01f, _3074.w);  // [sem: _3__36__0__0__g_texFroxel_sampleLod_derived]
     _3084 = max(0.0f, (_3069.x - _3074.x));
@@ -2847,9 +2837,7 @@ float4 main(
           }
           _3244 = (_3240 * _3134) + _602;
           _3245 = (_3241 * _3135) + _603;
-          // [sem: _3__36__0__0__g_texSkyInscatter_sampleLod]
           _3247 = __3__36__0__0__g_texSkyInscatter.SampleLevel(__0__4__0__0__g_staticPointClamp, float2(_3244, _3245), 0.0f);
-          // [sem: _3__36__0__0__g_texSkyExtinction_sampleLod]
           _3252 = __3__36__0__0__g_texSkyExtinction.SampleLevel(__0__4__0__0__g_staticPointClamp, float2(_3244, _3245), 0.0f);
           _3275 = _3110;
           _3276 = _3111;
@@ -2899,6 +2887,21 @@ float4 main(
       _3301 = _2187;
       _3302 = _2188;
     }
+    // RenoDX: >>> [Patch: RefractionNightInscatterAttenuation] [Version: 2.06.00]
+    // Description: _3300/_3301/_3302 are the in-scattering (aerial perspective and fog) that this pass
+    //              adds between the camera and refracting surfaces such as water, ice and glass.
+    //              They are computed here from the atmosphere constants and the fog volume, so the
+    //              sky pass darkening never reaches them and the water would glow brighter than the
+    //              night sky above it. This block applies the sky's own curve (NightSkyAttenuation):
+    //              10% while the sun is below about +5 degrees, rising to full brightness by +10
+    //              degrees. With Darker Nights/Dawn/Dusk off the curve returns 1.
+    {
+      float _nightSkyAtten = NightSkyAttenuation(_sunDirection.y);
+      _3300 *= _nightSkyAtten;
+      _3301 *= _nightSkyAtten;
+      _3302 *= _nightSkyAtten;
+    }
+    // RenoDX: <<< [Patch: RefractionNightInscatterAttenuation]
     _3312 = (_123 == 24);
     _3317 = (int)((_3047 * _602) + 0.5f);
     _3318 = (int)((_3048 * _603) + 0.5f);
@@ -2936,10 +2939,8 @@ float4 main(
       _3389 = (_115.y * 4.0f);  // [sem: _3__36__0__0__g_character_load_derived]
       _3390 = (_115.z * 4.0f);  // [sem: _3__36__0__0__g_character_load_derived]
     }
-    // [sem: _3__36__0__0__g_texFroxelLight_sampleLod]
     _3392 = __3__36__0__0__g_texFroxelLight.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_3065, _3066, _3045), 0.0f);
     _3396 = 1.0f - _262;
-    // [sem: _3__36__0__0__g_sceneSpecular_sampleLod]
     _3407 = __3__36__0__0__g_sceneSpecular.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(TEXCOORD.x, TEXCOORD.y), 0.0f);
     _3415 = __3__36__0__0__g_baseColor.Load(int3(_3317, _3318, 0));  // [sem: _3__36__0__0__g_baseColor_load]
     _3421 = ((float)((uint)((uint)(((uint)((uint)(_3415.x)) >> 8) & 255)))) * 0.003921569f;  // [sem: _3__36__0__0__g_baseColor_load_derived]
@@ -2948,7 +2949,6 @@ float4 main(
     _3432 = saturate(_3421 * _3421);  // [sem: expr_sat]
     _3433 = saturate(_3424 * _3424);  // [sem: expr_sat]
     _3434 = saturate(_3428 * _3428);  // [sem: expr_sat]
-    // [sem: _3__36__0__0__g_dlssRRNormalRoughnessOpaque_sampleLod]
     _3454 = __3__36__0__0__g_dlssRRNormalRoughnessOpaque.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_602, _603), 0.0f);
     _3460 = rsqrt(dot(float3(_3454.x, _3454.y, _3454.z), float3(_3454.x, _3454.y, _3454.z)));  // [sem: invLength]
     _3461 = _3460 * _3454.x;
@@ -2968,10 +2968,47 @@ float4 main(
     if (_3312) {
       __3__38__0__1__g_depthOpaqueTintColorRefractedUAV[int2(_58, _59)] = int2(((int)min((uint)(16777215), (uint)(((int)((uint)((_604 * 1.6777215e+07f) + 0.499999f)))))), ((int)((int)((int)(((int)((uint)((uint)(saturate(sqrt(saturate(_2072))) * 255.0f)) << 8)) & 65280) | (int)(((int)((uint)((uint)(saturate(sqrt(saturate(_2071))) * 255.0f)) << 16)) & 16711680)) | (int)(((int)((uint)(saturate(sqrt(saturate(_2073))) * 255.0f))) & 255)) | (int)((int)((uint)((uint)(saturate(select(_3279, 1.0f, 0.0f)) * 255.0f)) << 24))));
     }
-    _3587 = ((((((((min(60000.0f, _2978) * _3396) + _2352) + (_3300 * 0.61312f)) + (_3301 * 0.33951f)) + (_3302 * 0.04737f)) + ((_2071 * _317) * (((((_3385 + _2986.x) * _3283) + _3280) * _3278) + _3275))) + select(_248, (_3388 * _3392.x), 0.0f)) + (_3407.x * _318));
-    _3588 = ((((((((min(60000.0f, _2979) * _3396) + _2353) + (_3300 * 0.0702f)) + (_3301 * 0.91636f)) + (_3302 * 0.01345f)) + ((_2072 * _317) * (((((_3386 + _2986.y) * _3284) + _3281) * _3278) + _3276))) + select(_248, (_3389 * _3392.y), 0.0f)) + (_3407.y * _318));
-    _3589 = ((((((((min(60000.0f, _2980) * _3396) + _2354) + (_3300 * 0.02062f)) + (_3301 * 0.10958f)) + (_3302 * 0.8698f)) + ((_2073 * _317) * (((((_3387 + _2986.z) * _3285) + _3282) * _3278) + _3277))) + select(_248, (_3390 * _3392.z), 0.0f)) + (_3407.z * _318));
+    // RenoDX: >>> [Patch: DirectLightMatrixFix] [Version: 1.16.00]
+    // Description: The direct beam's transmittance is converted to working space earlier in this shader, and the lit refraction result carrying it is converted a second time here; because the matrix rows sum to one that second pass only desaturates. On uses the single conversion, so low-sun light keeps the colour of the sky it arrives through, while every other term of the output is unchanged. Off is the exact vanilla double conversion. The gate is on the whole assignment because the in-scattering terms and the froxel term are summed in a single interleaved expression, so the second matrix application is not a separable sub-expression.
+    _3587 = (DIRECT_LIGHT_MATRIX_FIX != 0.f) ? (((((((((min(60000.0f, _2978) * _3396) + _2352) + _3300) + 0.0f) + 0.0f) + ((_2071 * _317) * (((((_3385 + _2986.x) * _3283) + _3280) * _3278) + _3275))) + select(_248, (_3388 * _3392.x), 0.0f)) + (_3407.x * _318))) : (((((((((min(60000.0f, _2978) * _3396) + _2352) + (_3300 * 0.61312f)) + (_3301 * 0.33951f)) + (_3302 * 0.04737f)) + ((_2071 * _317) * (((((_3385 + _2986.x) * _3283) + _3280) * _3278) + _3275))) + select(_248, (_3388 * _3392.x), 0.0f)) + (_3407.x * _318)));
+    _3588 = (DIRECT_LIGHT_MATRIX_FIX != 0.f) ? (((((((((min(60000.0f, _2979) * _3396) + _2353) + 0.0f) + _3301) + 0.0f) + ((_2072 * _317) * (((((_3386 + _2986.y) * _3284) + _3281) * _3278) + _3276))) + select(_248, (_3389 * _3392.y), 0.0f)) + (_3407.y * _318))) : (((((((((min(60000.0f, _2979) * _3396) + _2353) + (_3300 * 0.0702f)) + (_3301 * 0.91636f)) + (_3302 * 0.01345f)) + ((_2072 * _317) * (((((_3386 + _2986.y) * _3284) + _3281) * _3278) + _3276))) + select(_248, (_3389 * _3392.y), 0.0f)) + (_3407.y * _318)));
+    _3589 = (DIRECT_LIGHT_MATRIX_FIX != 0.f) ? (((((((((min(60000.0f, _2980) * _3396) + _2354) + 0.0f) + 0.0f) + _3302) + ((_2073 * _317) * (((((_3387 + _2986.z) * _3285) + _3282) * _3278) + _3277))) + select(_248, (_3390 * _3392.z), 0.0f)) + (_3407.z * _318))) : (((((((((min(60000.0f, _2980) * _3396) + _2354) + (_3300 * 0.02062f)) + (_3301 * 0.10958f)) + (_3302 * 0.8698f)) + ((_2073 * _317) * (((((_3387 + _2986.z) * _3285) + _3282) * _3278) + _3277))) + select(_248, (_3390 * _3392.z), 0.0f)) + (_3407.z * _318)));
+    // RenoDX: <<< [Patch: DirectLightMatrixFix]
     _3590 = 1.0f;  // [sem: _3__36__0__0__g_sceneColor_sampleLod_derived]
+    // RenoDX: >>> [Patch: RefractionSurfaceShadowGate] [Version: 1.16.00]
+    // Description: Restores visible sun/cloud shadowing on the surface of refracting materials such
+    //              as water and ice. Vanilla only accounts for that shadowing inside the
+    //              in-scattering integral, so a shadowed water surface still reads at full daylight
+    //              brightness against shadowed terrain around it. The weight gates the effect to
+    //              pixels that actually take the special refraction path (the refraction material
+    //              weight, and the flag marking the special refraction/underwater path) and that
+    //              have enough optical thickness, ramped in above 0.04, so thin stencil-only
+    //              interior glass keeps the original blending. Where the gate passes, everything
+    //              except the light transmitted straight through the surface is multiplied by the
+    //              combined cascade and terrain shadow term, floored at 0.3 so shadowed water never
+    //              goes fully black, and blended in by the gate weight. The transmitted component is
+    //              subtracted out first and added back afterwards so light coming from behind the
+    //              surface is not double-shadowed. Since game 2.05.00 that component also carries the
+    //              sky and fog scatter the game now adds behind the surface in this shader; a later
+    //              pass added it unshadowed before, so it stays outside the shadow term. Only active
+    //              when the material improvements feature is enabled.
+    //              The game wraps this path in a material 61 pass-through branch and stores the colour in
+    //              locals that SV_Target takes at the end, so the gate writes those locals.
+    float _rndx_refraction_shadow_weight = saturate(_245 * float((bool)_248) * saturate((_2039 - 0.04f) * 16.0f));
+    if (MATERIAL_IMPROVEMENTS == 1.f && _rndx_refraction_shadow_weight > 0.0f) {
+      float _rndx_surface_shadow = min(_1175, _1247);
+      float _rndx_soft_shadow = lerp(1.0f, max(0.3f, _rndx_surface_shadow), _rndx_refraction_shadow_weight);
+      float3 _rndx_scene_through = float3(
+        (_2071 * _317) * (((((_3385 + _2986.x) * _3283) + _3280) * _3278) + _3275),
+        (_2072 * _317) * (((((_3386 + _2986.y) * _3284) + _3281) * _3278) + _3276),
+        (_2073 * _317) * (((((_3387 + _2986.z) * _3285) + _3282) * _3278) + _3277)
+      );
+      float3 _rndx_lit = (float3(_3587, _3588, _3589) - _rndx_scene_through) * _rndx_soft_shadow + _rndx_scene_through;
+      _3587 = _rndx_lit.x;
+      _3588 = _rndx_lit.y;
+      _3589 = _rndx_lit.z;
+    }
+    // RenoDX: <<< [Patch: RefractionSurfaceShadowGate]
   }
   SV_Target.x = _3587;
   SV_Target.y = _3588;

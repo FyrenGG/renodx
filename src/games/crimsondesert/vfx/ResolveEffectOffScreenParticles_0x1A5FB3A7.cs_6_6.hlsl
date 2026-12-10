@@ -1,3 +1,10 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 2.04.08]
+// Description: Imports "../shared.h" for the Smoke Fix level and "smoke_fix.hlsl" for the depth match limit,
+//              the search reach and the sharper sample used at level 3.
+#include "../shared.h"
+#include "smoke_fix.hlsl"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 Texture2D<float> __3__36__0__0__g_sceneDepth : register(t5, space36);
 
 Texture2D<float> __3__36__0__0__g_atmosphericScatteringDepth : register(t6, space36);
@@ -252,7 +259,6 @@ void main(
   bool _408;
   int __loop_jump_target = -1;
   _19 = _effectTileDataSize.x;
-  // [sem: _3__36__0__0__g_effectTileCoords_load]
   _23 = __3__36__0__0__g_effectTileCoords.Load(int3(((int)((uint)(SV_GroupID.x) % (uint)((uint)(_19)))), ((int)((uint)(SV_GroupID.x) / (uint)((uint)(_19)))), 0));
   _25 = (uint)((uint)(_23.x)) >> 16;  // [sem: _3__36__0__0__g_effectTileCoords_load_derived]
   _26 = _23.x & 65535;  // [sem: _3__36__0__0__g_effectTileCoords_load_derived]
@@ -306,6 +312,27 @@ void main(
     _158 = 0.0f;
     _159 = _140;
     _160 = _141;
+    // RenoDX: >>> [Patch: SmokeFix] [Version: 2.04.08]
+    // Description: This pass brings quarter-size particles (most smoke) up to half size. Near a depth
+    //              edge the game copies the single quarter-size texel whose depth is closest to this
+    //              pixel. The quarter grid has no depth of its own: each texel borrows one of its four
+    //              half-size depths, a different one every frame (_global_2), so the copied texel
+    //              changes from frame to frame. That is the blocks and the flicker around trees,
+    //              roofs and characters. From Smoke Fix level 1, the same 3x3 texels the game already
+    //              inspects are blended instead, weighted by depth match and by distance. When only
+    //              one texel matches, the blend is that texel, so no separate fallback is needed.
+    //              When none of the nine matches, the patch after the loops looks further out.
+    //              Level 0 runs the game's dataflow.
+    const uint rndx_smoke_level = SMOKE_FIX_LEVEL;
+    const bool rndx_smoke_fix = rndx_smoke_level >= 1u;
+    float4 rndx_smoke_sum = 0.0f;
+    float rndx_smoke_weight = 0.0f;
+    uint rndx_quarter_width = 0u;
+    uint rndx_quarter_height = 0u;
+    if (rndx_smoke_fix) {
+      __3__36__0__0__g_offScreenParticleAlphaBlendQuarter.GetDimensions(rndx_quarter_width, rndx_quarter_height);
+    }
+    // RenoDX: <<< [Patch: SmokeFix]
     while(true) {
       _165 = -1;
       _166 = _157;
@@ -322,6 +349,22 @@ void main(
         _191 = min(_154, _190);
         _192 = max(_154, _190);
         _196 = select((_192 > 0.0f), ((_192 - _191) / _192), 0.0f);
+        // RenoDX: >>> [Patch: SmokeFix] [Version: 2.04.08]
+        // Description: Adds this neighbour to the blend. _196 is the game's relative depth mismatch between
+        //              this half-size pixel and the neighbour.
+        if (rndx_smoke_fix) {
+          int2 rndx_tap = int2((int)_170, (int)_171);
+          if (all(rndx_tap >= 0) && all(rndx_tap < int2(rndx_quarter_width, rndx_quarter_height))) {
+            // Distance from this pixel to the texel centre in quarter-size texels: 0.25, 0.75 or 1.25
+            // per axis, so a tent of radius 1.5 covers the 3x3 and stays continuous from pixel to pixel.
+            float2 rndx_distance = abs((float2((int)_29, (int)_30) + 0.5f) * 0.5f - (float2(rndx_tap) + 0.5f));
+            // A 1% depth mismatch halves the weight, the same scale as the game's own 1% edge test.
+            float rndx_tap_weight = max(0.0f, 1.5f - rndx_distance.x) * max(0.0f, 1.5f - rndx_distance.y) * exp2(-100.0f * _196);
+            rndx_smoke_sum += rndx_tap_weight * __3__36__0__0__g_offScreenParticleAlphaBlendQuarter.Load(int3(rndx_tap, 0));
+            rndx_smoke_weight += rndx_tap_weight;
+          }
+        }
+        // RenoDX: <<< [Patch: SmokeFix]
         _197 = max(_167, _196);
         _198 = (_196 < _166);
         _199 = select(_198, _196, _166);
@@ -351,15 +394,92 @@ void main(
       break;
       break;
     }
+    // RenoDX: >>> [Patch: SmokeFix] [Version: 2.05.00]
+    // Description: In thin gaps (sky between pine needles, a twig in front of a plume) there are frames
+    //              where none of the nine texels above borrowed a depth close to this pixel's. The
+    //              game's pick, and the blend, then come from another surface: a pixel of sky takes the
+    //              empty texel of the needle in front of it and the bright background shows through for
+    //              that frame, and a needle takes the smoke behind it. _199 is the best mismatch found
+    //              in the 3x3. When it is no match, look at the texels further out with the same depth
+    //              rule, one square ring at a time, and blend the matches of the first ring that has
+    //              any. Most pixels find one in the nearest ring, so the wider rings are rarely read.
+    //              If no ring has a match, the game's pick stands. The tile list shader (0x9E0076BE)
+    //              lists the tiles within that reach of smoke from level 1, so this pass also runs on
+    //              pixels whose smoke sits across tile borders.
+    //              The borrowed-depth table is the game's _global_2 (_global_0 and _global_1 are its
+    //              groupshared depth tiles).
+    if (rndx_smoke_fix && _199 > SMOKE_FIX_DEPTH_MATCH) {
+      float4 rndx_wide_sum = 0.0f;
+      float rndx_wide_weight = 0.0f;
+      float rndx_wide_best = _199;
+      int2 rndx_wide_pick = int2(_200, _201);
+      for (int rndx_ring = 2; rndx_ring <= SMOKE_FIX_SEARCH_REACH && rndx_wide_weight == 0.0f; ++rndx_ring) {
+        // A ring has four sides of 2 * ring texels each.
+        for (int rndx_side = 0; rndx_side < 4; ++rndx_side) {
+          for (int rndx_along = -rndx_ring; rndx_along < rndx_ring; ++rndx_along) {
+            int2 rndx_offset = (rndx_side == 0)   ? int2(rndx_along, -rndx_ring)
+                               : (rndx_side == 1) ? int2(rndx_ring, rndx_along)
+                               : (rndx_side == 2) ? int2(-rndx_along, rndx_ring)
+                                                  : int2(-rndx_ring, -rndx_along);
+            int2 rndx_tap = int2(_140, _141) + rndx_offset;
+            if (all(rndx_tap >= 0) && all(rndx_tap < int2(rndx_quarter_width, rndx_quarter_height))) {
+              // The same borrowed depth the game uses for a quarter-size texel this frame.
+              int rndx_probe = _global_2[(((int)_frameNumber.x) + rndx_tap.x) & 3];
+              float rndx_depth = _152 / max(1e-07f, __3__36__0__0__g_atmosphericScatteringDepth.Load(int3((rndx_probe % 2) + (rndx_tap.x << 1), (rndx_probe / 2) + (rndx_tap.y << 1), 0)).x);
+              float rndx_far = max(_154, rndx_depth);
+              float rndx_mismatch = (rndx_far > 0.0f) ? ((rndx_far - min(_154, rndx_depth)) / rndx_far) : 0.0f;
+              if (rndx_mismatch <= SMOKE_FIX_DEPTH_MATCH) {
+                float2 rndx_distance = abs((float2((int)_29, (int)_30) + 0.5f) * 0.5f - (float2(rndx_tap) + 0.5f));
+                float2 rndx_tent = max(0.0f, (rndx_ring + 0.5f) - rndx_distance);
+                float rndx_tap_weight = rndx_tent.x * rndx_tent.y * exp2(-100.0f * rndx_mismatch);
+                rndx_wide_sum += rndx_tap_weight * __3__36__0__0__g_offScreenParticleAlphaBlendQuarter.Load(int3(rndx_tap, 0));
+                rndx_wide_weight += rndx_tap_weight;
+                if (rndx_mismatch < rndx_wide_best) {
+                  rndx_wide_best = rndx_mismatch;
+                  rndx_wide_pick = rndx_tap;
+                }
+              }
+            }
+          }
+        }
+      }
+      if (rndx_wide_weight > 0.0f) {
+        // The selected texel also supplies the depth used to order the two smoke layers.
+        _200 = rndx_wide_pick.x;
+        _201 = rndx_wide_pick.y;
+        rndx_smoke_sum = rndx_wide_sum;
+        rndx_smoke_weight = rndx_wide_weight;
+      }
+    }
+    // RenoDX: <<< [Patch: SmokeFix]
     _205 = __3__38__0__1__g_sceneColorUAV[int2(_29, _30)].y;
     _206 = __3__38__0__1__g_sceneColorUAV[int2(_29, _30)].w;
     _209 = _renderTargetSize.x;
     _210 = _renderTargetSize.y;
     _213 = min((int)(max((int)(_200), (int)(0))), (int)(_209));
     _214 = min((int)(max((int)(_201), (int)(0))), (int)(_210));
-    // [sem: _3__36__0__0__g_offScreenParticleAlphaBlendQuarter_sample]
     _217 = __3__36__0__0__g_offScreenParticleAlphaBlendQuarter.Sample(__0__4__0__0__g_staticBilinearClamp, float2((_123 * (((float)((int)(_29))) + 0.5f)), (_124 * (((float)((int)(_30))) + 0.5f))));
+    // RenoDX: >>> [Patch: SmokeFix] [Version: 2.04.08]
+    // Description: At level 3 the smooth sample is taken with the sharper filter instead of the bilinear one.
+    //              It reads one texel further out than the game does.
+    if (rndx_smoke_level >= 3u) {
+      int2 rndx_quarter_size = int2(rndx_quarter_width, rndx_quarter_height);
+      float2 rndx_uv = float2(((((float)((int)(_29))) + 0.5f) * _123), ((((float)((int)(_30))) + 0.5f) * _124));
+      _217 = SmokeFixSharpSample(__3__36__0__0__g_offScreenParticleAlphaBlendQuarter, rndx_uv * float2(rndx_quarter_size) - 0.5f, rndx_quarter_size);
+    }
+    // RenoDX: <<< [Patch: SmokeFix]
     _222 = __3__36__0__0__g_offScreenParticleAlphaBlendQuarter.Load(int3(_213, _214, 0));  // [sem: _3__36__0__0__g_offScreenParticleAlphaBlendQuarter_load]
+    // RenoDX: >>> [Patch: SmokeFix] [Version: 2.04.08]
+    // Description: Replaces the single copied texel with the blend. Colour is premultiplied and W is
+    //              transmittance, so one set of weights serves all four channels. The game's own blend
+    //              amount and depth ordering below are unchanged.
+    //              The game's blend amount has a second form (_355, below): where the particles
+    //              stand clearly in front of every surface in the 3x3 quarter-size neighbourhood the game uses
+    //              the smooth sample alone, so this blend only reaches pixels the game still edge-picks.
+    if (rndx_smoke_fix && rndx_smoke_weight > 0.0f) {
+      _222 = rndx_smoke_sum / rndx_smoke_weight;
+    }
+    // RenoDX: <<< [Patch: SmokeFix]
     _232 = max((((float4)(__3__36__0__0__g_offscreenParticleDepthQuarter.Load(int3(_213, _214, 0)))).x), (((float4)(__3__36__0__0__g_offscreenParticleDepthQuarter.Load(int3(_140, _141, 0)))).x));
     _235 = max(1e-07f, _232);
     if (or(((_188 * 1e+07f) <= _192), (_191 < (_188 / _235)))) {

@@ -1,3 +1,8 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Imports the shared RenoDX option macros required by Contact Micro Shadows; this declaration changes no native output by itself.
+#include "../shared.h"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 Texture3D<float2> __3__36__0__0__g_FASTNoise3D : register(t231, space36);
 
 Texture2D<float4> __3__36__0__0__g_terrainShadowDepth : register(t47, space36);
@@ -182,6 +187,15 @@ SamplerComparisonState __3__40__0__0__g_samplerShadow : register(s0, space40);
 // DXIL FirstbitHi: returns bit position counting from MSB (leading zeros count)
 uint firstbithigh_msb(int value) { return (value == 0) ? 0xFFFFFFFF : (31u - firstbithigh(value)); }
 uint firstbithigh_msb(uint value) { return (value == 0) ? 0xFFFFFFFF : (31u - firstbithigh(value)); }
+// RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+// Description: Pulls in the shared depth-bias micro detail shadow helper used by the contact
+//              shadow region later in this shader. The include sits here rather than at the top
+//              of the file because the helper references the shader-local resource and cbuffer
+//              declarations above it. The helper returns its input unchanged when Contact Micro
+//              Shadows is Off, so pulling it in adds no behavior on the vanilla path.
+#include "micro_detail_shadows.hlsli"
+#include "micro_detail_shadows_previous.hlsli"
+// RenoDX: <<< [Patch: ContactMicroShadowsFamily]
 
 [numthreads(8, 8, 1)]
 void main(
@@ -190,6 +204,24 @@ void main(
   uint3 SV_GroupThreadID : SV_GroupThreadID,
   uint SV_GroupIndex : SV_GroupIndex
 ) {
+  // RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+  // Description: Carrier variables for the contact-shadow ray direction and ray origin. The micro
+  //              detail shadow pass that runs at the very end of this shader needs the same light
+  //              direction and world-space start point the native contact march used, but those are
+  //              produced deep inside the shadow-evaluation block. Holding copies in dedicated
+  //              variables keeps them readable at the end of the shader. They are zero-initialized
+  //              because the seeding site runs only inside the native shadow-evaluation gate while
+  //              the declarations are function-scope: without initializers the gate's skip edge
+  //              carries undefined values into the compiled shader (phi-undef in DXIL), even though
+  //              the micro detail helper call is itself gated on the same condition. These are
+  //              storage only and do not affect any native computation.
+  float _rndxMicroDirX = 0.0f;
+  float _rndxMicroDirY = 0.0f;
+  float _rndxMicroDirZ = 0.0f;
+  float _rndxMicroWorldPosX = 0.0f;
+  float _rndxMicroWorldPosY = 0.0f;
+  float _rndxMicroWorldPosZ = 0.0f;
+  // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
   int4 _33;
   int _34;
   int _35;
@@ -1825,6 +1857,13 @@ void main(
   _77 = (uint)((uint)(_75.x)) >> 24;  // [sem: _3__36__0__0__g_depthStencil_load_derived]
   _80 = ((float)((uint)((uint)(_75.x & 16777215)))) * 5.960465e-08f;  // [sem: _3__36__0__0__g_depthStencil_load_derived]
   _81 = _77 & 127;
+  // RenoDX: >>> [Patch: ConnectedPatchEnvelope] [Version: 1.16.00]
+  // Description: Per-pixel connected-patch relief state. Evaluated lazily at most once, and only
+  // if the far march produces a suppression candidate, so pixels without one pay nothing.
+  bool _rndxCpeReady = false;
+  bool _rndxCpeEst = false;
+  float _rndxCpeE = 0.0f;
+  // RenoDX: <<< [Patch: ConnectedPatchEnvelope]
   _83 = __3__36__0__0__g_sceneNormal.Load(int3(_59, _60, 0));  // [sem: _3__36__0__0__g_sceneNormal_load]
   _99 = min(1.0f, ((((float)((uint)((uint)(_83.x & 1023)))) * 0.0019569471f) + -1.0f));  // [sem: _3__36__0__0__g_sceneNormal_load_derived]
   _100 = min(1.0f, ((((float)((uint)((uint)(((uint)((uint)(_83.x)) >> 10) & 1023)))) * 0.0019569471f) + -1.0f));  // [sem: _3__36__0__0__g_sceneNormal_load_derived]
@@ -2167,7 +2206,6 @@ void main(
       _5015 = (uint)((uint)(_168)) << 2;
       _5016 = (uint)((uint)(_5015)) + (uint)(51);
       _5018 = (uint)((uint)(_5016)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _5027 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_5018)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_59)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_5018)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_60)))) & 127), (_5016 & 31), 0));
       _5030 = _5008 * 4.0f;
       _5032 = _5009 * 4.0f;
@@ -2177,25 +2215,112 @@ void main(
       _5045 = _5012 - _826;
       _5052 = (uint)((uint)((int)(_5015) | (int)(1))) + (uint)(51);
       _5054 = (uint)((uint)(_5052)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _5063 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_5054)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_59)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_5054)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_60)))) & 127), (_5052 & 28), 0));
       _5070 = ((_5063.x * _5030) - _5013) + _5010;
       _5071 = ((_5063.y * _5032) - _5014) + _5011;
       _5083 = (uint)((uint)((int)(_5015) | (int)(2))) + (uint)(51);
       _5085 = (uint)((uint)(_5083)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _5094 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_5085)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_59)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_5085)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_60)))) & 127), (_5083 & 29), 0));
       _5101 = ((_5094.x * _5030) - _5013) + _5010;
       _5102 = ((_5094.y * _5032) - _5014) + _5011;
       _5114 = (uint)((uint)((int)(_5015) | (int)(3))) + (uint)(51);
       _5116 = (uint)((uint)(_5114)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _5125 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_5116)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_59)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_5116)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_60)))) & 127), (_5114 & 30), 0));
       _5132 = ((_5125.x * _5030) - _5013) + _5010;
       _5133 = ((_5125.y * _5032) - _5014) + _5011;
-      _5144 = (((saturate(1.0f - ((__3__36__0__0__g_shadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_5070, _5071, _5038), _5045)).x)) + saturate(1.0f - ((__3__36__0__0__g_shadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_5036, _5037, _5038), _5045)).x))) + saturate(1.0f - ((__3__36__0__0__g_shadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_5101, _5102, _5038), _5045)).x))) + saturate(1.0f - ((__3__36__0__0__g_shadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_5132, _5133, _5038), _5045)).x))) * 0.25f;
+      // RenoDX: >>> [Patch: PcssSoftShadows] [Version: 2.04.08]
+      // Description: Contact-hardening penumbra (PCSS) for the static-cascade PCF. The native path
+      //              filters with a fixed 2-texel kernel, so every static-cascade shadow edge has one
+      //              softness. On, a golden-angle blocker search estimates the receiver-blocker gap
+      //              along the light - cascade depth is orthographic, so a stored-depth delta
+      //              converts to meters through the z column of the slice's bound inverse matrix -
+      //              and the sun's angular diameter (0.533 deg, tan(theta/2) = 0.004651) casts that
+      //              gap into a penumbra radius through the same slice's bound texture transform, so
+      //              the width is continuous across cascade boundaries by construction. Every tap's
+      //              comparison depth is lifted toward the light along the sun cone through the
+      //              receiver (same angle; capped at a quarter of the estimated gap in the filter),
+      //              which is what lets wide kernels avoid both acne and peter-panning with no bias
+      //              table; the search's cone lift also keeps occluders outside the sun cone from
+      //              entering the average. The kernel is floored at the native 2-texel radius so
+      //              shadows only ever soften outward, occluders farther than 64 m along the light
+      //              contribute no penumbra, the rotation seeds from the stabilised sampling phase
+      //              (spatial-only while the flicker fix pins the phase), and the 4-tap
+      //              blocker-delta export beside this site keeps its native taps untouched. Off
+      //              search that finds no blocker leaves the native average exactly in place, and the
+      //              kernel may also narrow toward one texel where the geometry is genuinely a
+      //              contact, which is the hardening half of the effect. Off keeps the site
+      //              bit-identical to vanilla.
+      if (MICRO_SHADOW_LAB_SOFT != 0.f) {
+        const float _pcssTanHalf = 0.004651f;
+        uint _pcssSlice = min((uint)(_828), 1u);
+        float _pcssUvPerMeterU = length((__3__35__0__0__ShadowConstantBuffer_view._shadowProjRelativeTexScale[_pcssSlice][0]).xyz);
+        float _pcssUvPerMeterV = length((__3__35__0__0__ShadowConstantBuffer_view._shadowProjRelativeTexScale[_pcssSlice][1]).xyz);
+        float _pcssMetersPerCode = length(float3(
+            (__3__35__0__0__ShadowConstantBuffer_view._invShadowViewProj[_pcssSlice][0]).z,
+            (__3__35__0__0__ShadowConstantBuffer_view._invShadowViewProj[_pcssSlice][1]).z,
+            (__3__35__0__0__ShadowConstantBuffer_view._invShadowViewProj[_pcssSlice][2]).z));
+        float _pcssDistToLightM = _5012 * _pcssMetersPerCode;
+        float _pcssSearchRm = _pcssTanHalf * min(_pcssDistToLightM, 64.0f);
+        float _pcssMaxGapCode = min(_pcssDistToLightM, 64.0f) / max(_pcssMetersPerCode, 1e-12f);
+        // Taps stay inside the slice's valid region; the native 2-texel radius floor is applied
+        // after the border cap so the kernel never drops below vanilla's own excursion.
+        float _pcssBorderU = max(0.0f, min(_5010, 1.0f - _5010) - _5013);
+        float _pcssBorderV = max(0.0f, min(_5011, 1.0f - _5011) - _5014);
+        float _pcssSearchRu = max(min(_pcssSearchRm * _pcssUvPerMeterU, _pcssBorderU), _5013);
+        float _pcssSearchRv = max(min(_pcssSearchRm * _pcssUvPerMeterV, _pcssBorderV), _5014);
+        float _pcssRot = 6.2831853f * frac(frac(52.9829189f * frac((0.06711056f * ((float)(_61))) + (0.00583715f * ((float)(_62))))) + (((float)((uint)(_frameNumber.x) & 63u)) * 0.3819660f));
+        float _pcssBlockerSum = 0.0f;
+        float _pcssBlockerCount = 0.0f;
+        [unroll]
+        for (int _pcssK = 0; _pcssK < 24; _pcssK++) {
+          float _pcssFrac = ((float)(_pcssK)) * 0.041666668f;
+          float _pcssAng = _pcssRot + (((float)(_pcssK)) * 2.3999632f);
+          float _pcssTapU = _5010 + (cos(_pcssAng) * (_pcssSearchRu * _pcssFrac));
+          float _pcssTapV = _5011 + (sin(_pcssAng) * (_pcssSearchRv * _pcssFrac));
+          float _pcssLift = min((((_pcssSearchRu * _pcssFrac) / max(_pcssUvPerMeterU, 1e-12f)) / _pcssTanHalf) / max(_pcssMetersPerCode, 1e-12f), _pcssMaxGapCode);
+          float _pcssDepth = (((float4)(__3__36__0__0__g_shadowDepthArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_pcssTapU, _pcssTapV, _5038), 0.0f))).x);
+          if (_pcssDepth < (_5045 - _pcssLift)) {
+            _pcssBlockerSum += _pcssDepth;
+            _pcssBlockerCount += 1.0f;
+          }
+        }
+        if (_pcssBlockerCount <= 0.0f) {
+          _5144 = (((saturate(1.0f - ((__3__36__0__0__g_shadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_5070, _5071, _5038), _5045)).x)) + saturate(1.0f - ((__3__36__0__0__g_shadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_5036, _5037, _5038), _5045)).x))) + saturate(1.0f - ((__3__36__0__0__g_shadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_5101, _5102, _5038), _5045)).x))) + saturate(1.0f - ((__3__36__0__0__g_shadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_5132, _5133, _5038), _5045)).x))) * 0.25f;
+        } else {
+          float _pcssGapCode = max(0.0f, _5045 - (_pcssBlockerSum / _pcssBlockerCount));
+          float _pcssFilterRm = _pcssTanHalf * min(_pcssGapCode * _pcssMetersPerCode, 64.0f);
+          float _pcssFilterRu = max(min(min(_pcssFilterRm * _pcssUvPerMeterU, _pcssSearchRu), _pcssBorderU), _5013 * 0.5f);
+          float _pcssFilterRv = max(min(min(_pcssFilterRm * _pcssUvPerMeterV, _pcssSearchRv), _pcssBorderV), _5014 * 0.5f);
+          float _pcssLiftCap = 0.25f * _pcssGapCode;
+          float _pcssVisSum = 0.0f;
+          [unroll]
+          for (int _pcssJ = 0; _pcssJ < 16; _pcssJ++) {
+            float _pcssFr = sqrt((((float)(_pcssJ)) + 0.5f) * 0.0625f);
+            float _pcssAn = _pcssRot + (((float)(_pcssJ)) * 2.3999632f);
+            float _pcssU = _5010 + (cos(_pcssAn) * (_pcssFilterRu * _pcssFr));
+            float _pcssV = _5011 + (sin(_pcssAn) * (_pcssFilterRv * _pcssFr));
+            float _pcssTapLift = min((((_pcssFilterRu * _pcssFr) / max(_pcssUvPerMeterU, 1e-12f)) / _pcssTanHalf) / max(_pcssMetersPerCode, 1e-12f), _pcssLiftCap);
+            _pcssVisSum += saturate(1.0f - ((__3__36__0__0__g_shadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_pcssU, _pcssV, _5038), (_5045 - _pcssTapLift))).x));
+          }
+          _5144 = _pcssVisSum * 0.0625f;
+        }
+      } else {
+        _5144 = (((saturate(1.0f - ((__3__36__0__0__g_shadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_5070, _5071, _5038), _5045)).x)) + saturate(1.0f - ((__3__36__0__0__g_shadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_5036, _5037, _5038), _5045)).x))) + saturate(1.0f - ((__3__36__0__0__g_shadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_5101, _5102, _5038), _5045)).x))) + saturate(1.0f - ((__3__36__0__0__g_shadowDepthArray.SampleCmpLevelZero(__3__40__0__0__g_samplerShadow, float3(_5132, _5133, _5038), _5045)).x))) * 0.25f;
+      }
+      // RenoDX: <<< [Patch: PcssSoftShadows]
       _5145 = (((max(0.0f, (_5012 - (((float4)(__3__36__0__0__g_shadowDepthArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_5070, _5071, _5038), 0.0f))).x))) + max(0.0f, (_5012 - (((float4)(__3__36__0__0__g_shadowDepthArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_5036, _5037, _5038), 0.0f))).x)))) + max(0.0f, (_5012 - (((float4)(__3__36__0__0__g_shadowDepthArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_5101, _5102, _5038), 0.0f))).x)))) + max(0.0f, (_5012 - (((float4)(__3__36__0__0__g_shadowDepthArray.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_5132, _5133, _5038), 0.0f))).x)))) * 0.25f;
       _5151 = saturate(_5144 * _5144);  // [sem: expr_sat]
+      // RenoDX: >>> [Patch: FarRayTracedShadowLab]
+      // Description: Past the per-frame shadow maps the game uses its cached shadow maps alone: coarse,
+      //              and without anything that moves. The ray traced sun shadow is combined in here as the near
+      //              branch combines it with its own maps. The game's ray generation shader leaves this term
+      //              lit past the per-frame cascades; with the row on, the add-on replaces that shader at launch
+      //              so it traces every pixel, and the term then holds shadows as far as the ray tracing world
+      //              reaches (about 200 units, measured).
+      if (MICRO_SHADOW_LAB_FAR_RT != 0.f) {
+        _5151 = min(_5151, (__3__36__0__0__g_raytracedShadow.Load(int3(_59, _60, 0))).x);
+      }
+      // RenoDX: <<< [Patch: FarRayTracedShadowLab]
       _5152 = saturate(_5145 * _5145);  // [sem: expr_sat]
       _5153 = 1.0h;
       _5154 = 1.0h;
@@ -2214,12 +2339,20 @@ void main(
       _849 = (uint)((uint)(_168)) << 4;
       _850 = (uint)((uint)(_849)) + (uint)(51);
       _852 = (uint)((uint)(_850)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _861 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_852)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_59)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_852)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_60)))) & 127), (_850 & 19), 0));
       _864 = _847 * 2.0f;
       _866 = _848 * 2.0f;
       _871 = _shadowAOParams.y;
       _873 = min(100.0f, _871) * 0.85f;
+      // RenoDX: >>> [Patch: ShadowMapStart] [Version: 2.05.01]
+      // Description: Where the per-frame shadow maps take over from ray tracing. The game leaves every caster inside
+      //              a box of this size to ray tracing alone, so bodies that are not ray traced cast nothing there.
+      //              Past the row's distance from the camera (_116 is the pixel's view depth) the box closes to
+      //              nothing and every caster in the maps counts; at Vanilla the game's own value is kept.
+      if (SHADOW_MAP_START_STEP != 0.f) {
+        _873 = lerp(_873, -12.0f, SHADOW_MAP_HAND_OVER(_116));
+      }
+      // RenoDX: <<< [Patch: ShadowMapStart]
       _874 = ((_861.x * _864) - _847) + _839;
       _875 = ((_861.y * _866) - _848) + _840;
       _878 = (_874 * _836) + -0.5f;
@@ -2299,7 +2432,6 @@ void main(
       _1105 = select(_1096, 0.0f, 1.0f);
       _1107 = (uint)((uint)((int)(_849) | (int)(1))) + (uint)(51);
       _1109 = (uint)((uint)(_1107)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _1118 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_1109)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_59)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_1109)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_60)))) & 127), (_1107 & 20), 0));
       _1125 = ((_1118.x * _864) - _847) + _839;
       _1126 = ((_1118.y * _866) - _848) + _840;
@@ -2387,7 +2519,6 @@ void main(
       }
       _1364 = (uint)((uint)((int)(_849) | (int)(2))) + (uint)(51);
       _1366 = (uint)((uint)(_1364)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _1375 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_1366)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_59)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_1366)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_60)))) & 127), (_1364 & 21), 0));
       _1382 = ((_1375.x * _864) - _847) + _839;
       _1383 = ((_1375.y * _866) - _848) + _840;
@@ -2475,7 +2606,6 @@ void main(
       }
       _1621 = (uint)((uint)((int)(_849) | (int)(3))) + (uint)(51);
       _1623 = (uint)((uint)(_1621)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _1632 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_1623)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_59)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_1623)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_60)))) & 127), (_1621 & 22), 0));
       _1639 = ((_1632.x * _864) - _847) + _839;
       _1640 = ((_1632.y * _866) - _848) + _840;
@@ -2563,7 +2693,6 @@ void main(
       }
       _1878 = (uint)((uint)((int)(_849) | (int)(4))) + (uint)(51);
       _1880 = (uint)((uint)(_1878)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _1889 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_1880)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_59)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_1880)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_60)))) & 127), (_1878 & 23), 0));
       _1896 = ((_1889.x * _864) - _847) + _839;
       _1897 = ((_1889.y * _866) - _848) + _840;
@@ -2651,7 +2780,6 @@ void main(
       }
       _2135 = (uint)((uint)((int)(_849) | (int)(5))) + (uint)(51);
       _2137 = (uint)((uint)(_2135)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _2146 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_2137)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_59)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_2137)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_60)))) & 127), (_2135 & 24), 0));
       _2153 = ((_2146.x * _864) - _847) + _839;
       _2154 = ((_2146.y * _866) - _848) + _840;
@@ -2739,7 +2867,6 @@ void main(
       }
       _2392 = (uint)((uint)((int)(_849) | (int)(6))) + (uint)(51);
       _2394 = (uint)((uint)(_2392)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _2403 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_2394)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_59)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_2394)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_60)))) & 127), (_2392 & 25), 0));
       _2410 = ((_2403.x * _864) - _847) + _839;
       _2411 = ((_2403.y * _866) - _848) + _840;
@@ -2827,7 +2954,6 @@ void main(
       }
       _2649 = (uint)((uint)((int)(_849) | (int)(7))) + (uint)(51);
       _2651 = (uint)((uint)(_2649)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _2660 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_2651)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_59)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_2651)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_60)))) & 127), (_2649 & 26), 0));
       _2667 = ((_2660.x * _864) - _847) + _839;
       _2668 = ((_2660.y * _866) - _848) + _840;
@@ -2915,7 +3041,6 @@ void main(
       }
       _2906 = (uint)((uint)((int)(_849) | (int)(8))) + (uint)(51);
       _2908 = (uint)((uint)(_2906)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _2917 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_2908)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_59)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_2908)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_60)))) & 127), (_2906 & 27), 0));
       _2924 = ((_2917.x * _864) - _847) + _839;
       _2925 = ((_2917.y * _866) - _848) + _840;
@@ -3003,7 +3128,6 @@ void main(
       }
       _3163 = (uint)((uint)((int)(_849) | (int)(9))) + (uint)(51);
       _3165 = (uint)((uint)(_3163)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _3174 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_3165)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_59)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_3165)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_60)))) & 127), (_3163 & 28), 0));
       _3181 = ((_3174.x * _864) - _847) + _839;
       _3182 = ((_3174.y * _866) - _848) + _840;
@@ -3091,7 +3215,6 @@ void main(
       }
       _3420 = (uint)((uint)((int)(_849) | (int)(10))) + (uint)(51);
       _3422 = (uint)((uint)(_3420)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _3431 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_3422)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_59)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_3422)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_60)))) & 127), (_3420 & 29), 0));
       _3438 = ((_3431.x * _864) - _847) + _839;
       _3439 = ((_3431.y * _866) - _848) + _840;
@@ -3179,7 +3302,6 @@ void main(
       }
       _3677 = (uint)((uint)((int)(_849) | (int)(11))) + (uint)(51);
       _3679 = (uint)((uint)(_3677)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _3688 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_3679)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_59)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_3679)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_60)))) & 127), (_3677 & 30), 0));
       _3695 = ((_3688.x * _864) - _847) + _839;
       _3696 = ((_3688.y * _866) - _848) + _840;
@@ -3267,7 +3389,6 @@ void main(
       }
       _3934 = (uint)((uint)((int)(_849) | (int)(12))) + (uint)(51);
       _3936 = (uint)((uint)(_3934)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _3945 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_3936)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_59)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_3936)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_60)))) & 127), (_3934 & 31), 0));
       _3952 = ((_3945.x * _864) - _847) + _839;
       _3953 = ((_3945.y * _866) - _848) + _840;
@@ -3355,7 +3476,6 @@ void main(
       }
       _4191 = (uint)((uint)((int)(_849) | (int)(13))) + (uint)(51);
       _4193 = (uint)((uint)(_4191)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _4202 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_4193)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_59)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_4193)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_60)))) & 127), (_4191 & 16), 0));
       _4209 = ((_4202.x * _864) - _847) + _839;
       _4210 = ((_4202.y * _866) - _848) + _840;
@@ -3443,7 +3563,6 @@ void main(
       }
       _4448 = (uint)((uint)((int)(_849) | (int)(14))) + (uint)(51);
       _4450 = (uint)((uint)(_4448)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _4459 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_4450)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_59)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_4450)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_60)))) & 127), (_4448 & 17), 0));
       _4466 = ((_4459.x * _864) - _847) + _839;
       _4467 = ((_4459.y * _866) - _848) + _840;
@@ -3531,7 +3650,6 @@ void main(
       }
       _4705 = (uint)((uint)((int)(_849) | (int)(15))) + (uint)(51);
       _4707 = (uint)((uint)(_4705)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _4716 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_4707)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_59)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_4707)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_60)))) & 127), (_4705 & 18), 0));
       _4723 = ((_4716.x * _864) - _847) + _839;
       _4724 = ((_4716.y * _866) - _848) + _840;
@@ -3678,6 +3796,21 @@ void main(
         _5208 = _5198;
         _5209 = _5205;
       }
+      // RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+      // Description: Seeds the contact-shadow ray carriers with the unrotated sun/moon direction and the
+      //              shaded world-space position. Doing it here, immediately after the dominant light is
+      //              chosen, covers every path inside this shadow-evaluation gate, including ones that
+      //              skip the later refinement. Paths that skip this gate entirely never run the micro
+      //              detail helper (its call is gated on the same condition) and the carriers fall back
+      //              to their zero initializers. This block only copies values and changes no native
+      //              result.
+      _rndxMicroDirX = _5207;
+      _rndxMicroDirY = _5208;
+      _rndxMicroDirZ = _5209;
+      _rndxMicroWorldPosX = _153;
+      _rndxMicroWorldPosY = _154;
+      _rndxMicroWorldPosZ = _155;
+      // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
       _5210 = _59 & 3;
       _5214 = _60 & 3;
       _5220 = (uint)((uint)((uint)(_168)) * (uint)(1551)) + (uint)((uint)((int)(((int)((int)((int)(_5214) << 1) | (int)(_5214)) << 1) & 10) | (int)(((int)((int)(_5210) << 1) | (int)(_5210)) & 5)));
@@ -3701,18 +3834,85 @@ void main(
       _5292 = mad(_5268, _5207, mad(_5275, _5282, ((((_5283 * _5207) * _5280) + 1.0f) * _5274)));
       _5296 = mad(_5268, _5208, mad(_5275, (_5277 + (_5281 * _5208)), ((_5274 * _5277) * _5282)));
       _5300 = mad(_5268, _5209, mad(_5275, (-0.0f - _5208), (-0.0f - (_5283 * _5274))));
+      // RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+      // Description: The vanilla contact-shadow ray direction is the sun/moon direction rotated onto a
+      //              randomly sampled cone that changes every frame, which the shadow denoiser is expected
+      //              to resolve. Contact Micro Shadows adds extra sub-pixel occlusion on top of this march,
+      //              and the per-frame cone wobble makes that added detail crawl and shimmer between frames.
+      //              While any Contact Micro Shadows quality level is active this substitutes the unrotated
+      //              light direction so the added detail is temporally stable; with the feature Off the
+      //              vanilla jittered direction is left untouched.
+      if (CONTACT_SHADOW_STABLE_DIRECTION == 1.f) {
+        _5292 = _5207;
+        _5296 = _5208;
+        _5300 = _5209;
+      }
+      // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
       _5301 = select(_5188, 10, 8);
+      // RenoDX: >>> [Patch: ContactMarchNativeUnits] [Version: 2.06.00]
+      // Description: The game's sample count is also its unit for the ray's shortest length (a step is never under
+      //              one pixel), the first sample's distance and the hit fade. With the raised count those units
+      //              shrank: rays shorter than the count were stretched to it and every pixel's first sample sat
+      //              on its neighbouring texel, a one-pixel depth test that the per-frame jitter flips on stone
+      //              relief. The raised count now only adds samples between the game's own, at most one per
+      //              pixel of ray, and the start and fade stay in the game's steps. Off with Displaced Surface
+      //              Flicker Fix off; with the tuning off the count is the game's and nothing changes.
+      int _rndxMarchNativeCount = _5301;
+      float _rndxMarchUnit = 1.0f;
+      // RenoDX: <<< [Patch: ContactMarchNativeUnits]
+      // RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+      // Description: The vanilla screen-space contact-shadow ray takes only 8 or 10 march steps depending
+      //              on the material class, which undersamples thin and small occluders and leaves gaps in
+      //              the contact darkening. While a Contact Micro Shadows quality level is active this
+      //              raises the step count toward the quality-dependent ray-traced-lane target; at the Off
+      //              value the tuning weight is 0 and the vanilla step count is used unchanged.
+      if (CONTACT_SHADOW_DETAIL_PATH == 1.f) {
+        _5301 = (int)(lerp(float(_5301), CONTACT_SHADOW_RT_MARCH_SAMPLES, CONTACT_SHADOW_RT_TUNING) + 0.5f);
+      }
+      // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
+      // RenoDX: >>> [Patch: FarContactMarchLab]
+      // Description: The game's long contact march takes 8 or 10 samples over a reach of 3% of the
+      //              view depth, about 50 pixels at any distance, so a caster a few pixels wide is stepped over
+      //              in most frames. Inside the ray traced range that costs little: the trace and the per-frame
+      //              shadow maps hold what the march misses. Past it (128 units) the march is the only layer
+      //              that sees people, animals and carts. From half that range outward the sample count rises
+      //              to the count the previous tuning used everywhere; the near field stays the game's own.
+      float _labFarMarch = (MICRO_SHADOW_LAB_MARCH >= 2.f) ? smoothstep(64.0f, 128.0f, 1.0f / _157) : 0.0f;
+      if (_labFarMarch > 0.0f) {
+        _5301 = (int)(lerp(float(_5301), max(float(_5301), MICRO_SHADOW_LAB_MARCH_SAMPLES), _labFarMarch) + 0.5f);
+      }
+      // RenoDX: <<< [Patch: FarContactMarchLab]
       if (!_171) {
         _5307 = min(0.5f, ((_116 * 0.0025f) + 0.25f));
       } else {
         _5307 = 1.0f;
       }
-      _5313 = ((abs(_5208) * (select(_5190, 12.0f, 2.0f) - _5191)) + _5191) * select(_171, 0.01f, 0.1f);
+      // RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+      // Description: Sets how far along the light direction the contact shadow is allowed to march.
+      //              Vanilla caps this path at a 0.01 world-space reach, which is too short to pick up
+      //              contact occlusion from anything larger than immediate sub-pixel detail. The lerp
+      //              extends the reach toward the quality-dependent ray-traced-lane target; at the Off
+      //              value the tuning weight is 0 and the lerp returns the vanilla 0.01 exactly.
+      _5313 = ((abs(_5208) * (select(_5190, 12.0f, 2.0f) - _5191)) + _5191) * select(_171, lerp(0.01f, CONTACT_SHADOW_RT_REACH_TARGET, CONTACT_SHADOW_RT_TUNING), 0.1f);
+      // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
       if (!_171) {
         _5323 = max((_116 * select(or((_81 == 40), ((uint)((int)(_81) + (int)(-11)) < (uint)9)), 0.008f, 0.03f)), _5313);
       } else {
         _5323 = _5313;
       }
+      // RenoDX: >>> [Patch: FarContactMarchLab]
+      // Description: How far along the light a caster lies is its height over the receiver divided
+      //              by the sine of the light's elevation; the game's reach knows only the view depth. With a
+      //              low sun it ends at a figure's feet. Over the same distance band the reach grows to what a
+      //              rider needs, and the sample count with it so the step, and with it the depth window, stay
+      //              as they were. Receivers that are figures keep the game's short reach.
+      if (MICRO_SHADOW_LAB_MARCH >= 3.f && _labFarMarch > 0.0f && !_171) {
+        float _labNativeReach = _5323;
+        float _labSunReach = MICRO_SHADOW_LAB_CASTER_HEIGHT / max(abs(_5208), 0.12f);
+        _5323 = lerp(_labNativeReach, max(_labNativeReach, _labSunReach), _labFarMarch);
+        _5301 = min((int)(float(_5301) * _5323 / max(_labNativeReach, 1e-4f) + 0.5f), 48);
+      }
+      // RenoDX: <<< [Patch: FarContactMarchLab]
       _5335 = _terrainNormalParams.z;
       _5336 = (_5335 > 0.0f);
       if (_5336) {
@@ -3743,7 +3943,16 @@ void main(
         _5499 = (((float)((uint)((uint)(((int)((uint)((uint)(_5493)) * (uint)(48271))) & 16777215)))) * 5.9604645e-08f);
       }
       if (and((_81 == 15), (!or(_5189, and((_81 != 15), ((uint)((int)(_81) + (int)(-12)) < (uint)7)))))) {
-        _5511 = ((10.0f - (saturate(_116 * 0.001f) * 9.0f)) * _5499);
+        // RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+        // Description: The contact ray's first sample is offset by a per-pixel random value scaled by this
+        //              factor, so neighbouring pixels start at different distances and the march dithers
+        //              instead of banding. On this depth-faded material branch vanilla scales the random by
+        //              up to 10 units, which pushes the first sample past small nearby occluders and loses
+        //              their contact darkening entirely. The lerp pulls the start scale toward the
+        //              quality-dependent ray-traced-lane target; at the Off value the tuning weight is 0 and
+        //              the vanilla scale is returned exactly.
+        _5511 = ((lerp((10.0f - (saturate(_116 * 0.001f) * 9.0f)), CONTACT_SHADOW_RT_START_TARGET, CONTACT_SHADOW_RT_TUNING)) * _5499);
+        // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
       } else {
         _5511 = _5499;
       }
@@ -3760,6 +3969,20 @@ void main(
       _5523 = _5520 + _153;
       _5524 = _5521 + _154;
       _5525 = _5522 + _155;
+      // RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+      // Description: Refreshes the ray-direction carrier with the direction the native contact march
+      //              actually walks along, which at this point is the cone-jittered direction (or the
+      //              unrotated light direction when stabilisation is active). Only the direction is
+      //              refreshed here; the world-position carrier keeps the shaded surface position seeded
+      //              earlier. Note this is a per-shader choice, not a family invariant: the sibling
+      //              variants that do carry a world-position carrier seed it from the native march's
+      //              normal-nudged origin, so do not "align" them to this one without re-testing - the
+      //              two forms shift the ray start by the nudge distance and change contact onset on
+      //              grazing surfaces. This block only copies values and changes no native result.
+      _rndxMicroDirX = _5292;
+      _rndxMicroDirY = _5296;
+      _rndxMicroDirZ = _5300;
+      // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
       _5527 = _viewRelative[2].x;
       _5529 = _viewRelative[2].y;
       _5531 = _viewRelative[2].z;
@@ -3794,6 +4017,13 @@ void main(
       _5607 = _5578 / _5582;
       _5611 = ((mad(_5558, _5588, mad(_5553, _5587, (_5548 * _5586))) + _5563) / _5604) - _5605;
       _5612 = ((mad(_5559, _5588, mad(_5554, _5587, (_5549 * _5586))) + _5564) / _5604) - _5606;
+      // RenoDX: >>> [Patch: ContactMarchNativeUnits] [Version: 2.06.00]
+      if (DISPLACED_DEPTH_FLICKER_FIX != 0.f && _5301 > _rndxMarchNativeCount) {
+        float _rndxRayPx = max(((_829 * 0.5f) * abs(_5611)), ((_830 * 0.5f) * abs(_5612)));
+        _5301 = (int)clamp(floor(_rndxRayPx), float(_rndxMarchNativeCount), float(_5301));
+        _rndxMarchUnit = float(_rndxMarchNativeCount) / float(_5301);
+      }
+      // RenoDX: <<< [Patch: ContactMarchNativeUnits]
       _5615 = 1.0f / ((float)((uint)((uint)(_5301))));
       _5626 = max(_5615, (1.0f / min(1.0f, (max(((_829 * 0.5f) * abs(_5611)), ((_830 * 0.5f) * abs(_5612))) * _5615))));
       _5627 = _5626 * (((mad(_5560, _5588, mad(_5555, _5587, (_5550 * _5586))) + _5565) / _5604) - _5607);
@@ -3804,22 +4034,58 @@ void main(
       _5649 = (_5611 * 0.5f) * _5647;
       _5651 = (_5612 * -0.5f) * _5647;
       _5652 = _5627 * _5615;
-      _5659 = max(_5511, (1.0f / max((abs(_5649) * _829), (abs(_5651) * _830))));
+      // RenoDX: >>> [Patch: ContactMarchNativeUnits] [Version: 2.06.00]
+      _5659 = max(_5511 / _rndxMarchUnit, (1.0f / max((abs(_5649) * _829), (abs(_5651) * _830))));
+      // RenoDX: <<< [Patch: ContactMarchNativeUnits]
       _5666 = 0.5f / _829;
       _5668 = (((_5605 * 0.5f) + 0.5f) + (_5659 * _5649));
       _5669 = ((0.5f - (_5606 * 0.5f)) + (_5659 * _5651));
       _5670 = ((_5659 * _5652) + _5607);
       _5671 = _5511;
-      // [sem: expr_sat]
       _5672 = saturate(((_116 * 0.01f) * (1.0f - saturate(dot(float3(_104, _105, _106), float3((-0.0f - (_153 * _157)), (-0.0f - (_154 * _157)), (-0.0f - (_155 * _157))))))) + 0.01f);
       _5673 = 0;
       _5674 = 0;
       _5675 = 0.0f;
       _5676 = 0.0f;
+      // RenoDX: >>> [Patch: ContactSelfIntersectionGuard] [Version: 1.16.00]
+      // Description: Builds camera- and light-facing receiver tangent-plane slopes once for the far contact
+      // march. The plane is anchored to the receiver's stored device depth, making receiver identity exact
+      // while leaving cross-class and degenerate-plane samples on the native path.
+      // This body reconstructs position as M . v (row dots), so the plane is transformed with the
+      // transpose - column dots. Verify this against the native position reconstruction after any
+      // decompiler change; the two conventions are silent mirror images of each other.
+      float _rndxSiPlaneW = -mad(_106, _155, mad(_105, _154, (_104 * _153)));
+      float _rndxSiPlaneA = mad(_rndxSiPlaneW, (_invViewProjRelative[3].x), mad(_106, (_invViewProjRelative[2].x), mad(_105, (_invViewProjRelative[1].x), (_104 * (_invViewProjRelative[0].x)))));
+      float _rndxSiPlaneB = mad(_rndxSiPlaneW, (_invViewProjRelative[3].y), mad(_106, (_invViewProjRelative[2].y), mad(_105, (_invViewProjRelative[1].y), (_104 * (_invViewProjRelative[0].y)))));
+      float _rndxSiPlaneC = mad(_rndxSiPlaneW, (_invViewProjRelative[3].z), mad(_106, (_invViewProjRelative[2].z), mad(_105, (_invViewProjRelative[1].z), (_104 * (_invViewProjRelative[0].z)))));
+      bool _rndxSiReceiverVulnerable = (((uint)(_81 - 1) < 3u) || (_81 == 15) || (_81 == 97));
+      // 2.04.00 port: the game folded the near (< 8 m) and far contact marches into one loop. This
+      // guard and the connected-patch envelope below only ever ran in the far march, so the old
+      // branch condition is carried here explicitly to keep their coverage unchanged (depth >= 8 m).
+      bool _rndxFarMarch = !(_116 < 8.0f);
+      float _rndxSiNdotL = mad(_106, _5300, mad(_105, _5296, (_104 * _5292)));
+      bool _rndxSiPlaneValid = _rndxSiReceiverVulnerable && _rndxFarMarch && (_rndxSiNdotL > 0.0f) && (_rndxSiPlaneW > 0.0f) && (abs(_rndxSiPlaneC) >= 1.1754943508222875e-38f);
+      float _rndxSiInvC = select(_rndxSiPlaneValid, rcp(_rndxSiPlaneC), 0.0f);
+      float _rndxSiQx = -_rndxSiPlaneA * _rndxSiInvC;
+      float _rndxSiQy = -_rndxSiPlaneB * _rndxSiInvC;
+      float _rndxSiPlaneSide = select((_rndxSiPlaneC >= 0.0f), 1.0f, -1.0f);
+      // RenoDX: <<< [Patch: ContactSelfIntersectionGuard]
       int __loop_exit_5667 = -1;
       while(true) {
-        // [sem: _3__36__0__0__g_depthStencil_load]
-        _5685 = __3__36__0__0__g_depthStencil.Load(int3(((int)(min(max(_5668, _5666), (1.0f - _5666)) * _829)), ((int)(_5669 * _830)), 0));
+        // RenoDX: >>> [Patch: ShadowEdgeNoiseFix] [Version: 1.16.00]
+        // Description: Replaces the vanilla X clamp at this contact-shadow depth load. Vanilla clamps the
+        //              sampled X coordinate to the first/last half texel while leaving Y unclamped, so a ray
+        //              that walks off the left or right edge of the screen keeps re-reading the same border
+        //              column and smears or flickers the shadow it produces there. The macro keeps the
+        //              vanilla clamp when the fix is off and passes X through unclamped when it is on, so the
+        //              out-of-bounds sample fails instead of stretching the edge column.
+        // RenoDX: >>> [Patch: ContactSelfIntersectionGuard] [Version: 1.16.00]
+        // Description: Materializes the exact integer texel used by the far depth load so the
+        // receiver-plane test evaluates that raster sample rather than the continuous march coordinate.
+        int2 _rndxSiSampleTexel = int2(((int)(SHADOW_CONTACT_SAMPLE_X(_5668, _5666) * _bufferSizeAndInvSize.x)), ((int)(_5669 * _bufferSizeAndInvSize.y)));
+        // RenoDX: <<< [Patch: ContactSelfIntersectionGuard]
+        _5685 = __3__36__0__0__g_depthStencil.Load(int3(_rndxSiSampleTexel, 0));
+        // RenoDX: <<< [Patch: ShadowEdgeNoiseFix]
         _5687 = (uint)((uint)(_5685.x)) >> 24;  // [sem: _3__36__0__0__g_depthStencil_load_derived]
         _5690 = ((float)((uint)((uint)(_5685.x & 16777215)))) * 5.960465e-08f;  // [sem: _3__36__0__0__g_depthStencil_load_derived]
         _5691 = _5687 & 127;
@@ -3849,6 +4115,10 @@ void main(
         } else {
           _5750 = _5705;
         }
+        // RenoDX: >>> [Patch: ContactSelfIntersectionGuard] [Version: 1.16.00]
+        // Description: Only a natively accepted sample can be reclassified as a self-intersection miss.
+        bool _rndxSiReject = false;
+        // RenoDX: <<< [Patch: ContactSelfIntersectionGuard]
         if (!(_5750 == 0)) {
           if ((uint)_5691 > (uint)11) {
             if (!((uint)_5691 < (uint)16)) {
@@ -3885,14 +4155,227 @@ void main(
           }
           _5777 = saturate(_5697 * 0.015625f);  // [sem: expr_sat]
           _5780 = (1.0f - _5777) + (_5777 * _5775);
-          _5795 = _5691;
-          // [sem: expr_sat]
-          _5796 = saturate(((saturate(1.0f - ((_5780 * _5780) * _5775)) * (1.0f - _5676)) * saturate((-0.0f - _5700) / (_5671 * 0.0046548597f))) + _5676);
+          // RenoDX: >>> [Patch: ContactSelfIntersectionGuard] [Version: 1.16.00]
+          // Description: Reclassifies only strict same-class samples that are not provably in front of the
+          // anchored receiver plane. The finite envelope is fixed by the D24 depth and 10-bit normal
+          // representation; a rejected sample takes the native miss state and preserves the previous owner.
+          if (_rndxSiPlaneValid && (_5691 == _81)) {
+            float _rndxSiNdcX = mad(2.0f, (float(_rndxSiSampleTexel.x) + 0.5f) * _bufferSizeAndInvSize.z, -1.0f);
+            float _rndxSiNdcY = mad(-2.0f, (float(_rndxSiSampleTexel.y) + 0.5f) * _bufferSizeAndInvSize.w, 1.0f);
+            float _rndxSiPlaneZ = mad(_rndxSiQy, (_rndxSiNdcY - _73), mad(_rndxSiQx, (_rndxSiNdcX - _70), _115));
+            float _rndxSiEps = 1.7881395564245394e-07f + (0.001956947147846222f * abs(_rndxSiPlaneZ - _115));
+            float _rndxSiFront = _rndxSiPlaneSide * (_5690 - _rndxSiPlaneZ);
+            _rndxSiReject = (SHADOW_BAND_FIX != 0.f) && isfinite(_rndxSiPlaneZ) && (_rndxSiPlaneZ >= 0.0f) && (_rndxSiPlaneZ <= 1.0f) && (_rndxSiFront <= _rndxSiEps);
+          }
+          // RenoDX: <<< [Patch: ContactSelfIntersectionGuard]
+          // RenoDX: >>> [Patch: BandFixSoftStart] [Version: 2.05.01]
+          // Description: The guard above acts from 8 m of view depth on, the range the band fix was
+          //              written for. So that it does not come in as a step there, it stays off up
+          //              to 16 m: the banding it removes grows with distance and is negligible
+          //              that close.
+          if (((_116 - 8.0f) * 0.125f) < 1.0f) {
+            _rndxSiReject = false;
+          }
+          // RenoDX: <<< [Patch: BandFixSoftStart]
+          // RenoDX: >>> [Patch: ConnectedPatchEnvelope] [Version: 1.16.00]
+          // Description: Suppresses far contact hits finer than the receiver surface's own measured relief.
+          // E is the maximum nearer-side deviation, in unorm24 depth codes, of the depth-continuous
+          // same-class pixel run along the march direction from that run's fitted slope; a per-step code
+          // jump above the window-span bound is a real discontinuity and ends the run, so crests and
+          // silhouettes bound E instead of inflating it. A surface cannot cast contact shadows finer than
+          // its own representable relief, so hits within E plus one quantization code are LOD/quantization
+          // self-structure while genuine occluders sit far outside it. Scope is deliberately narrow: only
+          // vulnerable receivers, only same-class samples the native march accepts with no linear
+          // separation bound, and only when the run establishes a connected surface - depth-chaotic
+          // geometry such as foliage yields no surface evidence and stays fully native. A fully suppressed
+          // sample takes the native miss path, preserving the previous owner and accumulator and never
+          // terminalizing.
+          float _rndxCpeFactor = 1.0f;
+          if ((SHADOW_BAND_FIX != 0.f) && (!_rndxSiReject)) {
+            bool _rndxCpeListA = ((uint)((int)(_5691) + (int)(-19)) < (uint)2) || ((_5691 == 18) || (((_5687 & 125) == 105) || ((_5691 == 106) || (((uint)((int)(_5691) + (int)(-27)) < (uint)2) || ((_5691 == 26) || ((_5691 == 107) || (((uint)((int)(_5691) + (int)(-5)) < (uint)2) || (((_5687 & 126) == 66) || ((_5691 == 7) || (_5691 == 52))))))))));
+            bool _rndxCpeTerrain = (_5691 != 67) && ((uint)((int)(_5691) + (int)(-51)) < (uint)17);
+            // The connected relief model is not valid for layered, alpha-tested foliage. Class 15 is
+            // both in the measured vulnerable set and in the project's foliage family, so distant leaf
+            // cards can form a short depth-continuous run and be mistaken for receiver relief. Keep
+            // foliage on the earlier receiver-plane path instead of attenuating real leaf-on-leaf shadow.
+            bool _rndxCpeFoliage = (_81 == 15);
+            if ((_rndxSiReceiverVulnerable && _rndxFarMarch) && ((!_rndxCpeFoliage) && ((_5691 == _81) && ((!_rndxCpeListA) && (!_rndxCpeTerrain))))) {
+              if (!_rndxCpeReady) {
+                _rndxCpeReady = true;
+                float2 _rndxCpeDirPx = float2((_5649) * _bufferSizeAndInvSize.x, (_5651) * _bufferSizeAndInvSize.y);
+                float _rndxCpeLen = max(abs(_rndxCpeDirPx.x), abs(_rndxCpeDirPx.y));
+                float2 _rndxCpeStep = select((_rndxCpeLen > 9.999999974752427e-07f), (_rndxCpeDirPx / _rndxCpeLen), float2(1.0f, 0.0f));
+                float _rndxCpeC0 = (float)((uint)(_75.x & 16777215));
+                int _rndxCpeW = ((int)(_bufferSizeAndInvSize.x)) - 1;
+                int _rndxCpeH = ((int)(_bufferSizeAndInvSize.y)) - 1;
+                float _rndxCpePlaneStep = (mad(((_rndxSiQy * -2.0f) * _bufferSizeAndInvSize.w), _rndxCpeStep.y, (((_rndxSiQx * 2.0f) * _bufferSizeAndInvSize.z) * _rndxCpeStep.x))) * 16777216.0f;
+                float _rndxCpePlaneMag = select((_rndxSiPlaneValid && isfinite(_rndxCpePlaneStep)), abs(_rndxCpePlaneStep), 0.0f);
+                float _rndxCpeCm2 = _rndxCpeC0;
+                float _rndxCpeCp2 = _rndxCpeC0;
+                bool _rndxCpeVm2 = false;
+                bool _rndxCpeVp2 = false;
+                {
+                  int _rndxCpeRx = ((int)(_59)) - ((int)(round(_rndxCpeStep.x * 2.0f)));
+                  int _rndxCpeRy = ((int)(_60)) - ((int)(round(_rndxCpeStep.y * 2.0f)));
+                  bool _rndxCpeOn = ((_rndxCpeRx >= 0) && ((_rndxCpeRx <= _rndxCpeW) && ((_rndxCpeRy >= 0) && (_rndxCpeRy <= _rndxCpeH))));
+                  uint _rndxCpeWd = __3__36__0__0__g_depthStencil.Load(int3(min(max(_rndxCpeRx, 0), _rndxCpeW), min(max(_rndxCpeRy, 0), _rndxCpeH), 0)).x;
+                  if ((_rndxCpeOn) && ((((int)((_rndxCpeWd >> 24) & 127)) == _81))) {
+                    _rndxCpeCm2 = (float)((uint)(_rndxCpeWd & 16777215));
+                    _rndxCpeVm2 = true;
+                  }
+                }
+                {
+                  int _rndxCpeRx = ((int)(_59)) + ((int)(round(_rndxCpeStep.x * 2.0f)));
+                  int _rndxCpeRy = ((int)(_60)) + ((int)(round(_rndxCpeStep.y * 2.0f)));
+                  bool _rndxCpeOn = ((_rndxCpeRx >= 0) && ((_rndxCpeRx <= _rndxCpeW) && ((_rndxCpeRy >= 0) && (_rndxCpeRy <= _rndxCpeH))));
+                  uint _rndxCpeWd = __3__36__0__0__g_depthStencil.Load(int3(min(max(_rndxCpeRx, 0), _rndxCpeW), min(max(_rndxCpeRy, 0), _rndxCpeH), 0)).x;
+                  if ((_rndxCpeOn) && ((((int)((_rndxCpeWd >> 24) & 127)) == _81))) {
+                    _rndxCpeCp2 = (float)((uint)(_rndxCpeWd & 16777215));
+                    _rndxCpeVp2 = true;
+                  }
+                }
+                float _rndxCpeSp = (_rndxCpeCp2 - _rndxCpeC0) * 0.5f;
+                float _rndxCpeSm = (_rndxCpeC0 - _rndxCpeCm2) * 0.5f;
+                float _rndxCpeSaneCap = mad(4.0f, _rndxCpePlaneMag, 2.0f);
+                bool _rndxCpeVp2s = (_rndxCpeVp2) && (abs(_rndxCpeSp) <= _rndxCpeSaneCap);
+                bool _rndxCpeVm2s = (_rndxCpeVm2) && (abs(_rndxCpeSm) <= _rndxCpeSaneCap);
+                float _rndxCpeSmag;
+                float _rndxCpeSfit;
+                if ((_rndxCpeVp2s) && (_rndxCpeVm2s)) {
+                  _rndxCpeSmag = min(abs(_rndxCpeSp), abs(_rndxCpeSm));
+                  _rndxCpeSfit = (_rndxCpeCp2 - _rndxCpeCm2) * 0.25f;
+                } else {
+                  if (_rndxCpeVp2s) {
+                    _rndxCpeSmag = abs(_rndxCpeSp);
+                    _rndxCpeSfit = _rndxCpeSp;
+                  } else {
+                    if (_rndxCpeVm2s) {
+                      _rndxCpeSmag = abs(_rndxCpeSm);
+                      _rndxCpeSfit = _rndxCpeSm;
+                    } else {
+                      _rndxCpeSmag = _rndxCpePlaneMag;
+                      _rndxCpeSfit = select(_rndxSiPlaneValid, _rndxCpePlaneStep, 0.0f);
+                    }
+                  }
+                }
+                float _rndxCpeSref = max(_rndxCpeSmag, _rndxCpePlaneMag);
+                float _rndxCpeSlim = _rndxCpeSref + 2.0f;
+                _rndxCpeSfit = min(max(_rndxCpeSfit, (-0.0f - _rndxCpeSlim)), _rndxCpeSlim);
+                float _rndxCpeB = mad(8.0f, _rndxCpeSref, 2.0f);
+                float _rndxCpePrev = _rndxCpeC0;
+                bool _rndxCpeRun = true;
+                {
+                  int _rndxCpeRx = ((int)(_59)) + ((int)(round(_rndxCpeStep.x * 1.0f)));
+                  int _rndxCpeRy = ((int)(_60)) + ((int)(round(_rndxCpeStep.y * 1.0f)));
+                  bool _rndxCpeOn = ((_rndxCpeRx >= 0) && ((_rndxCpeRx <= _rndxCpeW) && ((_rndxCpeRy >= 0) && (_rndxCpeRy <= _rndxCpeH))));
+                  uint _rndxCpeWd = __3__36__0__0__g_depthStencil.Load(int3(min(max(_rndxCpeRx, 0), _rndxCpeW), min(max(_rndxCpeRy, 0), _rndxCpeH), 0)).x;
+                  float _rndxCpeC = (float)((uint)(_rndxCpeWd & 16777215));
+                  if ((_rndxCpeOn) && ((((int)((_rndxCpeWd >> 24) & 127)) == _81) && (abs(_rndxCpeC - _rndxCpePrev) <= _rndxCpeB))) {
+                    _rndxCpeE = max(_rndxCpeE, (_rndxCpeC - (_rndxCpeC0 + (_rndxCpeSfit * 1.0f))));
+                    _rndxCpePrev = _rndxCpeC;
+                  } else {
+                    _rndxCpeRun = false;
+                  }
+                }
+                if (_rndxCpeRun) {
+                  if ((_rndxCpeVp2) && (abs(_rndxCpeCp2 - _rndxCpePrev) <= _rndxCpeB)) {
+                    _rndxCpeE = max(_rndxCpeE, (_rndxCpeCp2 - (_rndxCpeC0 + (_rndxCpeSfit * 2.0f))));
+                    _rndxCpePrev = _rndxCpeCp2;
+                    _rndxCpeEst = true;
+                  } else {
+                    _rndxCpeRun = false;
+                  }
+                }
+                [unroll] for (int _rndxCpeK = 0; _rndxCpeK < 4; _rndxCpeK++) {
+                  if (!_rndxCpeRun) { break; }
+                  float _rndxCpeD = ((_rndxCpeK == 0) ? 3.0f : ((_rndxCpeK == 1) ? 4.0f : ((_rndxCpeK == 2) ? 6.0f : 8.0f)));
+                  int _rndxCpeRx = ((int)(_59)) + ((int)(round(_rndxCpeStep.x * _rndxCpeD)));
+                  int _rndxCpeRy = ((int)(_60)) + ((int)(round(_rndxCpeStep.y * _rndxCpeD)));
+                  bool _rndxCpeOn = ((_rndxCpeRx >= 0) && ((_rndxCpeRx <= _rndxCpeW) && ((_rndxCpeRy >= 0) && (_rndxCpeRy <= _rndxCpeH))));
+                  uint _rndxCpeWd = __3__36__0__0__g_depthStencil.Load(int3(min(max(_rndxCpeRx, 0), _rndxCpeW), min(max(_rndxCpeRy, 0), _rndxCpeH), 0)).x;
+                  float _rndxCpeC = (float)((uint)(_rndxCpeWd & 16777215));
+                  if ((_rndxCpeOn) && ((((int)((_rndxCpeWd >> 24) & 127)) == _81) && (abs(_rndxCpeC - _rndxCpePrev) <= _rndxCpeB))) {
+                    _rndxCpeE = max(_rndxCpeE, (_rndxCpeC - (_rndxCpeC0 + (_rndxCpeSfit * _rndxCpeD))));
+                    _rndxCpePrev = _rndxCpeC;
+                  } else {
+                    _rndxCpeRun = false;
+                  }
+                }
+              }
+              if (_rndxCpeEst) {
+                float _rndxCpeCodeLin = ((_5697) * (_5697)) / (_nearFarProj.x * 16777216.0f);
+                float _rndxCpeSepCodes = abs(_5700) / max(_rndxCpeCodeLin, 9.999999960041972e-13f);
+                float _rndxCpeHalfW = _rndxCpeE + 1.0f;
+                float _rndxCpeT = saturate((_rndxCpeSepCodes - _rndxCpeHalfW) / _rndxCpeHalfW);
+                _rndxCpeFactor = ((_rndxCpeT * _rndxCpeT) * (3.0f - (2.0f * _rndxCpeT)));
+              }
+            }
+          }
+          // RenoDX: >>> [Patch: BandFixSoftStart] [Version: 2.05.01]
+          // Description: The envelope acts from 8 m of view depth on. Its effect comes in evenly
+          //              between 8 and 16 m instead of at full strength at 8 m. Applied before the
+          //              full-suppression test, so a faded sample is never rejected harder than an
+          //              unfaded one.
+          _rndxCpeFactor = lerp(1.0f, _rndxCpeFactor, saturate((_116 - 8.0f) * 0.125f));
+          // RenoDX: <<< [Patch: BandFixSoftStart]
+          if (_rndxCpeFactor <= 0.0f) {
+            _rndxSiReject = true;
+          }
+          // RenoDX: <<< [Patch: ConnectedPatchEnvelope]
+          // RenoDX: >>> [Patch: ContactSelfIntersectionGuard] [Version: 1.16.00]
+          // Description: A suppressed sample keeps the previous owner class instead of claiming ownership.
+          _5795 = select(_rndxSiReject, _5674, _5691);
+          // RenoDX: <<< [Patch: ContactSelfIntersectionGuard]
+          // RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+          // Description: Rewrites the contact-shadow accumulation so the occlusion term can be scaled
+          //              without disturbing the base shadow it is added to. The vanilla expression is
+          //              saturate(((saturate(1 - d*d*s) * (1 - base)) * fade) + base): d*d*s is the
+          //              accumulated ray occlusion, (1 - base) limits the contribution to the light that is
+          //              still unshadowed, and fade is an occluder thickness/penetration confidence ramp
+          //              that discards hits whose depth delta is too large to be a real contact. The whole
+          //              product is hoisted into a named value and multiplied by a quality-dependent gain so
+          //              the ray-traced lane can deepen its own coarse contact term to match the finer
+          //              sub-pixel detail composited later. At the Off value the tuning weight is 0, the gain
+          //              is exactly 1.0, and the expression reduces to the vanilla one bit for bit.
+          //              With the Micro Shadow Flicker Fix on, each hit is additionally weighted by its
+          //              classification margin inside the thickness window divided by the sample's
+          //              jitter-uncertainty band - the measured along-ray depth gradient per screen pixel
+          //              times one texel of jitter envelope while jitter is live. A hit is trusted exactly in
+          //              proportion to how far its classification sits from what one jitter step can
+          //              overturn: stable flat content weighs 1, a texel that swaps surfaces between
+          //              frames collapses in both frames, so sub-pixel alternation loses its amplitude
+          //              instead of flipping the pixel's whole contact term. With the fix off the weight
+          //              is exactly 1 and the expression is unchanged.
+          float _rndxEvidenceW = 1.0f;
+          if (MICRO_SHADOW_FLICKER_FIX != 0.f && !_5692) {
+            float _rndxJitterPx = (length(_temporalAAJitter.xy - _temporalAAJitter.zw) > 0.0f) ? 1.0f : 0.0f;
+            float _rndxStepPx = max(length(float2((_5672 * _5649) * _bufferSizeAndInvSize.x, (_5672 * _5651) * _bufferSizeAndInvSize.y)), 1.0f);
+            float _rndxGradPerPx = abs(_5690 - _5675) / _rndxStepPx;
+            float _rndxBand = _rndxGradPerPx * _rndxJitterPx;
+            float _rndxMargin = _5646 - abs((_5670 + _5646) - _5690);
+            _rndxEvidenceW = (_rndxBand > 0.0f) ? saturate(_rndxMargin / _rndxBand) : 1.0f;
+          }
+          // RenoDX: >>> [Patch: ConnectedPatchEnvelope] [Version: 1.16.00]
+          // Description: Scales this accepted sample's occlusion by the connected-patch envelope factor.
+          // Every native factor already in the product is carried through unchanged and the envelope
+          // factor is appended, never substituted. A suppressed sample carries the prior accumulation.
+          if (!_rndxSiReject) {
+            float _microFarAccum = (saturate(1.0f - ((_5780 * _5780) * _5775)) * (1.0f - _5676)) * saturate((-0.0f - _5700) / (_5671 * 0.0046548597f)) * _rndxCpeFactor * _rndxEvidenceW;
+            _5796 = saturate((_microFarAccum * lerp(1.0f, CONTACT_SHADOW_RT_ACCUM_STRENGTH, CONTACT_SHADOW_RT_TUNING)) + _5676);
+          } else {
+            _5796 = _5676;  // [sem: expr_sat]
+          }
+          // RenoDX: <<< [Patch: ConnectedPatchEnvelope]
+          // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
         } else {
           _5795 = _5674;
           _5796 = _5676;  // [sem: expr_sat]
         }
-        if (and((_5691 != 0), (_5796 > 0.95f))) {
+        // RenoDX: >>> [Patch: ContactSelfIntersectionGuard] [Version: 1.16.00]
+        // Description: Prevents a suppressed sample from terminalizing on carried accumulation.
+        // Native-rejected, cross-class and genuine samples keep the original exit test.
+        if ((!_rndxSiReject) && ((_5691 != 0) && (_5796 > 0.95f))) {
+        // RenoDX: <<< [Patch: ContactSelfIntersectionGuard]
           __loop_exit_5667 = 0;
           break;
         } else {
@@ -3900,7 +4383,9 @@ void main(
             _5820 = ((_5693 * _5649) + _5668);
             _5821 = ((_5693 * _5651) + _5669);
             _5822 = ((_5693 * _5652) + _5670);
-            _5823 = (_5693 + _5671);
+            // RenoDX: >>> [Patch: ContactMarchNativeUnits] [Version: 2.06.00]
+            _5823 = ((_5693 * _rndxMarchUnit) + _5671);
+            // RenoDX: <<< [Patch: ContactMarchNativeUnits]
             _5824 = _5690;
           } else {
             _5820 = _5668;
@@ -3935,7 +4420,9 @@ void main(
       }
       if (__loop_exit_5667 == 0) {
         if (!_5692) {
-          _5828 = (saturate((_5675 - _5690) / (_5675 - _5670)) - min(_5671, _5693));
+          // RenoDX: >>> [Patch: ContactMarchNativeUnits] [Version: 2.06.00]
+          _5828 = (saturate((_5675 - _5690) / (_5675 - _5670)) - min(_5671 / _rndxMarchUnit, _5693));
+          // RenoDX: <<< [Patch: ContactMarchNativeUnits]
         } else {
           _5828 = 0.0f;
         }
@@ -4000,7 +4487,6 @@ void main(
           _5904 = _5902;
         }
         if (and(_559, (_5796 == 1.0f))) {
-          // [sem: expr_sat]
           _5928 = saturate(((((_5323 * 0.9375f) - max(0.0f, dot(float3(_5292, _5296, _5300), float3((((mad(_128, _5839, mad(_123, _5860, (_5859 * _118))) + _133) / _5876) - _5523), (((mad(_129, _5839, mad(_124, _5860, (_5859 * _119))) + _134) / _5876) - _5524), (((mad(_130, _5839, mad(_125, _5860, (_5859 * _120))) + _135) / _5876) - _5525))))) * ((_116 * 0.015625f) + 1.5f)) / _5323) * 0.9375f);
         } else {
           _5928 = _5796;  // [sem: expr_sat]
@@ -4053,10 +4539,98 @@ void main(
     } else {
       _6008 = 1.0f;  // [sem: expr_sat]
     }
+    // RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+    // Description: The native contact-shadow march is a short ray with very few steps, so it misses
+    //              sub-pixel and small-scale occluders and leaves surface detail such as ground litter,
+    //              pebbles, cloth folds and foliage sitting on the ground without any contact darkening.
+    //              The pre-helper value is captured first so a later block can weigh the helper result
+    //              against the unaided one. The shared depth-bias micro detail shadow helper re-marches
+    //              the depth buffer with a continuous thickness window instead of a binary hit test and
+    //              returns a darkened contact value; it returns its input unchanged when Contact Micro
+    //              Shadows is Off, so the vanilla shadow value is preserved. The whole region is gated
+    //              on the same native shadow-evaluation condition that seeds the ray carriers: when
+    //              that gate is skipped the carriers were never given real values, and the final native
+    //              composite takes min(gateValue, contactValue). On that edge the native else-branch sets
+    //              contactValue to exactly 1.0 and gateValue is <= 0, so the min returns the gate value and
+    //              the helper result could not affect the output there. The same holds if gateValue is NaN:
+    //              the native if/else still yields 1.0 and the min resolves to the non-NaN operand, so gating
+    //              actually restores vanilla for that pixel, where the un-gated form would have marched with
+    //              unseeded carriers and could have returned less than 1.0.
+    if (_5177 > 0.0f) {
+      float _rndxMicroBaseContact = _6008;
+      _6008 = ApplyContactMicroDetailShadowPrevious(
+          _6008,
+          float2(_61, _62),
+          _116,
+          _81,
+          float3(_rndxMicroDirX, _rndxMicroDirY, _rndxMicroDirZ),
+          float3(_rndxMicroWorldPosX, _rndxMicroWorldPosY, _rndxMicroWorldPosZ),
+          (MICRO_SHADOW_LAB_PREVIOUS != 0.f ? CONTACT_MICRO_DETAIL_STRENGTH_RT : 0.f),
+          (CONTACT_SHADOW_IS_FULL ? CONTACT_MICRO_FADE_SLOPE_RT_FULL : -0.025f),
+          (CONTACT_SHADOW_IS_FULL ? CONTACT_MICRO_FADE_OFFSET_RT_FULL : 3.0f),
+          CONTACT_MICRO_RANGE_NEAR_RT,
+          CONTACT_MICRO_RANGE_FAR_RT,
+          CONTACT_MICRO_THICKNESS_MULTIPLIER_RT,
+          CONTACT_MICRO_OCCLUSION_SCALE_RT,
+          CONTACT_MICRO_SELF_REJECT_PIXELS_RT,
+          CONTACT_MICRO_SELF_FADE_PIXELS_RT,
+          CONTACT_MICRO_FOLIAGE_THICKNESS_BOOST_RT,
+          CONTACT_MICRO_FOLIAGE_OCCLUSION_BOOST_RT);
+      // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
+      // RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+      // Description: Final compositing step for the ray-traced contact lane. Both the unaided native
+      //              contact value and the micro-detail-assisted value are deepened by the same
+      //              quality-dependent final-strength gain, applied in occlusion space (1 - value) so the
+      //              fully lit case stays fully lit. The two are then blended by distance to the frame
+      //              border: the micro detail helper marches in screen space, so near the edges its ray
+      //              walks out of the depth buffer, loses occluders and would otherwise leave an abrupt
+      //              brightness seam, so the border falls back to the unaided value. The whole block is
+      //              gated on the ray-traced tuning weight, which is 0 when Contact Micro Shadows is Off,
+      //              leaving the vanilla value untouched.
+      if (CONTACT_SHADOW_RT_TUNING > 0.f) {
+        float _rndxMicroWithHelper = _6008;
+        float _rndxMicroBaseBoosted = _rndxMicroBaseContact;
+        float _rndxMicroHelperBoosted = _rndxMicroWithHelper;
+        if (_rndxMicroBaseBoosted < 1.0f) {
+          _rndxMicroBaseBoosted = saturate(1.0f - ((1.0f - _rndxMicroBaseBoosted) * lerp(1.0f, CONTACT_SHADOW_RT_FINAL_STRENGTH, CONTACT_SHADOW_RT_TUNING)));
+        }
+        if (_rndxMicroHelperBoosted < 1.0f) {
+          _rndxMicroHelperBoosted = saturate(1.0f - ((1.0f - _rndxMicroHelperBoosted) * lerp(1.0f, CONTACT_SHADOW_RT_FINAL_STRENGTH, CONTACT_SHADOW_RT_TUNING)));
+        }
+        if (CONTACT_SHADOW_DETAIL_PATH == 1.f && _rndxMicroHelperBoosted < _rndxMicroBaseBoosted) {
+          float2 _rndxMicroScreenUV = float2((_61 + 0.5f) * _bufferSizeAndInvSize.z,
+                                             (_62 + 0.5f) * _bufferSizeAndInvSize.w);
+          float2 _rndxMicroEdgeDist = min(_rndxMicroScreenUV, 1.0f - _rndxMicroScreenUV);
+          float _rndxMicroEdgeFade = saturate(min(_rndxMicroEdgeDist.x, _rndxMicroEdgeDist.y) * 10.0f);
+          _6008 = lerp(_rndxMicroBaseBoosted, _rndxMicroHelperBoosted, _rndxMicroEdgeFade);
+        } else {
+          _6008 = _rndxMicroHelperBoosted;
+        }
+      }
+    }
+    // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
+    // RenoDX: >>> [Patch: ContactMicroShadowsLab]
+    // Description: The previous code above runs when it is selected; otherwise its tuning is off
+    //              and the rebuilt helper adds its shadow here, per colour channel.
+    float3 _labMicro = _6008;
+    if (MICRO_SHADOW_LAB_PREVIOUS == 0.f && _5177 > 0.0f) {
+      float4 _labColor = ApplyContactMicroDetailShadowColor(_6008, _5177, float2(_61, _62), _116, _81);
+      _labMicro = _labColor.rgb;
+      _6008 = _labColor.a;
+    }
+    // RenoDX: <<< [Patch: ContactMicroShadowsLab]
+    // RenoDX: >>> [Patch: PeopleCastShadowsLab]
+    // Description: Cast shadows of people past the range where the game ray traces them.
+    if (MICRO_SHADOW_LAB_PEOPLE_RANGE != 0.f && _5177 > 0.0f) {
+      float _labFigure = ApplyFigureCastShadow(1.0f, _5177, float2(_61, _62), _81);
+      _labMicro = min(_labMicro, _labFigure);
+      _6008 = min(_6008, _labFigure);
+    }
+    // RenoDX: <<< [Patch: PeopleCastShadowsLab]
     _6009 = min(_5177, _6008);
-    _6026 = float(saturate((half)(half(_6009 * float(_5153)))));
-    _6027 = float(saturate((half)(half(_6009 * float(_5154)))));
-    _6028 = float(saturate((half)(half(_6009 * float(_5155)))));
+    _6026 = float(saturate((half)(half(min(_5177, _labMicro.r) * float(_5153)))));
+    _6027 = float(saturate((half)(half(min(_5177, _labMicro.g) * float(_5154)))));
+    _6028 = float(saturate((half)(half(min(_5177, _labMicro.b) * float(_5155)))));
     _6029 = saturate((1.0f - _555) + (exp2(log2(saturate(select(_171, (_5162 + 0.98f), _5162))) * 0.45454544f) * _555));  // [sem: expr_sat]
   }
   __3__38__0__1__g_shadowColorResultUAV[int2(_59, _60)] = float4((half)(half(_6026)), (half)(half(_6027)), (half)(half(_6028)), (half)(half(_6029)));

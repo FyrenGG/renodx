@@ -1,3 +1,8 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Imports the shared RenoDX option macros used by the gated distortion bypass; this declaration does not alter native output.
+#include "../shared.h"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 Texture2D<uint> __3__36__0__0__g_effectTileCoords : register(t30, space36);
 
 Texture2D<float4> __3__36__0__0__g_sceneColor : register(t31, space36);
@@ -126,38 +131,32 @@ void main(
   uint3 SV_GroupThreadID : SV_GroupThreadID,
   uint SV_GroupIndex : SV_GroupIndex
 ) {
-  int _15;
+  // RenoDX: >>> [Patch: EffectDistortionCompositeNoOp] [Version: 1.17.00]
+  // Description: Returns before the half- and quarter-resolution distortion composite. The composite upsamples
+  //              those lower-resolution buffers into the scene, which reads as particle noise around distortion
+  //              sources. Gated by the Disable Distortion setting; on Vanilla this falls through into the
+  //              untouched native function body and the game's distortion pass runs unchanged.
+  if (DISABLE_DISTORTION == 1.f) {
+    return;
+  }
+  // RenoDX: <<< [Patch: EffectDistortionCompositeNoOp]
   uint _19;
-  int _24;
-  int _25;
-  float _31;
-  float _32;
   uint _37;
   uint _38;
-  int _40;
-  int _42;
   float _96;
   float _97;
   float _142;
   float _143;
-  float _49;
-  float _50;
-  int _54;
   int _57;
   int _58;
-  float _60;
-  float _61;
   int _72;
   int _73;
   float4 _75;
   float4 _78;
   float4 _81;
   float4 _84;
-  int _98;
   int _101;
   int _102;
-  float _104;
-  float _105;
   int _116;
   int _117;
   float4 _119;
@@ -167,31 +166,17 @@ void main(
   float _144;
   float _145;
   float _150;
-  float _154;
   float _155;
   float4 _162;
-  _15 = _effectTileDataSize.x;
-  // [sem: _3__36__0__0__g_effectTileCoords_load]
-  _19 = __3__36__0__0__g_effectTileCoords.Load(int3(((int)((uint)(SV_GroupID.x) % (uint)((uint)(_15)))), ((int)((uint)(SV_GroupID.x) / (uint)((uint)(_15)))), 0));
-  _24 = _renderTargetSize.x;
-  _25 = _renderTargetSize.y;
-  _31 = _effectTileDataSizeInv.x;
-  _32 = _effectTileDataSizeInv.y;
-  _37 = (uint)((uint)(((float)((uint)((uint)((uint)(_24)) * (uint)((uint)((uint)((uint)(_19.x)) >> 16))))) * _31)) + (uint)(SV_GroupThreadID.x);
-  _38 = (uint)((uint)(((float)((uint)((uint)((uint)(_19.x & 65535)) * (uint)((uint)(_25))))) * _32)) + (uint)(SV_GroupThreadID.y);
-  _40 = _renderTargetSize.x;
-  _42 = _renderTargetSize.y;
-  if (and(((uint)_40 > (uint)_37), ((uint)_42 > (uint)_38))) {
-    _49 = _renderTargetSizeInv.x;
-    _50 = _renderTargetSizeInv.y;
-    _54 = _isRenderEffectDistortionHalf;
-    if (!(_54 == 0)) {
+  _19 = __3__36__0__0__g_effectTileCoords.Load(int3(((int)((uint)(SV_GroupID.x) % (uint)((uint)(_effectTileDataSize.x)))), ((int)((uint)(SV_GroupID.x) / (uint)((uint)(_effectTileDataSize.x)))), 0));
+  _37 = (uint)((uint)(((float)((uint)((uint)((uint)(_renderTargetSize.x)) * (uint)((uint)((uint)((uint)(_19.x)) >> 16))))) * _effectTileDataSizeInv.x)) + (uint)(SV_GroupThreadID.x);
+  _38 = (uint)((uint)(((float)((uint)((uint)((uint)(_19.x & 65535)) * (uint)((uint)(_renderTargetSize.y))))) * _effectTileDataSizeInv.y)) + (uint)(SV_GroupThreadID.y);
+  if (((uint)_renderTargetSize.x > (uint)_37) && ((uint)_renderTargetSize.y > (uint)_38)) {
+    if (!(_isRenderEffectDistortionHalf == 0)) {
       _57 = (uint)((uint)(_37)) >> 1;
       _58 = (uint)((uint)(_38)) >> 1;
-      _60 = _screenSizeAndInvSize.x;
-      _61 = _screenSizeAndInvSize.y;
-      _72 = (int)min((uint)(((int)((int)((int)(_60)) >> 1) + (int)(-1))), (uint)(((uint)((uint)((uint)(_37)) + (uint)(1)) >> 1)));
-      _73 = (int)min((uint)(((int)((int)((int)(_61)) >> 1) + (int)(-1))), (uint)(((uint)((uint)((uint)(_38)) + (uint)(1)) >> 1)));
+      _72 = (int)min((uint)(((int)((int)((int)(_screenSizeAndInvSize.x)) >> 1) + (int)(-1))), (uint)(((uint)((uint)((uint)(_37)) + (uint)(1)) >> 1)));
+      _73 = (int)min((uint)(((int)((int)((int)(_screenSizeAndInvSize.y)) >> 1) + (int)(-1))), (uint)(((uint)((uint)((uint)(_38)) + (uint)(1)) >> 1)));
       _75 = __3__36__0__0__textureDistortionOffsetHalf.Load(int3(_57, _58, 0));  // [sem: _3__36__0__0__textureDistortionOffsetHalf_load]
       _78 = __3__36__0__0__textureDistortionOffsetHalf.Load(int3(_72, _58, 0));  // [sem: _3__36__0__0__textureDistortionOffsetHalf_load]
       _81 = __3__36__0__0__textureDistortionOffsetHalf.Load(int3(_57, _73, 0));  // [sem: _3__36__0__0__textureDistortionOffsetHalf_load]
@@ -202,14 +187,11 @@ void main(
       _96 = 0.0f;
       _97 = 0.0f;
     }
-    _98 = _isRenderEffectDistortionQuarter;
-    if (!(_98 == 0)) {
+    if (!(_isRenderEffectDistortionQuarter == 0)) {
       _101 = (uint)((uint)(_37)) >> 2;
       _102 = (uint)((uint)(_38)) >> 2;
-      _104 = _screenSizeAndInvSize.x;
-      _105 = _screenSizeAndInvSize.y;
-      _116 = (int)min((uint)(((int)((int)((int)(_104)) >> 2) + (int)(-1))), (uint)(((uint)((uint)((uint)(_37)) + (uint)(2)) >> 2)));
-      _117 = (int)min((uint)(((int)((int)((int)(_105)) >> 2) + (int)(-1))), (uint)(((uint)((uint)((uint)(_38)) + (uint)(2)) >> 2)));
+      _116 = (int)min((uint)(((int)((int)((int)(_screenSizeAndInvSize.x)) >> 2) + (int)(-1))), (uint)(((uint)((uint)((uint)(_37)) + (uint)(2)) >> 2)));
+      _117 = (int)min((uint)(((int)((int)((int)(_screenSizeAndInvSize.y)) >> 2) + (int)(-1))), (uint)(((uint)((uint)((uint)(_38)) + (uint)(2)) >> 2)));
       _119 = __3__36__0__0__textureDistortionOffsetQuarter.Load(int3(_101, _102, 0));  // [sem: _3__36__0__0__textureDistortionOffsetQuarter_load]
       _122 = __3__36__0__0__textureDistortionOffsetQuarter.Load(int3(_116, _102, 0));  // [sem: _3__36__0__0__textureDistortionOffsetQuarter_load]
       _125 = __3__36__0__0__textureDistortionOffsetQuarter.Load(int3(_101, _117, 0));  // [sem: _3__36__0__0__textureDistortionOffsetQuarter_load]
@@ -224,10 +206,8 @@ void main(
     _145 = _143 * 10.0f;
     _150 = saturate(sqrt((_145 * _145) + (_144 * _144)));  // [sem: expr_sat]
     if (!(_150 < 0.0001f)) {
-      _154 = _distortionIntensityScale;
-      _155 = _154 * 0.1f;
-      // [sem: _3__36__0__0__g_sceneColor_sample]
-      _162 = __3__36__0__0__g_sceneColor.Sample(__3__40__0__0__g_distortionSampler, float2(((_155 * _142) + (_49 * ((float)((uint)((uint)(_37)))))), ((_155 * _143) + (_50 * ((float)((uint)((uint)(_38))))))));
+      _155 = _distortionIntensityScale * 0.1f;
+      _162 = __3__36__0__0__g_sceneColor.Sample(__3__40__0__0__g_distortionSampler, float2(((_155 * _142) + (_renderTargetSizeInv.x * ((float)((uint)((uint)(_37)))))), ((_155 * _143) + (_renderTargetSizeInv.y * ((float)((uint)((uint)(_38))))))));
       __3__38__0__1__g_sceneColorUAV[int2(_37, _38)] = float4(_162.x, _162.y, _162.z, _150);
     }
   }

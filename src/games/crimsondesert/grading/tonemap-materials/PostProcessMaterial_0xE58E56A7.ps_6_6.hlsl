@@ -132,6 +132,14 @@ cbuffer __3__35__0__0__SceneConstantBuffer : register(b15, space35) {
   float _sceneConstantDummy : packoffset(c172.w);
 };
 
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Reuses this shader's native SceneConstantBuffer time field, imports the shared tonemap declarations consumed by the material grading path, and begins suppressing the duplicate native exposure declaration.
+#define RENODX_TONEMAP_EXTERNAL_SCENE_CONSTANT_BUFFER 1
+#define RENODX_TONEMAP_SCENE_TIME_W _time.w
+#include "../tonemap.hlsli"
+#if 0 // Provided by tonemap.hlsli
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 cbuffer __3__35__0__0__ExposureConstantBuffer : register(b30, space35) {
   float4 _exposure0 : packoffset(c000.x);
   float4 _exposure1 : packoffset(c001.x);
@@ -139,7 +147,15 @@ cbuffer __3__35__0__0__ExposureConstantBuffer : register(b30, space35) {
   float4 _exposure3 : packoffset(c003.x);
   float4 _exposure4 : packoffset(c004.x);
 };
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Closes suppression of the native ExposureConstantBuffer so any intervening unrelated native declarations remain live.
+#endif
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
 
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Begins suppressing native GlobalPushConstants because tonemap.hlsli provides the ABI-compatible live declaration consumed by the material grading path.
+#if 0 // Provided by tonemap.hlsli
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
 cbuffer __3__1__0__0__GlobalPushConstants : register(b0, space1) {
   float4 _postProcessParams : packoffset(c000.x);
   float4 _postProcessParams1 : packoffset(c001.x);
@@ -156,6 +172,10 @@ cbuffer __3__1__0__0__GlobalPushConstants : register(b0, space1) {
   int _nightToneParm : packoffset(c012.x);
   int3 _padding : packoffset(c012.y);
 };
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Closes suppression of native GlobalPushConstants so the following unrelated native declarations remain live.
+#endif
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
 
 cbuffer __3__1__0__0__PostProcessSizeConstant : register(b1, space1) {
   float4 _srcTargetSizeAndInv : packoffset(c000.x);
@@ -167,11 +187,19 @@ cbuffer __3__1__0__0__PostProcessMaterialIndex : register(b2, space1) {
   int _passIndex : packoffset(c000.y);
 };
 
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Begins suppressing the native ColorBlindConstantBuffer because tonemap.hlsli provides the ABI-compatible live declaration used by the material grading path.
+#if 0 // Provided by tonemap.hlsli
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
 cbuffer __3__35__0__0__ColorBlindConstantBuffer : register(b45, space35) {
   float4 _colorBlind0 : packoffset(c000.x);
   float4 _colorBlind1 : packoffset(c001.x);
   float4 _colorBlind2 : packoffset(c002.x);
 };
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Closes suppression of the native ColorBlindConstantBuffer so all following native declarations compile normally.
+#endif
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
 
 cbuffer GlobalMaterialGlobalParameter_Common : register(b50, space98) {
   float3 _mainPosition : packoffset(c000.x);
@@ -795,70 +823,13 @@ float4 main(
   _537 = _localToneMappingParams.w;
   _538 = (_537 > 0.0f);
   if (_538) {
-    _541 = _exposure0.x;
-    _543 = _userImageAdjust.z;
-    _544 = _543 * _541;
-    _567 = _slopeParams.x;
-    _568 = _slopeParams.y;
-    _569 = _slopeParams.z;
-    _571 = _offsetParams.x;
-    _572 = _offsetParams.y;
-    _573 = _offsetParams.z;
-    _575 = _powerParams.x;
-    _576 = _powerParams.y;
-    _577 = _powerParams.z;
-    _593 = exp2(log2(max(0.0f, (((_544 * max(0.0f, (((_519 * 1.70505f) - (_520 * 0.62179f)) - (_521 * 0.08326f)))) * _567) + _571))) * _575);
-    _594 = exp2(log2(max(0.0f, (((max(0.0f, (((_520 * 1.1408f) - (_519 * 0.13026f)) - (_521 * 0.01055f))) * _544) * _568) + _572))) * _576);
-    _595 = exp2(log2(max(0.0f, (((max(0.0f, (((_519 * -0.024f) - (_520 * 0.12897f)) + (_521 * 1.15297f))) * _544) * _569) + _573))) * _577);
-    _596 = _powerParams.w;
-    _597 = dot(float3(_593, _594, _595), float3(0.212671f, 0.71516f, 0.072169f));
-    _604 = ((_593 - _597) * _596) + _597;
-    _605 = ((_594 - _597) * _596) + _597;
-    _606 = ((_595 - _597) * _596) + _597;
-    _625 = min(max(log2(mad(_606, 0.079223745f, mad(_605, 0.0784336f, (_604 * 0.84247905f)))), -12.47393f), 4.026069f) + 12.47393f;
-    _626 = min(max(log2(mad(_606, 0.07916613f, mad(_605, 0.87846863f, (_604 * 0.042328242f)))), -12.47393f), 4.026069f) + 12.47393f;
-    _627 = min(max(log2(mad(_606, 0.879143f, mad(_605, 0.0784336f, (_604 * 0.042375654f)))), -12.47393f), 4.026069f) + 12.47393f;
-    _628 = _625 * 0.060606062f;
-    _629 = _626 * 0.060606062f;
-    _630 = _627 * 0.060606062f;
-    _631 = _628 * _628;
-    _632 = _629 * _629;
-    _633 = _630 * _630;
-    _679 = min(0.0f, (-0.0f - (((_625 * 0.0072181816f) + ((_631 * 0.4298f) + (((_631 * _631) * ((31.96f - (_625 * 2.4327273f)) + (_631 * 15.5f))) - ((_625 * 0.41624245f) * _631)))) + -0.00232f)));
-    _680 = min(0.0f, (-0.0f - (((_626 * 0.0072181816f) + ((_632 * 0.4298f) + (((_632 * _632) * ((31.96f - (_626 * 2.4327273f)) + (_632 * 15.5f))) - ((_626 * 0.41624245f) * _632)))) + -0.00232f)));
-    _681 = min(0.0f, (-0.0f - (((_627 * 0.0072181816f) + ((_633 * 0.4298f) + (((_633 * _633) * ((31.96f - (_627 * 2.4327273f)) + (_633 * 15.5f))) - ((_627 * 0.41624245f) * _633)))) + -0.00232f)));
-    _682 = -0.0f - _679;
-    _683 = -0.0f - _680;
-    _684 = -0.0f - _681;
-    _685 = dot(float3(_682, _683, _684), float3(0.2126f, 0.7152f, 0.0722f));
-    _687 = _exposure2.x;
-    _689 = _nightToneParm;
-    if (_689 == 1) {
-      _693 = _time.w;
-      _702 = exp2(exp2(log2(abs((_693 * 0.11666667f) + -1.4f)) * 8.0f) * -1.442695f) + 1.0f;
-      _703 = -0.79999995f / _702;
-      _704 = -1.2f / _702;
-      _705 = 0.20000005f / _702;
-      _711 = saturate((_687 + -0.6f) * 0.10638298f);  // [sem: expr_sat]
-      _714 = saturate((_687 + -0.1f) * 2.0f);  // [sem: expr_sat]
-      _721 = (_703 + 1.4f) + (_714 * (-0.39999998f - _703));
-      _722 = (_704 + 1.6f) + (_714 * (-0.6f - _704));
-      _723 = (_705 + 0.9f) + (_714 * (0.5f - _705));
-      _740 = (lerp(_722, 1.2f, _711));  // [sem: blended]
-      _741 = (lerp(_721, 1.0f, _711));  // [sem: blended]
-      _742 = (lerp(_723, 1.4f, _711));  // [sem: blended]
-    } else {
-      _740 = ((saturate((_687 + -3.0f) * 0.14285715f) * 0.20000005f) + 1.0f);  // [sem: blended]
-      _741 = 1.0f;  // [sem: blended]
-      _742 = 1.4f;  // [sem: blended]
-    }
-    _752 = 1.0f - _740;
-    _777 = ((exp2(log2(((saturate((_679 * _679) * _682) * _752) + _740) * _682) * _741) - _685) * _742) + _685;
-    _778 = ((exp2(log2(((saturate((_680 * _680) * _683) * _752) + _740) * _683) * _741) - _685) * _742) + _685;
-    _779 = ((exp2(log2(((saturate((_681 * _681) * _684) * _752) + _740) * _684) * _741) - _685) * _742) + _685;
-    _798 = saturate(exp2(log2(mad(_779, -0.09902974f, mad(_778, -0.09802088f, (_777 * 1.196879f)))) * 2.2f));  // [sem: expr_sat]
-    _799 = saturate(exp2(log2(mad(_779, -0.098961174f, mad(_778, 1.1519032f, (_777 * -0.052896854f)))) * 2.2f));  // [sem: expr_sat]
-    _800 = saturate(exp2(log2(mad(_779, 1.1510737f, mad(_778, -0.09804345f, (_777 * -0.052971635f)))) * 2.2f));  // [sem: expr_sat]
+    // RenoDX: >>> [Patch: PostProcessMaterialTonemapReplace] [Version: 1.13.00]
+    // Description: Every PostProcessMaterial permutation statically inlines the full vanilla tonemap pipeline and can own the visible final output while its effect draws: the game skips this shader's manual sRGB encode and writes the display target directly when _etcParams.z == 0. An unreplaced curve renders the whole screen with the vanilla look for the duration of that effect. This block replaces the vanilla slope/offset/power grade, log-space tone curve, night tone adjustment, and output matrix with the shared TonemapReplacer while preserving the vanilla _etcParams.z == 0 final-output suite below (screen fade, fade-to-inverse wash, user brightness/contrast, user gamma, color-blind matrix), which must keep running when this draw is the visible final.
+    float3 _rndx_tonemapped_color = TonemapReplacer(float3(_519, _520, _521));
+    _798 = _rndx_tonemapped_color.x;
+    _799 = _rndx_tonemapped_color.y;
+    _800 = _rndx_tonemapped_color.z;
+    // RenoDX: <<< [Patch: PostProcessMaterialTonemapReplace]
     _801 = _etcParams.z;
     if (_801 == 0.0f) {
       _804 = _etcParams.w;
@@ -912,7 +883,14 @@ float4 main(
   if (_524 > 1.0f) {
     _899 = abs(_42);
     _900 = abs(_43 + -1.0f);
-    _904 = saturate(1.0f - (dot(float2(_899, _900), float2(_899, _900)) * saturate(_524 + -1.0f)));  // [sem: expr_sat]
+    // RenoDX: >>> [Patch: PostProcessMaterialVignette] [Version: 1.13.00]
+    // Description: When this SDR PostProcessMaterial permutation is the visible final output (_etcParams.z == 0, the display target's sRGB view encodes in hardware), scale the shader's native vignette strength by the RenoDX Vignette setting so vignette intensity matches the standalone-final arrangement instead of snapping to full native strength while the effect draws. Intermediate draws (_etcParams.z > 0) keep the native strength.
+    float _rndx_vignette_strength = saturate(_524 + -1.0f);
+    if (CUSTOM_BASIC_POSTPROCESS_FINAL == 1.f && !(_etcParams.z > 0.0f)) {
+      _rndx_vignette_strength *= CUSTOM_VIGNETTE;
+    }
+    _904 = saturate(1.0f - (dot(float2(_899, _900), float2(_899, _900)) * _rndx_vignette_strength));  // [sem: expr_sat]
+    // RenoDX: <<< [Patch: PostProcessMaterialVignette]
     _909 = (_904 * _891);
     _910 = (_904 * _892);
     _911 = (_904 * _893);
@@ -955,6 +933,15 @@ float4 main(
     _957 = _942;
     _958 = _943;
   }
+  // RenoDX: >>> [Patch: PostProcessMaterialFinalizeSDR] [Version: 2.05.00]
+  // Description: For SDR output, this PostProcessMaterial permutation can be the visible final output while its effect draws: it writes the display target directly when its tonemap branch runs (_localToneMappingParams.w > 0) with _etcParams.z == 0, the condition of the vanilla final-output suite above, and no standalone SDR final pass draws after it. Without this block, the RenoDX white point/color-temperature adjustment, Purkinje night handling, and SDR gamma finalization are skipped for the duration of the effect and return when it stops drawing. Applies FinalizeSDR to the post-letterbox color in the same pipeline position where the standalone SDR final pass finalizes. Draws with the tonemap branch off pass scene-linear HDR color on to a later pass that tonemaps it, so they are left alone: FinalizeSDR there would run the Purkinje and black crush steps twice, and with a White Point other than 6500K its black crush gamma turns the channels that the white point shift pushes below zero into NaN, which the later passes spread into black blocks.
+  if (CUSTOM_BASIC_POSTPROCESS_FINAL == 1.f && _localToneMappingParams.w > 0.0f && !(_etcParams.z > 0.0f)) {
+    float3 _rndx_final_color = FinalizeSDR(float3(_956, _957, _958), _sunDirection.y, _moonDirection.y);
+    _956 = _rndx_final_color.x;
+    _957 = _rndx_final_color.y;
+    _958 = _rndx_final_color.z;
+  }
+  // RenoDX: <<< [Patch: PostProcessMaterialFinalizeSDR]
   SV_Target.x = _956;
   SV_Target.y = _957;
   SV_Target.z = _958;

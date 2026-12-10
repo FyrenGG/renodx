@@ -1,3 +1,8 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 2.03.00]
+// Description: Uses the existing injected feature flags to toggle atmospheric foliage validation.
+#include "../shared.h"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 Texture2D<float4> __3__36__0__0__g_texSkyInscatter : register(t21, space36);
 
 Texture2D<float4> __3__36__0__0__g_texSkyExtinction : register(t40, space36);
@@ -120,6 +125,308 @@ struct OutputSignature {
   float4 SV_Target_1 : SV_Target1;
 };
 
+// RenoDX: >>> [Patch: AtmospherePairedDepthValidation] [Version: 2.03.00]
+// Description: Uses depth-matched atmosphere pairs for foreground reconstruction and
+// temporal accumulation. Missing support retains the native current pair with invalid
+// depth for compositing instead of removing the atmosphere. A zero (sky) depth maps to
+// the game's own sky distance, so far geometry and sky pair only where the game's far
+// tolerance already treats them as one depth (beyond about 29 km). Current samples
+// and history use that same tolerance: a receiver on the horizon reads sky one frame
+// and far terrain the next as its depth texel rotates, so both paths must accept the
+// same samples or the horizon flickers.
+bool RenoDXFogDepthMatches(float sampleDepth, float targetLinearDepth) {
+  if (!isfinite(sampleDepth) || !(sampleDepth >= 0.0f)) return false;
+  const float sampleLinearDepth = _nearFarProj.x / max(1e-07f, sampleDepth);
+  const float minimumDepth = min(sampleLinearDepth, targetLinearDepth);
+  const float maximumDepth = max(sampleLinearDepth, targetLinearDepth);
+  const float tolerance = 0.1f + max(0.0f, minimumDepth - 20000.0f) * 0.0001f;
+  return (maximumDepth - minimumDepth) / max(1e-06f, maximumDepth) <= tolerance;
+}
+
+struct RenoDXFogHistory {
+  float3 radiance;
+  float3 transmittance;
+  bool valid;
+};
+
+RenoDXFogHistory RenoDXLoadFogHistory(float2 uv, float targetLinearDepth, bool pointHistory) {
+  RenoDXFogHistory result = { float3(0.0f, 0.0f, 0.0f), float3(1.0f, 1.0f, 1.0f), false };
+  if (_temporalReprojectionParams.w > 0.5f || any(!isfinite(uv)) || any(uv < 0.0f) || any(uv > 1.0f)) return result;
+  uint width, height;
+  uint extinctionWidth, extinctionHeight;
+  __3__36__0__0__g_texSkyInscatterHistory.GetDimensions(width, height);
+  __3__36__0__0__g_texSkyExtinctionHistory.GetDimensions(extinctionWidth, extinctionHeight);
+  if (width == 0u || height == 0u || width != extinctionWidth || height != extinctionHeight) return result;
+  const int2 dimensions = int2(width, height);
+  const int2 pointXY = clamp(int2(floor(uv * float2(dimensions))), int2(0, 0), dimensions - 1);
+  if (pointHistory) {
+    const float4 pointRadiance = __3__36__0__0__g_texSkyInscatterHistory.Load(int3(pointXY, 0));
+    if (RenoDXFogDepthMatches(pointRadiance.a, targetLinearDepth)) {
+      result.radiance = pointRadiance.rgb;
+      result.transmittance = __3__36__0__0__g_texSkyExtinctionHistory.Load(int3(pointXY, 0)).rgb;
+      result.valid = true;
+      return result;
+    }
+  }
+  const float2 samplePosition = uv * float2(dimensions) - 0.5f;
+  const int2 sampleBase = int2(floor(samplePosition));
+  const float2 fraction = frac(samplePosition);
+  bool everyContributingTapValid = true;
+  float bestDepthError = 3.4028235e+38f;
+  float bestSpatialError = 3.4028235e+38f;
+  [unroll] for (int y = 0; y < 2; ++y) {
+    [unroll] for (int x = 0; x < 2; ++x) {
+      const int2 xy = clamp(sampleBase + int2(x, y), int2(0, 0), dimensions - 1);
+      const float weight = (x == 0 ? 1.0f - fraction.x : fraction.x)
+                         * (y == 0 ? 1.0f - fraction.y : fraction.y);
+      const float4 radiance = __3__36__0__0__g_texSkyInscatterHistory.Load(int3(xy, 0));
+      const bool valid = RenoDXFogDepthMatches(radiance.a, targetLinearDepth);
+      everyContributingTapValid = everyContributingTapValid && (weight == 0.0f || valid);
+      if (valid && weight > 0.0f) {
+        const float depthError = abs(_nearFarProj.x / max(1e-07f, radiance.a) - targetLinearDepth);
+        const float2 displacement = float2(xy) - samplePosition;
+        const float spatialError = dot(displacement, displacement);
+        if (!result.valid || depthError < bestDepthError || (depthError == bestDepthError && spatialError < bestSpatialError)) {
+          bestDepthError = depthError;
+          bestSpatialError = spatialError;
+          result.radiance = radiance.rgb;
+          result.transmittance = __3__36__0__0__g_texSkyExtinctionHistory.Load(int3(xy, 0)).rgb;
+          result.valid = true;
+        }
+      }
+    }
+  }
+  if (!pointHistory && everyContributingTapValid && result.valid) {
+    result.radiance = __3__36__0__0__g_texSkyInscatterHistory.SampleLevel(__0__4__0__0__g_staticBilinearClamp, uv, 0.0f).rgb;
+    result.transmittance = __3__36__0__0__g_texSkyExtinctionHistory.SampleLevel(__0__4__0__0__g_staticBilinearClamp, uv, 0.0f).rgb;
+  }
+  return result;
+}
+
+OutputSignature RenoDXResolveForegroundFog(int2 centerXY, float2 historyUV, float targetDepth,
+                                         float targetLinearDepth, float radialDistance,
+                                         int phase, int2 targetParity) {
+  uint width, height;
+  __3__36__0__0__g_texSkyInscatter.GetDimensions(width, height);
+  const int2 dimensions = max(int2(width, height), int2(1, 1));
+  float3 currentRadiance = 0.0f;
+  float3 currentTransmittance = 1.0f;
+  float3 minimumRadiance = 3.4028235e+38f;
+  float3 maximumRadiance = -3.4028235e+38f;
+  float3 minimumTransmittance = 3.4028235e+38f;
+  float3 maximumTransmittance = -3.4028235e+38f;
+  float bestDepthError = 3.4028235e+38f;
+  bool currentValid = false;
+  bool selectedCenter = false;
+  bool allGeometry = true;
+  bool allOpaque = true;
+  [unroll] for (int y = -1; y <= 1; ++y) {
+    [unroll] for (int x = -1; x <= 1; ++x) {
+      if (radialDistance > 128.0f || (x == 0 && y == 0)) {
+        const int2 xy = clamp(centerXY + int2(x, y), int2(0, 0), dimensions - 1);
+        const float4 radiance = __3__36__0__0__g_texSkyInscatter.Load(int3(xy, 0));
+        const float3 transmittance = __3__36__0__0__g_texSkyExtinction.Load(int3(xy, 0)).rgb;
+        allGeometry = allGeometry && radiance.a >= 1e-07f;
+        allOpaque = allOpaque && dot(transmittance, float3(0.212671f, 0.71516f, 0.072169f)) < 0.01f;
+        if (RenoDXFogDepthMatches(radiance.a, targetLinearDepth)) {
+          minimumRadiance = min(minimumRadiance, radiance.rgb);
+          maximumRadiance = max(maximumRadiance, radiance.rgb);
+          minimumTransmittance = min(minimumTransmittance, transmittance);
+          maximumTransmittance = max(maximumTransmittance, transmittance);
+          const float sampleLinearDepth = _nearFarProj.x / max(1e-07f, radiance.a);
+          const float maximumDepth = max(sampleLinearDepth, targetLinearDepth);
+          const float depthError = (maximumDepth - min(sampleLinearDepth, targetLinearDepth)) / max(1e-06f, maximumDepth);
+          const bool isCenter = x == 0 && y == 0;
+          if (!currentValid || isCenter || (!selectedCenter && depthError < bestDepthError)) {
+            currentRadiance = radiance.rgb;
+            currentTransmittance = transmittance;
+            bestDepthError = depthError;
+            selectedCenter = isCenter;
+          }
+          currentValid = true;
+        }
+      }
+    }
+  }
+  RenoDXFogHistory history = RenoDXLoadFogHistory(historyUV, targetLinearDepth, !allOpaque && !allGeometry);
+  if (history.valid && currentValid) {
+    history.radiance = clamp(history.radiance, minimumRadiance, maximumRadiance);
+    history.transmittance = clamp(history.transmittance, minimumTransmittance, maximumTransmittance);
+  }
+  if (!currentValid && !history.valid) {
+    // Preserve the native current sample for compositing, but do not admit this
+    // unsupported pair as depth-matched history on a later frame.
+    OutputSignature fallback;
+    fallback.SV_Target = float4(__3__36__0__0__g_texSkyInscatter.Load(int3(centerXY, 0)).rgb, -1.0f);
+    fallback.SV_Target_1 = float4(__3__36__0__0__g_texSkyExtinction.Load(int3(centerXY, 0)).rgb, 0.0f);
+    return fallback;
+  }
+  const float historyWeight = (!currentValid || phase % 2 != targetParity.x || phase / 2 != targetParity.y) ? 1.0f : 0.8f;
+  const float3 radiance = history.valid ? lerp(currentRadiance, history.radiance, historyWeight) : currentRadiance;
+  const float3 transmittance = history.valid ? lerp(currentTransmittance, history.transmittance, historyWeight) : currentTransmittance;
+  OutputSignature result;
+  result.SV_Target = float4(radiance, (currentValid || history.valid) ? targetDepth : -1.0f);
+  result.SV_Target_1 = float4(transmittance, 0.0f);
+  return result;
+}
+// RenoDX: <<< [Patch: AtmospherePairedDepthValidation]
+
+// RenoDX: >>> [Patch: AtmosphereSkyPairedDepthValidation] [Version: 2.03.00]
+// Description: Reconstructs sky only from atmosphere pairs carrying sky depth, or a
+// depth the game's far tolerance cannot tell from the sky. The producer retains raw
+// depth, while resolved history uses a zero sky tag. Unsupported current or history
+// samples never enter the color bounds or temporal blend. Without support, the native
+// current pair remains available to compositing with invalid depth.
+bool RenoDXCurrentSkyDepth(float depth) {
+  return RenoDXFogDepthMatches(depth, _nearFarProj.x * 1e+07f);
+}
+
+RenoDXFogHistory RenoDXLoadSkyHistory(float2 uv, bool pointHistory) {
+  RenoDXFogHistory result = { float3(0.0f, 0.0f, 0.0f), float3(1.0f, 1.0f, 1.0f), false };
+  if (_temporalReprojectionParams.w > 0.5f || any(!isfinite(uv)) || any(uv < 0.0f) || any(uv > 1.0f)) return result;
+  uint width, height;
+  uint extinctionWidth, extinctionHeight;
+  __3__36__0__0__g_texSkyInscatterHistory.GetDimensions(width, height);
+  __3__36__0__0__g_texSkyExtinctionHistory.GetDimensions(extinctionWidth, extinctionHeight);
+  if (width == 0u || height == 0u || width != extinctionWidth || height != extinctionHeight) return result;
+  const int2 dimensions = int2(width, height);
+  const int2 pointXY = clamp(int2(floor(uv * float2(dimensions))), int2(0, 0), dimensions - 1);
+  if (pointHistory) {
+    const float4 pointRadiance = __3__36__0__0__g_texSkyInscatterHistory.Load(int3(pointXY, 0));
+    if (RenoDXCurrentSkyDepth(pointRadiance.a)) {
+      result.radiance = pointRadiance.rgb;
+      result.transmittance = __3__36__0__0__g_texSkyExtinctionHistory.Load(int3(pointXY, 0)).rgb;
+      result.valid = true;
+      return result;
+    }
+  }
+  const float2 samplePosition = uv * float2(dimensions) - 0.5f;
+  const int2 sampleBase = int2(floor(samplePosition));
+  const float2 fraction = frac(samplePosition);
+  bool everyContributingTapValid = true;
+  float bestSpatialError = 3.4028235e+38f;
+  [unroll] for (int y = 0; y < 2; ++y) {
+    [unroll] for (int x = 0; x < 2; ++x) {
+      const int2 xy = clamp(sampleBase + int2(x, y), int2(0, 0), dimensions - 1);
+      const float weight = (x == 0 ? 1.0f - fraction.x : fraction.x)
+                         * (y == 0 ? 1.0f - fraction.y : fraction.y);
+      const float4 radiance = __3__36__0__0__g_texSkyInscatterHistory.Load(int3(xy, 0));
+      const bool valid = RenoDXCurrentSkyDepth(radiance.a);
+      everyContributingTapValid = everyContributingTapValid && (weight == 0.0f || valid);
+      if (valid && weight > 0.0f) {
+        const float2 displacement = float2(xy) - samplePosition;
+        const float spatialError = dot(displacement, displacement);
+        if (!result.valid || spatialError < bestSpatialError) {
+          bestSpatialError = spatialError;
+          result.radiance = radiance.rgb;
+          result.transmittance = __3__36__0__0__g_texSkyExtinctionHistory.Load(int3(xy, 0)).rgb;
+          result.valid = true;
+        }
+      }
+    }
+  }
+  if (!pointHistory && everyContributingTapValid && result.valid) {
+    result.radiance = __3__36__0__0__g_texSkyInscatterHistory.SampleLevel(__0__4__0__0__g_staticBilinearClamp, uv, 0.0f).rgb;
+    result.transmittance = __3__36__0__0__g_texSkyExtinctionHistory.SampleLevel(__0__4__0__0__g_staticBilinearClamp, uv, 0.0f).rgb;
+  }
+  return result;
+}
+
+// RenoDX: >>> [Patch: AtmosphereSkyHistoryProjection] [Version: 2.03.00]
+// Description: Reprojects the sky direction between the unjittered current and
+// history grids, as the game does for geometry. Jittered grids moved the bilinear
+// history fetch by the jitter step every frame and softened the sky, which showed
+// as a hard line where far terrain meets it. Keeping the direction homogeneous
+// removes camera translation and camera-relative origin changes; invalid
+// projections admit no history.
+float2 RenoDXSkyHistoryUV(float2 sourceUV) {
+  const float4 farH = mul(_invViewProjRelativeNoJitter, float4(sourceUV.x * 2.0f - 1.0f, 1.0f - sourceUV.y * 2.0f, 0.0f, 1.0f));
+  // Inverse-projection column 2 is the homogeneous perspective camera center.
+  // Remove that center before setting w=0, including finite-far projections.
+  const float4 cameraH = float4(_invViewProjRelativeNoJitter[0].z, _invViewProjRelativeNoJitter[1].z,
+                               _invViewProjRelativeNoJitter[2].z, _invViewProjRelativeNoJitter[3].z);
+  if (any(!isfinite(farH)) || any(!isfinite(cameraH)) || cameraH.w == 0.0f) return float2(-1.0f, -1.0f);
+  const float3 direction = farH.xyz - cameraH.xyz * (farH.w / cameraH.w);
+  const float4 previousClip = mul(_viewProjRelativeNoJitterPrev, float4(direction, 0.0f));
+  if (any(!isfinite(previousClip)) || previousClip.w <= 0.0f) return float2(-1.0f, -1.0f);
+  const float2 previousNDC = previousClip.xy / previousClip.w;
+  return float2(previousNDC.x * 0.5f + 0.5f, 0.5f - previousNDC.y * 0.5f);
+}
+// RenoDX: <<< [Patch: AtmosphereSkyHistoryProjection]
+
+OutputSignature RenoDXResolveSkyFog(int2 centerXY, float2 historyUV, int phase, int2 targetParity) {
+  uint width, height;
+  uint extinctionWidth, extinctionHeight;
+  __3__36__0__0__g_texSkyInscatter.GetDimensions(width, height);
+  __3__36__0__0__g_texSkyExtinction.GetDimensions(extinctionWidth, extinctionHeight);
+  const bool dimensionsValid = width != 0u && height != 0u && width == extinctionWidth && height == extinctionHeight;
+  const int2 dimensions = max(int2(width, height), int2(1, 1));
+  float3 currentRadiance = 0.0f;
+  float3 currentTransmittance = 1.0f;
+  float3 minimumRadiance = 3.4028235e+38f;
+  float3 maximumRadiance = -3.4028235e+38f;
+  float3 minimumTransmittance = 3.4028235e+38f;
+  float3 maximumTransmittance = -3.4028235e+38f;
+  float bestSpatialError = 3.4028235e+38f;
+  bool currentValid = false;
+  bool allSky = dimensionsValid;
+  bool allGeometry = dimensionsValid;
+  bool allOpaque = dimensionsValid;
+  if (dimensionsValid) {
+    [unroll] for (int y = -1; y <= 1; ++y) {
+      [unroll] for (int x = -1; x <= 1; ++x) {
+        const int2 xy = clamp(centerXY + int2(x, y), int2(0, 0), dimensions - 1);
+        const float4 radiance = __3__36__0__0__g_texSkyInscatter.Load(int3(xy, 0));
+        const float3 transmittance = __3__36__0__0__g_texSkyExtinction.Load(int3(xy, 0)).rgb;
+        const bool valid = RenoDXCurrentSkyDepth(radiance.a);
+        allSky = allSky && valid;
+        allGeometry = allGeometry && isfinite(radiance.a) && radiance.a >= 1e-07f;
+        allOpaque = allOpaque && dot(transmittance, float3(0.212671f, 0.71516f, 0.072169f)) < 0.01f;
+        if (valid) {
+          minimumRadiance = min(minimumRadiance, radiance.rgb);
+          maximumRadiance = max(maximumRadiance, radiance.rgb);
+          minimumTransmittance = min(minimumTransmittance, transmittance);
+          maximumTransmittance = max(maximumTransmittance, transmittance);
+          const float2 displacement = float2(xy - centerXY);
+          const float spatialError = dot(displacement, displacement);
+          if (!currentValid || spatialError < bestSpatialError) {
+            bestSpatialError = spatialError;
+            currentRadiance = radiance.rgb;
+            currentTransmittance = transmittance;
+          }
+          currentValid = true;
+        }
+      }
+    }
+  }
+  RenoDXFogHistory history = RenoDXLoadSkyHistory(historyUV, !allOpaque && !allSky && !allGeometry);
+  if (history.valid && currentValid) {
+    history.radiance = clamp(history.radiance, minimumRadiance, maximumRadiance);
+    history.transmittance = clamp(history.transmittance, minimumTransmittance, maximumTransmittance);
+  }
+  if (!currentValid && !history.valid) {
+    // A sky half texel can also supply the native fallback for a thin foreground
+    // receiver. Keep its atmosphere data while leaving its depth unvalidated.
+    OutputSignature fallback;
+    fallback.SV_Target = float4(__3__36__0__0__g_texSkyInscatter.Load(int3(centerXY, 0)).rgb, -1.0f);
+    fallback.SV_Target_1 = float4(__3__36__0__0__g_texSkyExtinction.Load(int3(centerXY, 0)).rgb, 0.0f);
+    return fallback;
+  }
+  float3 radiance = currentRadiance;
+  float3 transmittance = currentTransmittance;
+  if (history.valid) {
+    // Renormalize over supported samples so missing current data cannot darken valid history.
+    const float historyWeight = !currentValid || phase % 2 != targetParity.x || phase / 2 != targetParity.y ? 1.0f : 0.8f;
+    radiance = lerp(currentRadiance, history.radiance, historyWeight);
+    transmittance = lerp(currentTransmittance, history.transmittance, historyWeight);
+  }
+  OutputSignature result;
+  result.SV_Target = float4(radiance, (currentValid || history.valid) ? 0.0f : -1.0f);
+  result.SV_Target_1 = float4(transmittance, 0.0f);
+  return result;
+}
+// RenoDX: <<< [Patch: AtmosphereSkyPairedDepthValidation]
+
 OutputSignature main(
   precise noperspective float4 SV_Position : SV_Position,
   linear float2 TEXCOORD : TEXCOORD,
@@ -132,12 +439,10 @@ OutputSignature main(
   float4 _20;
   float4 _25;
   int _31;
-  int _33;
   int _37;
   int _42;
   int _43;
   float _49;
-  float _52;
   float _54;
   bool _55;
   int _56;
@@ -145,38 +450,10 @@ OutputSignature main(
   float _59;
   float _61;
   float _63;
-  float _65;
-  float _66;
-  float _67;
-  float _68;
-  float _70;
-  float _71;
-  float _72;
-  float _73;
-  float _75;
-  float _76;
-  float _77;
-  float _78;
-  float _80;
-  float _81;
-  float _82;
-  float _83;
   float _99;
   float _100;
   float _101;
   float _102;
-  float _104;
-  float _105;
-  float _106;
-  float _108;
-  float _109;
-  float _110;
-  float _112;
-  float _113;
-  float _114;
-  float _116;
-  float _117;
-  float _118;
   float _130;
   float _135;
   float _136;
@@ -274,14 +551,10 @@ OutputSignature main(
   float _439;
   float _440;
   int _168;
-  float _194;
-  float _195;
   int _206;
   int _207;
-  int _209;
   int _213;
   float _221;
-  float _224;
   float _226;
   bool _227;
   int _230;
@@ -295,9 +568,7 @@ OutputSignature main(
   bool _256;
   float4 _261;
   int _294;
-  float _317;
   bool _318;
-  float _327;
   float _329;
   float _330;
   float _331;
@@ -314,79 +585,39 @@ OutputSignature main(
   _20 = __3__36__0__0__g_texSkyInscatter.Load(int3(_17, _18, 0));  // [sem: _3__36__0__0__g_texSkyInscatter_load]
   _25 = __3__36__0__0__g_texSkyExtinction.Load(int3(_17, _18, 0));  // [sem: _3__36__0__0__g_texSkyExtinction_load]
   _31 = (int)(uint)((int)(dot(float3(_25.x, _25.y, _25.z), float3(0.212671f, 0.71516f, 0.072169f)) < 0.01f));
-  _33 = _frameNumber.x;
-  _37 = _global_0[(((int)((uint)((uint)(_33)) + (uint)((uint)(_17)))) & 3)];
+  _37 = _global_0[(((int)((uint)((uint)(_frameNumber.x)) + (uint)((uint)(_17)))) & 3)];
   _42 = (int)(SV_Position.x % 2.0f);
   _43 = (int)(SV_Position.y % 2.0f);
-  // [sem: _3__36__0__0__g_depthHalf_load]
   _49 = __3__36__0__0__g_depthHalf.Load(int3(((int)((uint)((uint)(_42)) + (uint)((uint)((uint)(_17)) << 1))), ((int)((uint)((uint)(_43)) + (uint)((uint)((uint)(_18)) << 1))), 0));
-  _52 = _nearFarProj.x;
-  _54 = _52 / max(1e-07f, _49.x);
+  _54 = _nearFarProj.x / max(1e-07f, _49.x);  // [sem: _3__36__0__0__g_depthHalf_load_derived]
   _55 = (_49.x < 1e-07f);  // [sem: _3__36__0__0__g_depthHalf_load_derived]
   _56 = (int)(uint)(_55);
   _57 = _56 ^ 1;
   _59 = (TEXCOORD.x * 2.0f) + -1.0f;
   _61 = 1.0f - (TEXCOORD.y * 2.0f);
   _63 = max(1e-07f, select(_55, 1.0f, _49.x));
-  _65 = _invViewProjRelativeNoJitter[0].x;
-  _66 = _invViewProjRelativeNoJitter[1].x;
-  _67 = _invViewProjRelativeNoJitter[2].x;
-  _68 = _invViewProjRelativeNoJitter[3].x;
-  _70 = _invViewProjRelativeNoJitter[0].y;
-  _71 = _invViewProjRelativeNoJitter[1].y;
-  _72 = _invViewProjRelativeNoJitter[2].y;
-  _73 = _invViewProjRelativeNoJitter[3].y;
-  _75 = _invViewProjRelativeNoJitter[0].z;
-  _76 = _invViewProjRelativeNoJitter[1].z;
-  _77 = _invViewProjRelativeNoJitter[2].z;
-  _78 = _invViewProjRelativeNoJitter[3].z;
-  _80 = _invViewProjRelativeNoJitter[0].w;
-  _81 = _invViewProjRelativeNoJitter[1].w;
-  _82 = _invViewProjRelativeNoJitter[2].w;
-  _83 = _invViewProjRelativeNoJitter[3].w;
-  _99 = mad(_78, _63, mad(_73, _61, (_68 * _59))) + _83;
-  _100 = (mad(_75, _63, mad(_70, _61, (_65 * _59))) + _80) / _99;
-  _101 = (mad(_76, _63, mad(_71, _61, (_66 * _59))) + _81) / _99;
-  _102 = (mad(_77, _63, mad(_72, _61, (_67 * _59))) + _82) / _99;
-  _104 = _viewProjRelativeNoJitterPrev[0].x;
-  _105 = _viewProjRelativeNoJitterPrev[1].x;
-  _106 = _viewProjRelativeNoJitterPrev[3].x;
-  _108 = _viewProjRelativeNoJitterPrev[0].y;
-  _109 = _viewProjRelativeNoJitterPrev[1].y;
-  _110 = _viewProjRelativeNoJitterPrev[3].y;
-  _112 = _viewProjRelativeNoJitterPrev[0].z;
-  _113 = _viewProjRelativeNoJitterPrev[1].z;
-  _114 = _viewProjRelativeNoJitterPrev[3].z;
-  _116 = _viewProjRelativeNoJitterPrev[0].w;
-  _117 = _viewProjRelativeNoJitterPrev[1].w;
-  _118 = _viewProjRelativeNoJitterPrev[3].w;
-  _130 = mad(_114, _102, mad(_110, _101, (_106 * _100))) + _118;
-  _135 = (((mad(_112, _102, mad(_108, _101, (_104 * _100))) + _116) / _130) * 0.5f) + 0.5f;
-  _136 = 0.5f - (((mad(_113, _102, mad(_109, _101, (_105 * _100))) + _117) / _130) * 0.5f);
-  bool __defer_0_145 = false;
-  if ((_55) || (sqrt(((_101 * _101) + (_100 * _100)) + (_102 * _102)) > 128.0f)) {
-    __defer_0_145 = true;
-  } else {
-    _298 = _31;
-    _299 = _56;
-    _300 = _57;
-    _301 = _20.x;
-    _302 = _20.y;
-    _303 = _20.z;
-    _304 = _20.x;
-    _305 = _20.y;
-    _306 = _20.z;
-    _307 = _25.x;
-    _308 = _25.y;
-    _309 = _25.z;
-    _310 = _25.x;
-    _311 = _25.y;
-    _312 = _25.z;
-    _313 = _17;
-    _314 = _18;
-    _315 = 0;
+  _99 = mad((_invViewProjRelativeNoJitter[3].z), _63, mad((_invViewProjRelativeNoJitter[3].y), _61, ((_invViewProjRelativeNoJitter[3].x) * _59))) + (_invViewProjRelativeNoJitter[3].w);
+  _100 = (mad((_invViewProjRelativeNoJitter[0].z), _63, mad((_invViewProjRelativeNoJitter[0].y), _61, ((_invViewProjRelativeNoJitter[0].x) * _59))) + (_invViewProjRelativeNoJitter[0].w)) / _99;
+  _101 = (mad((_invViewProjRelativeNoJitter[1].z), _63, mad((_invViewProjRelativeNoJitter[1].y), _61, ((_invViewProjRelativeNoJitter[1].x) * _59))) + (_invViewProjRelativeNoJitter[1].w)) / _99;
+  _102 = (mad((_invViewProjRelativeNoJitter[2].z), _63, mad((_invViewProjRelativeNoJitter[2].y), _61, ((_invViewProjRelativeNoJitter[2].x) * _59))) + (_invViewProjRelativeNoJitter[2].w)) / _99;
+  _130 = mad((_viewProjRelativeNoJitterPrev[3].z), _102, mad((_viewProjRelativeNoJitterPrev[3].y), _101, ((_viewProjRelativeNoJitterPrev[3].x) * _100))) + (_viewProjRelativeNoJitterPrev[3].w);
+  _135 = (((mad((_viewProjRelativeNoJitterPrev[0].z), _102, mad((_viewProjRelativeNoJitterPrev[0].y), _101, ((_viewProjRelativeNoJitterPrev[0].x) * _100))) + (_viewProjRelativeNoJitterPrev[0].w)) / _130) * 0.5f) + 0.5f;
+  _136 = 0.5f - (((mad((_viewProjRelativeNoJitterPrev[1].z), _102, mad((_viewProjRelativeNoJitterPrev[1].y), _101, ((_viewProjRelativeNoJitterPrev[1].x) * _100))) + (_viewProjRelativeNoJitterPrev[1].w)) / _130) * 0.5f);
+  // RenoDX: >>> [Patch: AtmospherePairedDepthValidation] [Version: 2.03.00]
+  // Description: Uses paired depth for foreground reconstruction.
+  if (ATMOSPHERIC_FOLIAGE_FLICKER_FIX != 0.0f && !_55) {
+    return RenoDXResolveForegroundFog(int2(_17, _18), float2(_135, _136), _49, _54,
+                                     sqrt((_100 * _100) + (_101 * _101) + (_102 * _102)),
+                                     _37, int2(_42, _43));
   }
-  if (__defer_0_145) {
+  // RenoDX: <<< [Patch: AtmospherePairedDepthValidation]
+  // RenoDX: >>> [Patch: AtmosphereSkyPairedDepthValidation] [Version: 2.03.00]
+  // Description: Validates current and history sky pairs before assigning a resolved sky tag.
+  if (ATMOSPHERIC_FOLIAGE_FLICKER_FIX != 0.0f && _55) {
+    return RenoDXResolveSkyFog(int2(_17, _18), RenoDXSkyHistoryUV(TEXCOORD), _37, int2(_42, _43));
+  }
+  // RenoDX: <<< [Patch: AtmosphereSkyPairedDepthValidation]
+  if ((_55) || (sqrt(((_101 * _101) + (_100 * _100)) + (_102 * _102)) > 128.0f)) {
     _147 = _31;
     _148 = _56;
     _149 = _57;
@@ -445,26 +676,21 @@ OutputSignature main(
         _291 = _187;
         _292 = _188;
         _293 = _189;
-        _194 = _bufferSizeAndInvSize.x;
-        _195 = _bufferSizeAndInvSize.y;
-        _206 = min((int)(max((int)(((int)((uint)((uint)(_190)) + (uint)((uint)(_17))))), (int)(0))), (int)(((int)((int)((int)(_194 + 0.5f)) / (int)(4)) + (int)(-1))));
-        _207 = min((int)(max((int)(((int)((uint)((uint)(_166)) + (uint)((uint)(_18))))), (int)(0))), (int)(((int)((int)((int)(_195 + 0.5f)) / (int)(4)) + (int)(-1))));
-        _209 = _frameNumber.x;
-        _213 = _global_0[(((int)((uint)((uint)(_209)) + (uint)((uint)(_206)))) & 3)];
-        // [sem: _3__36__0__0__g_depthHalf_load]
+        _206 = min((int)(max((int)(((int)((uint)((uint)(_190)) + (uint)((uint)(_17))))), (int)(0))), (int)(((int)((int)((int)(_bufferSizeAndInvSize.x + 0.5f)) / (int)(4)) + (int)(-1))));
+        _207 = min((int)(max((int)(((int)((uint)((uint)(_166)) + (uint)((uint)(_18))))), (int)(0))), (int)(((int)((int)((int)(_bufferSizeAndInvSize.y + 0.5f)) / (int)(4)) + (int)(-1))));
+        _213 = _global_0[(((int)((uint)((uint)(_frameNumber.x)) + (uint)((uint)(_206)))) & 3)];
         _221 = __3__36__0__0__g_depthHalf.Load(int3(((int)((uint)((uint)((int)(_213) % (int)(2))) + (uint)((uint)((uint)(_206)) << 1))), ((int)((uint)((uint)((int)(_213) / (int)(2))) + (uint)((uint)((uint)(_207)) << 1))), 0));
-        _224 = _nearFarProj.x;
-        _226 = _224 / max(1e-07f, _221.x);
+        _226 = _nearFarProj.x / max(1e-07f, _221.x);  // [sem: _3__36__0__0__g_depthHalf_load_derived]
         _227 = (_221.x < 1e-07f);  // [sem: _3__36__0__0__g_depthHalf_load_derived]
-        _230 = (int)(uint)((int)(and((_172 != 0), _227)));
+        _230 = (int)(uint)((int)((_172 != 0) && _227));
         _235 = (((int)(uint)(_227)) ^ 1) & ((int)(uint)((int)(_173 != 0)));
         _237 = __3__36__0__0__g_texSkyExtinction.Load(int3(_206, _207, 0));  // [sem: _3__36__0__0__g_texSkyExtinction_load]
         _242 = (dot(float3(_237.x, _237.y, _237.z), float3(0.212671f, 0.71516f, 0.072169f)) < 0.01f);
         _243 = (_171 != 0);
-        _245 = (int)(uint)((int)(and(_243, _242)));
+        _245 = (int)(uint)((int)(_243 && _242));
         _247 = max(_54, _226);
         _250 = (_247 - min(_54, _226)) / max(1e-06f, _247);
-        if (!and((_250 > 0.1f), (!and(_243, _242)))) {
+        if (!((_250 > 0.1f) && (!(_243 && _242)))) {
           _256 = (_250 < _186);
           _261 = __3__36__0__0__g_texSkyInscatter.Load(int3(_206, _207, 0));  // [sem: _3__36__0__0__g_texSkyInscatter_load]
           _278 = min(_174, _261.x);
@@ -525,92 +751,98 @@ OutputSignature main(
           _190 = _294;
           continue;
         }
-        break;
+        while(true) {
+          _168 = (int)(_166) + (int)(1);
+          if (!(_168 == 2)) {
+            _147 = _245;
+            _148 = _230;
+            _149 = _235;
+            _150 = _278;
+            _151 = _279;
+            _152 = _280;
+            _153 = _281;
+            _154 = _282;
+            _155 = _283;
+            _156 = _284;
+            _157 = _285;
+            _158 = _286;
+            _159 = _287;
+            _160 = _288;
+            _161 = _289;
+            _162 = _290;
+            _163 = _291;
+            _164 = _292;
+            _165 = _293;
+            _166 = _168;
+            __loop_jump_target = 146;
+            break;
+          }
+          _298 = _245;
+          _299 = _230;
+          _300 = _235;
+          _301 = _278;
+          _302 = _279;
+          _303 = _280;
+          _304 = _281;
+          _305 = _282;
+          _306 = _283;
+          _307 = _284;
+          _308 = _285;
+          _309 = _286;
+          _310 = _287;
+          _311 = _288;
+          _312 = _289;
+          _313 = _291;
+          _314 = _292;
+          _315 = _293;
+          break;
+        }
+        if (__loop_jump_target != -1) {
+          break;
+        }
         break;
       }
-      _168 = (int)(_166) + (int)(1);
-      if (!(_168 == 2)) {
-        _147 = _245;
-        _148 = _230;
-        _149 = _235;
-        _150 = _278;
-        _151 = _279;
-        _152 = _280;
-        _153 = _281;
-        _154 = _282;
-        _155 = _283;
-        _156 = _284;
-        _157 = _285;
-        _158 = _286;
-        _159 = _287;
-        _160 = _288;
-        _161 = _289;
-        _162 = _290;
-        _163 = _291;
-        _164 = _292;
-        _165 = _293;
-        _166 = _168;
+      if (__loop_jump_target == 146) {
+        __loop_jump_target = -1;
         continue;
       }
-      _298 = _245;
-      _299 = _230;
-      _300 = _235;
-      _301 = _278;
-      _302 = _279;
-      _303 = _280;
-      _304 = _281;
-      _305 = _282;
-      _306 = _283;
-      _307 = _284;
-      _308 = _285;
-      _309 = _286;
-      _310 = _287;
-      _311 = _288;
-      _312 = _289;
-      _313 = _291;
-      _314 = _292;
-      _315 = _293;
+      if (__loop_jump_target != -1) {
+        break;
+      }
       break;
     }
+  } else {
+    _298 = _31;
+    _299 = _56;
+    _300 = _57;
+    _301 = _20.x;
+    _302 = _20.y;
+    _303 = _20.z;
+    _304 = _20.x;
+    _305 = _20.y;
+    _306 = _20.z;
+    _307 = _25.x;
+    _308 = _25.y;
+    _309 = _25.z;
+    _310 = _25.x;
+    _311 = _25.y;
+    _312 = _25.z;
+    _313 = _17;
+    _314 = _18;
+    _315 = 0;
   }
-  _317 = _temporalReprojectionParams.w;
-  _318 = (_317 > 0.5f);
+  _318 = (_temporalReprojectionParams.w > 0.5f);
   if (!_318) {
     _325 = ((__3__36__0__0__g_depthHalfHistory.SampleLevel(__0__4__0__0__g_staticPointClamp, float2(_135, _136), 0.0f)).x);
   } else {
     _325 = _49.x;
   }
-  _327 = _nearFarProj.x;
-  _329 = _327 / max(1e-07f, _325);
+  _329 = _nearFarProj.x / max(1e-07f, _325);
   _330 = min(_54, _329);
   _331 = max(_54, _329);
-  bool __defer_324_358 = false;
-  if (!(_298 == 0) || ((_298 == 0) && (!(or((((_331 - _330) / _331) > ((max(0.0f, (_330 + -20000.0f)) * 0.0001f) + 0.1f)), _318))))) {
-    __defer_324_358 = true;
-  } else {
-    _344 = __3__36__0__0__g_texSkyInscatter.Load(int3(_313, _314, 0));  // [sem: _3__36__0__0__g_texSkyInscatter_load]
-    if (!and((_315 == 0), (_55 ^ (_325 < 1e-07f)))) {
-      _354 = __3__36__0__0__g_texSkyExtinction.Load(int3(_313, _314, 0));  // [sem: _3__36__0__0__g_texSkyExtinction_load]
-      _435 = _344.x;  // [sem: blended]
-      _436 = _344.y;  // [sem: blended]
-      _437 = _344.z;  // [sem: blended]
-      _438 = _354.x;  // [sem: blended]
-      _439 = _354.y;  // [sem: blended]
-      _440 = _354.z;  // [sem: blended]
-    } else {
-      _435 = _344.x;  // [sem: blended]
-      _436 = _344.y;  // [sem: blended]
-      _437 = _344.z;  // [sem: blended]
-      _438 = 0.0f;  // [sem: blended]
-      _439 = 0.0f;  // [sem: blended]
-      _440 = 0.0f;  // [sem: blended]
-    }
-  }
-  if (__defer_324_358) {
+  if (!(_298 == 0) || ((_298 == 0) && (!((((_331 - _330) / _331) > ((max(0.0f, (_330 + -20000.0f)) * 0.0001f) + 0.1f)) || _318)))) {
     if (((int)((int)(_299) | (int)(_298)) | (int)(_300)) == 0) {
-      // [sem: _3__36__0__0__g_texSkyInscatterHistory_sampleLod]
       _376 = __3__36__0__0__g_texSkyInscatterHistory.SampleLevel(__0__4__0__0__g_staticPointClamp, float2(_135, _136), 0.0f);
-      // [sem: _3__36__0__0__g_texSkyExtinctionHistory_sampleLod]
       _380 = __3__36__0__0__g_texSkyExtinctionHistory.SampleLevel(__0__4__0__0__g_staticPointClamp, float2(_135, _136), 0.0f);
       _385 = _380.x;
       _386 = _380.y;
@@ -619,9 +851,7 @@ OutputSignature main(
       _389 = _376.y;
       _390 = _376.z;
     } else {
-      // [sem: _3__36__0__0__g_texSkyInscatterHistory_sampleLod]
       _366 = __3__36__0__0__g_texSkyInscatterHistory.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_135, _136), 0.0f);
-      // [sem: _3__36__0__0__g_texSkyExtinctionHistory_sampleLod]
       _370 = __3__36__0__0__g_texSkyExtinctionHistory.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_135, _136), 0.0f);
       _385 = _370.x;
       _386 = _370.y;
@@ -645,18 +875,39 @@ OutputSignature main(
       _410 = _386;
       _411 = _387;
     }
-    _415 = select(or((((int)(_37) % (int)(2)) != _42), (((int)(_37) / (int)(2)) != _43)), 1.0f, 0.8f);
+    _415 = select(((((int)(_37) % (int)(2)) != _42) || (((int)(_37) / (int)(2)) != _43)), 1.0f, 0.8f);
     _435 = (lerp(_20.x, _406, _415));  // [sem: blended]
     _436 = (lerp(_20.y, _407, _415));  // [sem: blended]
     _437 = (lerp(_20.z, _408, _415));  // [sem: blended]
     _438 = (lerp(_25.x, _409, _415));  // [sem: blended]
     _439 = (lerp(_25.y, _410, _415));  // [sem: blended]
     _440 = (lerp(_25.z, _411, _415));  // [sem: blended]
+  } else {
+    _344 = __3__36__0__0__g_texSkyInscatter.Load(int3(_313, _314, 0));  // [sem: _3__36__0__0__g_texSkyInscatter_load]
+    if (!((_315 == 0) && (_55 ^ (_325 < 1e-07f)))) {
+      _354 = __3__36__0__0__g_texSkyExtinction.Load(int3(_313, _314, 0));  // [sem: _3__36__0__0__g_texSkyExtinction_load]
+      _435 = _344.x;  // [sem: blended]
+      _436 = _344.y;  // [sem: blended]
+      _437 = _344.z;  // [sem: blended]
+      _438 = _354.x;  // [sem: blended]
+      _439 = _354.y;  // [sem: blended]
+      _440 = _354.z;  // [sem: blended]
+    } else {
+      _435 = _344.x;  // [sem: blended]
+      _436 = _344.y;  // [sem: blended]
+      _437 = _344.z;  // [sem: blended]
+      _438 = 0.0f;  // [sem: blended]
+      _439 = 0.0f;  // [sem: blended]
+      _440 = 0.0f;  // [sem: blended]
+    }
   }
   SV_Target.x = _435;
   SV_Target.y = _436;
   SV_Target.z = _437;
-  SV_Target.w = 1.0f;
+  // RenoDX: >>> [Patch: AtmospherePairedDepthValidation] [Version: 2.03.00]
+  // Description: Tags sky depth when validation is enabled; Off preserves the native alpha.
+  SV_Target.w = ATMOSPHERIC_FOLIAGE_FLICKER_FIX != 0.0f ? 0.0f : 1.0f;
+  // RenoDX: <<< [Patch: AtmospherePairedDepthValidation]
   SV_Target_1.x = _438;
   SV_Target_1.y = _439;
   SV_Target_1.z = _440;

@@ -1,3 +1,9 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Imports "../shared.h" for the effective RenoDX option gates and injected constants used below; Imports "../local-direct-lighting/local_light_common.hlsl" for the local-light color and attenuation helpers used below; Imports "../lighting/diffuse_brdf.hlsli" for the shared diffuse-BRDF helpers used below.
+#include "../shared.h"
+#include "../local-direct-lighting/local_light_common.hlsl"
+#include "../lighting/diffuse_brdf.hlsli"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
 struct ManyLightsData {
   float4 _position;
   float4 _color;
@@ -665,7 +671,6 @@ void main(
         _359 = half(_355 * _351);
         _360 = half(_355 * _352);
         _361 = half(_353 * _355);
-        // [sem: _3__36__0__0__g_baseColor_load_derived]
         _364 = ((half)((half)(half(((float)((uint)((uint)(((uint)((uint)(_295.w)) >> 8) & 255)))) * 0.003921569f)) * 2.0h)) + -1.0h;
         _365 = ((half)((half)(half(((float)((uint)((uint)(_295.w & 255)))) * 0.003921569f)) * 2.0h)) + -1.0h;  // [sem: _3__36__0__0__g_baseColor_load_derived]
         _370 = float(_364 + _365) * 0.5f;
@@ -690,11 +695,8 @@ void main(
         _426 = saturate((half)(_310 * _310));  // [sem: expr_sat]
         _427 = saturate((half)(_314 * _314));  // [sem: expr_sat]
         _428 = saturate((half)(_319 * _319));  // [sem: expr_sat]
-        // [sem: expr_sat]
         _447 = saturate((half)(saturate((half)(((half)(((half)(_427 * 0.3395996h)) + ((half)(_426 * 0.61328125h)))) + ((half)(_428 * 0.04736328h))))));
-        // [sem: expr_sat]
         _448 = saturate((half)(saturate((half)(((half)(((half)(_427 * 0.9165039h)) + ((half)(_426 * 0.07019043h)))) + ((half)(_428 * 0.013450623h))))));
-        // [sem: expr_sat]
         _449 = saturate((half)(saturate((half)(((half)(((half)(_427 * 0.109558105h)) + ((half)(_426 * 0.020614624h)))) + ((half)(_428 * 0.8696289h))))));
         _450 = max(0.020004272h, _328);
         _451 = saturate((half)(half(((float)((uint)((uint)(_295.y & 255)))) * 0.003921569f)));  // [sem: expr_sat]
@@ -828,6 +830,22 @@ void main(
         _598 = __3__37__0__0__g_manyLightsDataBuffer[_590]._color.x;
         _599 = __3__37__0__0__g_manyLightsDataBuffer[_590]._color.y;
         _600 = __3__37__0__0__g_manyLightsDataBuffer[_590]._color.z;
+        // RenoDX: >>> [Patch: LocalLightHueCorrection] [Version: 1.16.00]
+        // Description: Corrects the resolved local-light RGB toward the configured warm-fire hue and saturation before
+        //              the color reaches its alpha, geometry, or scene-composite consumers. Only the already-resolved
+        //              X/Y/Z color channels are rewritten; the W channel and resource index remain untouched.
+        //              The explicit neutral-settings gate performs no helper call or RGB write when hue is 0 and
+        //              saturation is 1, so the disabled path is the exact successor-A dataflow.
+        if (LOCAL_LIGHT_HUE_CORRECTION > 0.0f || abs(LOCAL_LIGHT_SATURATION - 1.0f) > 1e-6f) {
+          float3 _rndx_local_light_corrected = ApplyLocalLightHueCorrection(
+              float3(_598, _599, _600),
+              LOCAL_LIGHT_HUE_CORRECTION,
+              LOCAL_LIGHT_SATURATION);
+          _598 = _rndx_local_light_corrected.x;
+          _599 = _rndx_local_light_corrected.y;
+          _600 = _rndx_local_light_corrected.z;
+        }
+        // RenoDX: <<< [Patch: LocalLightHueCorrection]
         _601 = __3__37__0__0__g_manyLightsDataBuffer[_590]._color.w;
         _603 = __3__37__0__0__g_manyLightsDataBuffer[_590]._up.x;
         _604 = __3__37__0__0__g_manyLightsDataBuffer[_590]._up.y;
@@ -871,7 +889,6 @@ void main(
           _682 = (_667 == -0.0f);
           _683 = (_670 <= -0.0f);
           _684 = (_670 > -0.0f);
-          // [sem: _3__36__0__0__g_lightProfile_sampleLod]
           _701 = __3__36__0__0__g_lightProfile.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((asin(dot(float3(_620, _621, _622), float3(_644, _645, _646))) * 0.31830987f) + 0.5f), ((abs(f16tof32(((uint)((uint)((uint)(_607)) >> 16)))) * saturate(abs(select(and(_682, _683), 0.5f, select(and(_682, _684), -0.5f, (select(and(_681, _684), (_678 + -3.1415927f), select(and(_681, _683), (_678 + 3.1415927f), _678)) * 0.31830987f)))))) + _630)), 0.0f);
           _707 = (_701.x * _598);
           _708 = (_701.x * _599);
@@ -1012,7 +1029,24 @@ void main(
           _1014 = (max((((_978 * _538) + _977) * _1003), 0.0f) * _986);
           _1015 = (max((((_978 * _539) + _977) * _1003), 0.0f) * _986);
           _1016 = (max((((_978 * _540) + _977) * _1003), 0.0f) * _986);
-          _1017 = (_960 * 0.31830987f);
+          // RenoDX: >>> [Patch: MaterialDiffuseBRDF] [Version: 1.16.00]
+          // Description: The native punctual-light diffuse term is a plain Lambert lobe (NdotL / pi), which loses the
+          //              retro-reflection and rough-surface energy that microfacet diffuse models reproduce, so rough
+          //              dielectrics lit by local lights look flat. This block optionally substitutes a physically based
+          //              diffuse scalar (EON at mode 2, Hammon at mode 1) evaluated from the same NdotL, NdotV, LdotV/
+          //              VdotH and roughness inputs the native lobe uses. Mode 0 is the default and keeps the exact
+          //              native Lambert expression.
+          if (DIFFUSE_BRDF_MODE >= 2.0f) {
+            float _rndx_sNdotL = saturate(_960);
+            float _rndx_LdotV = dot(float3(_947, _948, _949), float3(_751, _752, _753));
+            _1017 = _rndx_sNdotL * EON_DiffuseScalar(_rndx_sNdotL, _964, _rndx_LdotV, _572);
+          } else if (DIFFUSE_BRDF_MODE >= 1.0f) {
+            float _rndx_sNdotL = saturate(_960);
+            _1017 = _rndx_sNdotL * HammonDiffuseScalar(_rndx_sNdotL, _964, _966, _967, _572);
+          } else {
+            _1017 = (_960 * 0.31830987f);
+          }
+          // RenoDX: <<< [Patch: MaterialDiffuseBRDF]
         } else {
           _1014 = 0.0f;
           _1015 = 0.0f;
@@ -1037,7 +1071,39 @@ void main(
           _1072 = _1015;
           _1073 = _1016;
         }
-        // [sem: expr_sat]
+        // RenoDX: >>> [Patch: MaterialDiffraction] [Version: 1.16.00]
+        // Description: Smooth conductive and coated surfaces show a wavelength-dependent colour shift and fine
+        //              speckle when lit by a small bright source; the native specular lobe is achromatic and cannot
+        //              produce it. This block multiplies the local-light specular RGB by a per-channel diffraction
+        //              tint derived from the half-vector geometry, roughness and screen position, weighted by the
+        //              material gate so only materials flagged for it are affected. The multiplier is
+        //              lerp(1, shift, DIFFRACTION * gate), so at strength 0 the specular is left exactly as native.
+        if (DIFFRACTION > 0.0f && float(_495) > 0.0f) {
+          float3 _rndx_dShift = DiffractionShiftAndSpeckleCS(
+              _966, _964, _572,
+              float2(_96, _97), (_nearFarProj.x / _90),
+              float3(_955, _956, _957),
+              float3(_569, _570, _571),
+              float3(_538, _539, _540));
+          float3 _rndx_dMod = lerp(1.0f, _rndx_dShift, DIFFRACTION * float(_495));
+          _1071 *= _rndx_dMod.x;
+          _1072 *= _rndx_dMod.y;
+          _1073 *= _rndx_dMod.z;
+        }
+        // RenoDX: <<< [Patch: MaterialDiffraction]
+        // RenoDX: >>> [Patch: MaterialSmoothTerminator] [Version: 1.16.00]
+        // Description: Softens the geometric shadow terminator after this branch has resolved its diffuse
+        //              scalar and specular RGB. The factor is derived from the matched N.L, V.H, and N.H
+        //              roles and multiplies all four resolved outputs at their shared post-branch boundary.
+        //              The entire mutation is inside the SMOOTH_TERMINATOR gate; at 0 no output is written.
+        if (SMOOTH_TERMINATOR > 0.0f) {
+          float _rndx_st = CallistoSmoothTerminator(_960, _967, _966, SMOOTH_TERMINATOR, 0.5f);
+          _1017 *= _rndx_st;
+          _1071 *= _rndx_st;
+          _1072 *= _rndx_st;
+          _1073 *= _rndx_st;
+        }
+        // RenoDX: <<< [Patch: MaterialSmoothTerminator]
         _1075 = saturate((_738 * _738) * (1.0f / _731)) * (((float)((bool)((((float)((uint)((uint)(_580.x & 65535)))) * 0.01560998f) >= 1000.0f))) * asfloat(_580.y));
         _1076 = _1075 * _707;
         _1077 = _1075 * _708;
@@ -1068,7 +1134,6 @@ void main(
           _1128 = _1120;
           _1129 = _1121;
         }
-        // [sem: _3__36__0__0__g_iblBrdfLookup_sampleLod]
         _1134 = __3__36__0__0__g_iblBrdfLookup.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(min(0.99f, saturate(_754)), (1.0f - _572)), 0.0f);
         _1143 = max(0.01f, ((_1134.x * _1127) + _1134.y));
         _1144 = max(0.01f, ((_1134.x * _1128) + _1134.y));

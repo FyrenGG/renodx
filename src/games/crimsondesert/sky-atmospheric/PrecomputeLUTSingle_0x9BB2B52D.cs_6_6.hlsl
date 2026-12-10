@@ -1,3 +1,8 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Imports the exact shared spectral and/or Dawn/Dusk helpers required by this shader's owned patch families.
+#include "sky_spectral_common.hlsli"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 Texture2D<float2> __3__36__0__0__g_texNetDensity : register(t39, space36);
 
 RWTexture3D<float4> __3__48__0__1__g_texPrecomputedLUTSingleRayleighUAV : register(u0, space48);
@@ -187,19 +192,12 @@ void main(
   uint3 SV_GroupThreadID : SV_GroupThreadID,
   uint SV_GroupIndex : SV_GroupIndex
 ) {
-  float _19;
-  float _21;
-  float _22;
   uint _26;
-  float _27;
-  float _28;
   float _33;
   float _39;
-  float _43;
   float _44;
   float _46;
   float _47;
-  float _49;
   float _50;
   float _56;
   float _83;
@@ -250,8 +248,6 @@ void main(
   float _149;
   float _152;
   float _153;
-  float _154;
-  float _156;
   float _161;
   float _162;
   float _163;
@@ -259,11 +255,7 @@ void main(
   float _173;
   float _179;
   float2 _207;
-  int _211;
-  float _223;
-  float _224;
   float _228;
-  float _230;
   float _246;
   float _247;
   float _248;
@@ -271,15 +263,11 @@ void main(
   float _274;
   float _276;
   float _280;
-  float _284;
   float _286;
   float _287;
-  float _289;
-  float _291;
   float _296;
   float _297;
   float _298;
-  float _299;
   float _302;
   float _310;
   float _317;
@@ -288,15 +276,11 @@ void main(
   float _353;
   float _354;
   float _355;
-  int _358;
   float _367;
   float _368;
   float _369;
-  float _370;
-  float _371;
   float _373;
   float _375;
-  float _377;
   float _393;
   float _394;
   float _395;
@@ -314,32 +298,25 @@ void main(
   float _419;
   int _420;
   int __loop_jump_target = -1;
-  _19 = _volumeSize.y;
-  _21 = _renderFlags.x;
-  _22 = _volumeSize.w;
-  _26 = (uint)(((_22 * _19) * _21) + ((float)((uint)(SV_DispatchThreadID.y))));
-  _27 = _volumeSize.x;
-  _28 = _volumeSize.z;
-  _33 = ((float)((uint)((uint)(_26)))) / _19;
-  _39 = saturate(((((float)((uint)(SV_DispatchThreadID.x))) / _27) * 1.032258f) + -0.016129032f);  // [sem: expr_sat]
-  _43 = _atmosphereThickness;
-  _44 = _43 + -32.0f;
+  _26 = (uint)(((_volumeSize.w * _volumeSize.y) * _renderFlags.x) + ((float)((uint)(SV_DispatchThreadID.y))));
+  _33 = ((float)((uint)((uint)(_26)))) / _volumeSize.y;
+  _39 = saturate(((((float)((uint)(SV_DispatchThreadID.x))) / _volumeSize.x) * 1.032258f) + -0.016129032f);  // [sem: expr_sat]
+  _44 = _atmosphereThickness + -32.0f;
   _46 = ((_39 * _39) * _44) + 16.0f;
   _47 = max(_46, 0.0f);
-  _49 = _earthRadius;
-  _50 = _49 * 2.0f;
-  _56 = (-0.0f - sqrt((_50 + _47) * _47)) / (_49 + _47);
+  _50 = _earthRadius * 2.0f;
+  _56 = (-0.0f - sqrt((_50 + _47) * _47)) / (_earthRadius + _47);
   if (_33 > 0.5f) {
     _83 = max(((exp2(log2(saturate((_33 + -0.50390625f) * 2.0317461f)) * 5.0f) * (1.0f - _56)) + _56), (_56 + 0.0001f));
   } else {
     _83 = min((_56 - (exp2(log2(saturate((_33 + -0.00390625f) * 2.0317461f)) * 5.0f) * (_56 + 1.0f))), (_56 + -0.0001f));
   }
   _90 = min(max(_83, -1.0f), 1.0f);
-  _92 = min(max((-0.2857143f - (log2(1.0f - (saturate(((((float)((uint)(SV_DispatchThreadID.z))) / _28) * 1.032258f) + -0.016129032f) * 0.9726763f)) * 0.24755257f)), -1.0f), 1.0f);
+  _92 = min(max((-0.2857143f - (log2(1.0f - (saturate(((((float)((uint)(SV_DispatchThreadID.z))) / _volumeSize.z) * 1.032258f) + -0.016129032f) * 0.9726763f)) * 0.24755257f)), -1.0f), 1.0f);
   _96 = sqrt(saturate(1.0f - (_90 * _90)));
   _100 = sqrt(saturate(1.0f - (_92 * _92)));
-  _101 = _49 + _43;
-  _102 = _46 + _49;
+  _101 = _earthRadius + _atmosphereThickness;
+  _102 = _46 + _earthRadius;
   _103 = dot(float3(_96, _90, 0.0f), float3(_96, _90, 0.0f));
   _105 = dot(float3(0.0f, _102, 0.0f), float3(_96, _90, 0.0f)) * 2.0f;
   _106 = dot(float3(0.0f, _102, 0.0f), float3(0.0f, _102, 0.0f));
@@ -352,7 +329,7 @@ void main(
     _120 = -1.0f;
   }
   if (!(_120 < 0.0f)) {
-    _126 = _109 - ((_106 - (_49 * _49)) * _110);
+    _126 = _109 - ((_106 - (_earthRadius * _earthRadius)) * _110);
     if (!(_126 < 0.0f)) {
       _135 = (((-0.0f - _105) - sqrt(_126)) / (_103 * 2.0f));
     } else {
@@ -367,31 +344,27 @@ void main(
     _142 = _141 * _96;
     _143 = _141 * _90;
     _149 = sqrt(_102 * _102);
-    _152 = max((_149 - _49), 0.01f);
+    _152 = max((_149 - _earthRadius), 0.01f);
     _153 = -0.0f - _152;
-    _154 = _rayleighScaledHeight;
-    _156 = _mieScaledHeight;
-    _161 = exp2((_153 / _154) * 1.442695f);
-    _162 = exp2((_153 / _156) * 1.442695f);
+    _161 = exp2((_153 / _rayleighScaledHeight) * 1.442695f);
+    _162 = exp2((_153 / _mieScaledHeight) * 1.442695f);
     _163 = dot(float3(0.0f, (_102 / _149), 0.0f), float3(_100, _92, 0.0f));
-    _166 = min(max(_152, 16.0f), (_43 + -16.0f));
+    _166 = min(max(_152, 16.0f), (_atmosphereThickness + -16.0f));
     _173 = max(_166, 0.0f);
-    _179 = (-0.0f - sqrt((_173 + _50) * _173)) / (_173 + _49);
+    _179 = (-0.0f - sqrt((_173 + _50) * _173)) / (_173 + _earthRadius);
     if (_163 > _179) {
       _202 = ((exp2(log2(saturate((_163 - _179) / (1.0f - _179))) * 0.2f) * 0.4921875f) + 0.50390625f);
     } else {
       _202 = ((exp2(log2(saturate((_179 - _163) / (_179 + 1.0f))) * 0.2f) * 0.4921875f) + 0.00390625f);
     }
-    // [sem: _3__36__0__0__g_texNetDensity_sampleLod]
     _207 = __3__36__0__0__g_texNetDensity.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((exp2(log2(saturate((_166 + -16.0f) / _44)) * 0.5f) * 0.96875f) + 0.015625f), _202), 0.0f);
-    _211 = _rayleighScatteringColor;
-    _223 = _mieAerosolDensity;
-    _224 = _mieAerosolAbsorption;
-    _228 = ((_223 * 2e-05f) * (_224 + 1.0f)) * _207.y;
-    _230 = _ozoneRatio;
-    _246 = exp2(((((((float)((uint)((uint)(((uint)((uint)(_211)) >> 16) & 255)))) * 1.9607843e-07f) + (_230 * 2.0556001e-06f)) * _207.x) + _228) * -1.442695f);
-    _247 = exp2(((((((float)((uint)((uint)(((uint)((uint)(_211)) >> 8) & 255)))) * 1.9607843e-07f) + (_230 * 4.9788005e-06f)) * _207.x) + _228) * -1.442695f);
-    _248 = exp2(((((((float)((uint)((uint)(_211 & 255)))) * 1.9607843e-07f) + (_230 * 2.1360002e-07f)) * _207.x) + _228) * -1.442695f);
+    _228 = ((_mieAerosolDensity * 2e-05f) * (_mieAerosolAbsorption + 1.0f)) * _207.y;  // [sem: _3__36__0__0__g_texNetDensity_sampleLod_derived]
+    // RenoDX: >>> [Patch: SkySpectralOzone] [Version: 1.16.00]
+    // Description: Routes the exact native ozone absorption literal(s) through the shared spectral constants; each constant resolves to the original float value.
+    _246 = exp2(((((((float)((uint)((uint)(((uint)((uint)(_rayleighScatteringColor)) >> 16) & 255)))) * 1.9607843e-07f) + (_ozoneRatio * SKY_OZONE_1)) * _207.x) + _228) * -1.442695f);
+    _247 = exp2(((((((float)((uint)((uint)(((uint)((uint)(_rayleighScatteringColor)) >> 8) & 255)))) * 1.9607843e-07f) + (_ozoneRatio * SKY_OZONE_2)) * _207.x) + _228) * -1.442695f);
+    _248 = exp2(((((((float)((uint)((uint)(_rayleighScatteringColor & 255)))) * 1.9607843e-07f) + (_ozoneRatio * SKY_OZONE_3)) * _207.x) + _228) * -1.442695f);
+    // RenoDX: <<< [Patch: SkySpectralOzone]
     _256 = _161;
     _257 = _162;
     _258 = (_246 * _161);
@@ -414,41 +387,35 @@ void main(
       _274 = _273 * _142;
       _276 = (_273 * _143) + _102;
       _280 = sqrt((_276 * _276) + (_274 * _274));
-      _284 = _earthRadius;
-      _286 = max((_280 - _284), 0.01f);
+      _286 = max((_280 - _earthRadius), 0.01f);
       _287 = -0.0f - _286;
-      _289 = _rayleighScaledHeight;
-      _291 = _mieScaledHeight;
-      _296 = exp2((_287 / _289) * 1.442695f);
-      _297 = exp2((_287 / _291) * 1.442695f);
+      _296 = exp2((_287 / _rayleighScaledHeight) * 1.442695f);
+      _297 = exp2((_287 / _mieScaledHeight) * 1.442695f);
       _298 = dot(float3((_274 / _280), (_276 / _280), 0.0f), float3(_100, _92, 0.0f));
-      _299 = _atmosphereThickness;
-      _302 = min(max(_286, 16.0f), (_299 + -16.0f));
+      _302 = min(max(_286, 16.0f), (_atmosphereThickness + -16.0f));
       _310 = max(_302, 0.0f);
-      _317 = (-0.0f - sqrt((_310 + (_284 * 2.0f)) * _310)) / (_310 + _284);
+      _317 = (-0.0f - sqrt((_310 + (_earthRadius * 2.0f)) * _310)) / (_310 + _earthRadius);
       if (_298 > _317) {
         _340 = ((exp2(log2(saturate((_298 - _317) / (1.0f - _317))) * 0.2f) * 0.4921875f) + 0.50390625f);
       } else {
         _340 = ((exp2(log2(saturate((_317 - _298) / (_317 + 1.0f))) * 0.2f) * 0.4921875f) + 0.00390625f);
       }
-      // [sem: _3__36__0__0__g_texNetDensity_sampleLod]
-      _345 = __3__36__0__0__g_texNetDensity.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((exp2(log2(saturate((_302 + -16.0f) / (_299 + -32.0f))) * 0.5f) * 0.96875f) + 0.015625f), _340), 0.0f);
+      _345 = __3__36__0__0__g_texNetDensity.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((exp2(log2(saturate((_302 + -16.0f) / (_atmosphereThickness + -32.0f))) * 0.5f) * 0.96875f) + 0.015625f), _340), 0.0f);
       _350 = sqrt((_142 * _142) + (_143 * _143)) * 0.5f;
       _353 = ((_296 + _256) * _350) + _271;
       _354 = ((_297 + _257) * _350) + _272;
       _355 = _345.x + _353;
-      _358 = _rayleighScatteringColor;
-      _367 = ((float)((uint)((uint)(((uint)((uint)(_358)) >> 16) & 255)))) * 1.9607843e-07f;
-      _368 = ((float)((uint)((uint)(((uint)((uint)(_358)) >> 8) & 255)))) * 1.9607843e-07f;
-      _369 = ((float)((uint)((uint)(_358 & 255)))) * 1.9607843e-07f;
-      _370 = _mieAerosolDensity;
-      _371 = _mieAerosolAbsorption;
-      _373 = _370 * 2e-05f;
-      _375 = (_373 * (_371 + 1.0f)) * (_345.y + _354);
-      _377 = _ozoneRatio;
-      _393 = exp2((((_367 + (_377 * 2.0556001e-06f)) * _355) + _375) * -1.442695f);
-      _394 = exp2((((_368 + (_377 * 4.9788005e-06f)) * _355) + _375) * -1.442695f);
-      _395 = exp2((((_369 + (_377 * 2.1360002e-07f)) * _355) + _375) * -1.442695f);
+      _367 = ((float)((uint)((uint)(((uint)((uint)(_rayleighScatteringColor)) >> 16) & 255)))) * 1.9607843e-07f;
+      _368 = ((float)((uint)((uint)(((uint)((uint)(_rayleighScatteringColor)) >> 8) & 255)))) * 1.9607843e-07f;
+      _369 = ((float)((uint)((uint)(_rayleighScatteringColor & 255)))) * 1.9607843e-07f;
+      _373 = _mieAerosolDensity * 2e-05f;
+      _375 = (_373 * (_mieAerosolAbsorption + 1.0f)) * (_345.y + _354);
+      // RenoDX: >>> [Patch: SkySpectralOzone] [Version: 1.16.00]
+      // Description: Routes the exact native ozone absorption literal(s) through the shared spectral constants; each constant resolves to the original float value.
+      _393 = exp2((((_367 + (_ozoneRatio * SKY_OZONE_1)) * _355) + _375) * -1.442695f);
+      _394 = exp2((((_368 + (_ozoneRatio * SKY_OZONE_2)) * _355) + _375) * -1.442695f);
+      _395 = exp2((((_369 + (_ozoneRatio * SKY_OZONE_3)) * _355) + _375) * -1.442695f);
+      // RenoDX: <<< [Patch: SkySpectralOzone]
       _396 = _393 * _296;
       _397 = _394 * _296;
       _398 = _395 * _296;
@@ -482,15 +449,14 @@ void main(
         _272 = _354;
         continue;
       }
-      break;
+      _430 = (_417 * _373);
+      _431 = (_418 * _373);
+      _432 = (_419 * _373);
+      _433 = (_367 * _408);
+      _434 = (_368 * _409);
+      _435 = (_369 * _410);
       break;
     }
-    _430 = (_417 * _373);
-    _431 = (_418 * _373);
-    _432 = (_419 * _373);
-    _433 = (_367 * _408);
-    _434 = (_368 * _409);
-    _435 = (_369 * _410);
   } else {
     _430 = 0.0f;
     _431 = 0.0f;

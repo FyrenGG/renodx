@@ -1,3 +1,9 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Imports the exact shared spectral and/or Dawn/Dusk helpers required by this shader's owned patch families.
+#include "../shared.h"
+#include "aurora_common.hlsli"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 struct PostProcessSkyStruct {
   uint _moonTexture;
   uint _milkyWayTexture;
@@ -214,16 +220,9 @@ void main(
   uint3 SV_GroupThreadID : SV_GroupThreadID,
   uint SV_GroupIndex : SV_GroupIndex
 ) {
-  float _27;
-  float _31;
-  float _35;
-  int _37;
-  float _39;
-  float _40;
   float _43;
   float _44;
   float _45;
-  float _47;
   float _49;
   float _50;
   float _51;
@@ -234,22 +233,6 @@ void main(
   float _56;
   float _66;
   float _69;
-  float _71;
-  float _72;
-  float _73;
-  float _74;
-  float _76;
-  float _77;
-  float _78;
-  float _79;
-  float _81;
-  float _82;
-  float _83;
-  float _84;
-  float _86;
-  float _87;
-  float _88;
-  float _89;
   float _105;
   float _106;
   float _107;
@@ -266,27 +249,18 @@ void main(
   bool _130;
   bool _131;
   int _144;
-  int _151;
   int _152;
   float4 _159;
   int _163;
-  float _170;
   float _171;
   float _172;
   float _173;
   float _174;
-  if (!and((!(((__3__36__0__0__g_depth.Load(int3((int)(SV_DispatchThreadID.x), (int)(SV_DispatchThreadID.y), 0))).x) < 1e-07f)), (((((uint2)(__3__36__0__0__g_stencil.Load(int3((int)(SV_DispatchThreadID.x), (int)(SV_DispatchThreadID.y), 0)))).x) & 127) != 10))) {
-    _27 = _bufferSizeAndInvSize.w;
-    _31 = _bufferSizeAndInvSize.z;
-    _35 = _postProcessParams.x;
-    _37 = _materialIndex;
-    _39 = _earthAxisTilt;
-    _40 = _latitude;
-    _43 = ((_39 + 90.0f) - _40) * 0.017453292f;
+  if (!((!(((__3__36__0__0__g_depth.Load(int3((int)(SV_DispatchThreadID.x), (int)(SV_DispatchThreadID.y), 0))).x) < 1e-07f)) && (((((uint2)(__3__36__0__0__g_stencil.Load(int3((int)(SV_DispatchThreadID.x), (int)(SV_DispatchThreadID.y), 0)))).x) & 127) != 10))) {
+    _43 = ((_earthAxisTilt + 90.0f) - _latitude) * 0.017453292f;
     _44 = sin(_43);
     _45 = cos(_43);
-    _47 = _time.w;
-    _49 = (_47 * 0.2617994f) + -3.1415927f;
+    _49 = (_time.w * 0.2617994f) + -3.1415927f;
     _50 = sin(_49);
     _51 = cos(_49);
     _52 = 1.0f - _51;
@@ -294,28 +268,12 @@ void main(
     _54 = _52 * _45;
     _55 = _50 * _44;
     _56 = _50 * _45;
-    _66 = (((((float)((uint)(SV_DispatchThreadID.x))) + 0.5f) * 2.0f) * _31) + -1.0f;
-    _69 = ((1.0f - ((((float)((uint)(SV_DispatchThreadID.y))) + 0.5f) * _27)) * 2.0f) + -1.0f;
-    _71 = _invViewProjRelative[0].x;
-    _72 = _invViewProjRelative[1].x;
-    _73 = _invViewProjRelative[2].x;
-    _74 = _invViewProjRelative[3].x;
-    _76 = _invViewProjRelative[0].y;
-    _77 = _invViewProjRelative[1].y;
-    _78 = _invViewProjRelative[2].y;
-    _79 = _invViewProjRelative[3].y;
-    _81 = _invViewProjRelative[0].z;
-    _82 = _invViewProjRelative[1].z;
-    _83 = _invViewProjRelative[2].z;
-    _84 = _invViewProjRelative[3].z;
-    _86 = _invViewProjRelative[0].w;
-    _87 = _invViewProjRelative[1].w;
-    _88 = _invViewProjRelative[2].w;
-    _89 = _invViewProjRelative[3].w;
-    _105 = (_89 + _84) + mad(_79, _69, (_74 * _66));
-    _106 = ((mad(_76, _69, (_71 * _66)) + _81) + _86) / _105;
-    _107 = ((_87 + _82) + mad(_77, _69, (_72 * _66))) / _105;
-    _108 = ((_88 + _83) + mad(_78, _69, (_73 * _66))) / _105;
+    _66 = (((((float)((uint)(SV_DispatchThreadID.x))) + 0.5f) * 2.0f) * _bufferSizeAndInvSize.z) + -1.0f;
+    _69 = ((1.0f - ((((float)((uint)(SV_DispatchThreadID.y))) + 0.5f) * _bufferSizeAndInvSize.w)) * 2.0f) + -1.0f;
+    _105 = ((_invViewProjRelative[3].w) + (_invViewProjRelative[3].z)) + mad((_invViewProjRelative[3].y), _69, ((_invViewProjRelative[3].x) * _66));
+    _106 = ((mad((_invViewProjRelative[0].y), _69, ((_invViewProjRelative[0].x) * _66)) + (_invViewProjRelative[0].z)) + (_invViewProjRelative[0].w)) / _105;
+    _107 = (((_invViewProjRelative[1].w) + (_invViewProjRelative[1].z)) + mad((_invViewProjRelative[1].y), _69, ((_invViewProjRelative[1].x) * _66))) / _105;
+    _108 = (((_invViewProjRelative[2].w) + (_invViewProjRelative[2].z)) + mad((_invViewProjRelative[2].y), _69, ((_invViewProjRelative[2].x) * _66))) / _105;
     _110 = rsqrt(dot(float3(_106, _107, _108), float3(_106, _107, _108)));  // [sem: invLength]
     _111 = _110 * _106;
     _112 = _110 * _107;
@@ -327,18 +285,65 @@ void main(
     _129 = (_116 == 0.0f);
     _130 = (_123 >= 0.0f);
     _131 = (_123 < 0.0f);
-    _144 = WaveReadLaneFirst(_37);
-    // [sem: bindlessParameters_PostProcessSky_load]
-    _151 = BindlessParameters_PostProcessSky[((int)((uint)((uint)(select(((uint)_144 < (uint)170000), _144, 0))) + (uint)(0)))].BindlessParameters_PostProcessSky._milkyWayTexture;
-    _152 = WaveReadLaneFirst(_151);  // [sem: bindlessParameters_PostProcessSky_load_derived]
-    _159 = __0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_152 < (uint)65000), _152, 0))) + (uint)(0)))].SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(select(and(_129, _130), 0.75f, select(and(_129, _131), 0.25f, ((select(and(_128, _131), (_125 + -3.1415927f), select(and(_128, _130), (_125 + 3.1415927f), _125)) * 0.15915494f) + 0.5f))), (acos(mad((_54 * _44), _113, mad(((_53 * _44) + _51), _112, (-0.0f - (_56 * _111))))) * 0.31830987f)), 0.0f);
-    _163 = WaveReadLaneFirst(_37);
-    // [sem: bindlessParameters_PostProcessSky_load]
-    _170 = BindlessParameters_PostProcessSky[((int)((uint)((uint)(select(((uint)_163 < (uint)170000), _163, 0))) + (uint)(0)))].BindlessParameters_PostProcessSky._milkyWayRatio;
-    _171 = WaveReadLaneFirst(_170);  // [sem: bindlessParameters_PostProcessSky_load_derived]
-    _172 = _171 * _159.x;
-    _173 = _171 * _159.y;
-    _174 = _171 * _159.z;
-    __3__38__0__1__g_postProcessUAV[int2((int)(SV_DispatchThreadID.x), (int)(SV_DispatchThreadID.y))] = float4((((_172 * 0.61312f) + (_173 * 0.33951f)) + (_174 * 0.04737f)), (((_172 * 0.0702f) + (_173 * 0.91636f)) + (_174 * 0.01345f)), (((_172 * 0.02062f) + (_173 * 0.10958f)) + (_174 * 0.8698f)), _35);
+    _144 = WaveReadLaneFirst(_materialIndex);
+    _152 = WaveReadLaneFirst(BindlessParameters_PostProcessSky[((int)((uint)((uint)(select(((uint)_144 < (uint)170000), _144, 0))) + (uint)(0)))].BindlessParameters_PostProcessSky._milkyWayTexture);
+    _159 = __0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_152 < (uint)65000), _152, 0))) + (uint)(0)))].SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(select((_129 && _130), 0.75f, select((_129 && _131), 0.25f, ((select((_128 && _131), (_125 + -3.1415927f), select((_128 && _130), (_125 + 3.1415927f), _125)) * 0.15915494f) + 0.5f))), (acos(mad((_54 * _44), _113, mad(((_53 * _44) + _51), _112, (-0.0f - (_56 * _111))))) * 0.31830987f)), 0.0f);
+    _163 = WaveReadLaneFirst(_materialIndex);
+    _171 = WaveReadLaneFirst(BindlessParameters_PostProcessSky[((int)((uint)((uint)(select(((uint)_163 < (uint)170000), _163, 0))) + (uint)(0)))].BindlessParameters_PostProcessSky._milkyWayRatio);
+    // RenoDX: >>> [Patch: MilkyWayLightIntensity] [Version: 1.16.00]
+    // Description: Scales only the sampled Milky Way texture contribution in the simple sky material used
+    //              by sky/environment probe paths. The native shader multiplies the Milky Way texture by
+    //              the material-authored ratio with no user control, so the night sky's galactic
+    //              band cannot be brightened or removed independently of stars, moon, aurora, or
+    //              atmospheric scattering. This block folds a user scalar into that same ratio before it
+    //              reaches the three colour channels. The bound setting is normalised by 0.01 so its
+    //              default resolves to 1.0 exactly (100.f * 0.01f is exactly 1.0f in binary32), but the
+    //              default is still not bit-exact against the native: the scale is applied as a two-step
+    //              multiply, ratio * intensity then * 0.01f, and float multiplication is not
+    //              associative, so the rounding can land one ULP away from the single native product.
+    //              The difference is far below visible threshold. The max()
+    //              guards against a negative ratio producing negative radiance. Aurora and other
+    //              night-sky lighting additions remain on their own separate controls. The three
+    //              channel assignments below are the native expressions with the scaled ratio routed
+    //              in place of the native ratio.
+    float _rndx_milkyWayRatio = _171 * max(MILKY_WAY_LIGHT_INTENSITY, 0.0f) * 0.01f;
+    _172 = _rndx_milkyWayRatio * _159.x;
+    _173 = _rndx_milkyWayRatio * _159.y;
+    _174 = _rndx_milkyWayRatio * _159.z;
+    // RenoDX: <<< [Patch: MilkyWayLightIntensity]
+    // RenoDX: >>> [Patch: AuroraProbeLighting] [Version: 1.16.00]
+    // Description: Adds a dampened aurora contribution to the simple sky material used by environment
+    //              probe paths. The visible aurora is injected by a separate patch in the main sky
+    //              shaders, but the probe path here only receives the Milky Way term, so at night the
+    //              indirect lighting, metals, and specular reflections carry no trace of an aurora that is
+    //              plainly visible in the sky - reflections and lit surfaces look mismatched. This block
+    //              evaluates the same aurora function along the probe's normalized world-space view
+    //              direction, attenuates it by the atmospheric transmittance along that same axis
+    //              so grazing/near-horizon directions do not over-contribute, clamps it to a sane range,
+    //              applies the shared brightness dampening, and scales it by the probe-specific GI energy
+    //              factor before adding it into the three colour channels. Preserving the view-axis
+    //              transmittance is what keeps terrain and reflections from becoming over-bright or
+    //              green-shifted. The whole block is gated on AURORA_BOREALIS_ENABLED, which is 0 unless
+    //              the aurora feature is explicitly turned on, so the default path reproduces the native
+    //              result exactly.
+    [branch]
+    if (AURORA_BOREALIS_ENABLED) {
+      float nightGate = ComputeNightGate(_sunDirection.y);
+      float3 aurora = ComputeAurora(
+        float3(_111, _112, _113), _time.x, nightGate, _frameNumber.x,
+        uint2(SV_DispatchThreadID.x, SV_DispatchThreadID.y), _ssaoRandomDirection
+      );
+      float transmittance = AuroraAtmosphereTransmittance(_113, _rayleighScaledHeight, _earthRadius);
+      aurora = clamp(aurora, 0.f, 10.f) * transmittance;
+      aurora *= AuroraBrightnessDampening(AE_DYNAMISM_HIGH);
+
+      // Modulation for sky probe
+      aurora *= AURORA_GI_ENERGY;
+      _172 += aurora.r;
+      _173 += aurora.g;
+      _174 += aurora.b;
+    }
+    // RenoDX: <<< [Patch: AuroraProbeLighting]
+    __3__38__0__1__g_postProcessUAV[int2((int)(SV_DispatchThreadID.x), (int)(SV_DispatchThreadID.y))] = float4((((_172 * 0.61312f) + (_173 * 0.33951f)) + (_174 * 0.04737f)), (((_172 * 0.0702f) + (_173 * 0.91636f)) + (_174 * 0.01345f)), (((_172 * 0.02062f) + (_173 * 0.10958f)) + (_174 * 0.8698f)), _postProcessParams.x);
   }
 }

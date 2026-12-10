@@ -1,3 +1,8 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 2.03.00]
+// Description: Uses the existing injected feature flags to toggle atmospheric foliage validation.
+#include "../shared.h"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 Texture2D<float4> __3__36__0__0__g_texSkyInscatter : register(t21, space36);
 
 Texture2D<float4> __3__36__0__0__g_texSkyExtinction : register(t40, space36);
@@ -348,7 +353,7 @@ OutputSignature main(
   _20 = (int)(SV_Position.x);
   _21 = (int)(SV_Position.y);
   _23 = __3__36__0__0__g_depth.Load(int3(_20, _21, 0));  // [sem: _3__36__0__0__g_depth_load]
-  if (and((!(_23.x < 1e-07f)), (!(_23.x == 1.0f)))) {
+  if ((!(_23.x < 1e-07f)) && (!(_23.x == 1.0f))) {
     _32 = (((uint2)(__3__36__0__0__g_stencil.Load(int3(_20, _21, 0)))).x) & 127;
     [branch]
     if (_32 == 10) {
@@ -371,7 +376,7 @@ OutputSignature main(
         _62 = _59 * _59;
         _63 = _60 * _60;
         _64 = _61 * _61;
-        if (or((_44 < 1e-07f), (_44 == 1.0f))) {
+        if ((_44 < 1e-07f) || (_44 == 1.0f)) {
           if (true) discard;
           _70 = _62;
           _71 = _63;
@@ -438,7 +443,7 @@ OutputSignature main(
   _136 = (mad(_93, _126, _106) + _98) / _134;
   _137 = (mad(_94, _126, _110) + _99) / _134;
   _143 = sqrt(((_136 * _136) + (_135 * _135)) + (_137 * _137));
-  if (and((_125 > 128.0f), or((_143 > 128.0f), (!_73)))) {
+  if ((_125 > 128.0f) && ((_143 > 128.0f) || (!_73))) {
     _150 = (uint)(SV_Position.x);
     _151 = (uint)(SV_Position.y);
     _153 = _nearFarProj.x;
@@ -465,7 +470,6 @@ OutputSignature main(
       _191 = abs(_187 - _154);
       _192 = (_191 < _172);
       _196 = select(_192, _191, _172);
-      // [sem: _3__36__0__0__g_depthHalf_sampleLod]
       _201 = __3__36__0__0__g_depthHalf.SampleLevel(__0__4__0__0__g_staticPointClamp, float2(((((float)((int)(_166))) * _160) + TEXCOORD.x), _179), 0.0f);
       _204 = _185 / max(1e-07f, _201.x);
       _205 = min(min(_170, _187), _204);
@@ -474,7 +478,7 @@ OutputSignature main(
       _209 = (_208 < _196);
       _212 = select(_209, ((int)(uint)((int)(_201.x < 1e-07f))), select(_192, ((int)(uint)((int)(_182.x < 1e-07f))), _169));
       _214 = select(_209, _166, select(_192, 0, _173));
-      _216 = select(or(_209, _192), _176, _174);
+      _216 = select((_209 || _192), _176, _174);
       _217 = (int)(_175) + (int)(1);
       if (!(_217 == 2)) {
         _169 = _212;
@@ -508,13 +512,69 @@ OutputSignature main(
     _278 = (_274 * _161) + TEXCOORD.y;
     _280 = __3__36__0__0__g_texSkyInscatter.SampleLevel(__0__4__0__0__g_staticPointClamp, float2(_277, _278), 0.0f);  // [sem: _3__36__0__0__g_texSkyInscatter_sampleLod]
     _285 = __3__36__0__0__g_texSkyExtinction.SampleLevel(__0__4__0__0__g_staticPointClamp, float2(_277, _278), 0.0f);  // [sem: _3__36__0__0__g_texSkyExtinction_sampleLod]
+    // RenoDX: >>> [Patch: AtmospherePairedDepthValidation] [Version: 2.03.00]
+    // Description: Keeps the native atmospheric selection when its stored depth supports
+    // the foreground pixel. Unsupported selections search the existing parity-directed
+    // footprint for a paired-depth match. If none exists, retain the native selection
+    // rather than treating missing support as an atmosphere-free foreground pixel.
+    // A zero (sky) tag maps to the game's sky distance, so far geometry keeps a sky
+    // pair where the game's own far tolerance already mixes them (beyond about 29 km).
+    // Native sky selection, froxel composition and refraction tint remain unchanged.
+    if (ATMOSPHERIC_FOLIAGE_FLICKER_FIX != 0.0f && _75 >= 1e-07f && _75 != 1.0f) {
+      bool renodx_selected_valid = false;
+      if (isfinite(_280.a) && _280.a >= 0.0f) {
+        const float renodx_selected_depth = _nearFarProj.x / max(1e-07f, _280.a);
+        const float renodx_minimum_depth = min(_154, renodx_selected_depth);
+        const float renodx_maximum_depth = max(_154, renodx_selected_depth);
+        const float renodx_tolerance = 0.1f + max(0.0f, renodx_minimum_depth - 20000.0f) * 0.0001f;
+        renodx_selected_valid =
+            (renodx_maximum_depth - renodx_minimum_depth) / renodx_maximum_depth <= renodx_tolerance;
+      }
+      if (!renodx_selected_valid) {
+        const int2 renodx_direction = (int2(SV_Position.xy) % 2) * 2 - 1;
+        const float2 renodx_texel_step = 2.0f / _bufferSizeAndInvSize.xy;
+        float3 renodx_radiance = 0.0f;
+        float3 renodx_transmittance = 1.0f;
+        float renodx_best_depth_error = 3.4028235e+38f;
+        bool renodx_valid = false;
+        [unroll] for (int renodx_y = 0; renodx_y < 2; ++renodx_y) {
+          [unroll] for (int renodx_x = 0; renodx_x < 2; ++renodx_x) {
+            const float2 renodx_uv = TEXCOORD.xy
+                + float2(renodx_x * renodx_direction.x, renodx_y * renodx_direction.y) * renodx_texel_step;
+            const float4 renodx_pair = __3__36__0__0__g_texSkyInscatter.SampleLevel(
+                __0__4__0__0__g_staticPointClamp, renodx_uv, 0.0f);
+            if (isfinite(renodx_pair.a) && renodx_pair.a >= 0.0f) {
+              const float renodx_sample_depth = _nearFarProj.x / max(1e-07f, renodx_pair.a);
+              const float renodx_minimum_depth = min(_154, renodx_sample_depth);
+              const float renodx_maximum_depth = max(_154, renodx_sample_depth);
+              const float renodx_relative_error = (renodx_maximum_depth - renodx_minimum_depth) / renodx_maximum_depth;
+              const float renodx_tolerance = 0.1f + max(0.0f, renodx_minimum_depth - 20000.0f) * 0.0001f;
+              const float renodx_depth_error = abs(renodx_sample_depth - _154);
+              if (renodx_relative_error <= renodx_tolerance
+                  && (!renodx_valid || renodx_depth_error < renodx_best_depth_error)) {
+                renodx_valid = true;
+                renodx_best_depth_error = renodx_depth_error;
+                renodx_radiance = renodx_pair.rgb;
+                renodx_transmittance = __3__36__0__0__g_texSkyExtinction.SampleLevel(
+                    __0__4__0__0__g_staticPointClamp, renodx_uv, 0.0f).rgb;
+              }
+            }
+          }
+        }
+        if (renodx_valid) {
+          _280 = float4(renodx_radiance, 0.0f);
+          _285 = float4(renodx_transmittance, 0.0f);
+        }
+      }
+    }
+    // RenoDX: <<< [Patch: AtmospherePairedDepthValidation]
     _311 = (-0.0f - min(0.0f, (-0.0f - _280.x)));  // [sem: _3__36__0__0__g_texSkyInscatter_sampleLod_derived]
     _312 = (-0.0f - min(0.0f, (-0.0f - _280.y)));  // [sem: _3__36__0__0__g_texSkyInscatter_sampleLod_derived]
     _313 = (-0.0f - min(0.0f, (-0.0f - _280.z)));  // [sem: _3__36__0__0__g_texSkyInscatter_sampleLod_derived]
     _314 = (-0.0f - min(0.0f, (-0.0f - _285.x)));  // [sem: _3__36__0__0__g_texSkyExtinction_sampleLod_derived]
     _315 = (-0.0f - min(0.0f, (-0.0f - _285.y)));  // [sem: _3__36__0__0__g_texSkyExtinction_sampleLod_derived]
     _316 = (-0.0f - min(0.0f, (-0.0f - _285.z)));  // [sem: _3__36__0__0__g_texSkyExtinction_sampleLod_derived]
-    _317 = ((int)(uint)((int)(and(_155, (_212 == 0)))));
+    _317 = ((int)(uint)((int)(_155 && (_212 == 0))));
   } else {
     _311 = 0.0f;  // [sem: _3__36__0__0__g_texSkyInscatter_sampleLod_derived]
     _312 = 0.0f;  // [sem: _3__36__0__0__g_texSkyInscatter_sampleLod_derived]
@@ -608,7 +668,6 @@ OutputSignature main(
   _486 = _bufferSizeAndInvSize.y;
   _501 = min((1.0f - ((((float)((bool)((_402 - (_479 * 4.0f)) > 0.0f))) + 0.5f) / _479)), ((((-0.5f - floor(_434)) + _434) / _479) + TEXCOORD.x));
   _502 = min((1.0f - ((((float)((bool)((_486 - (_480 * 4.0f)) > 0.0f))) + 0.5f) / _480)), ((((-0.5f - floor(_435)) + _435) / _480) + TEXCOORD.y));
-  // [sem: _3__36__0__0__g_texFroxel_sampleLod]
   _505 = __3__36__0__0__g_texFroxel.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_501, _502, ((_473 - _447) / _449)), 0.0f);
   [branch]
   if (_73) {
@@ -622,7 +681,6 @@ OutputSignature main(
     } else {
       _532 = (log2((_511 * 0.04351966f) + 1.0f) * 17.673004f);
     }
-    // [sem: _3__36__0__0__g_texFroxel_sampleLod]
     _535 = __3__36__0__0__g_texFroxel.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_501, _502, ((_532 - _447) / _449)), 0.0f);
     _553 = _535.w;
     _554 = ((_74 * _70) * max(0.0f, (_535.x - _505.x)));

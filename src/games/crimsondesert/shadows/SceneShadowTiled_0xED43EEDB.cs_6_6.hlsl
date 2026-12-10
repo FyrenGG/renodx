@@ -1,3 +1,8 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Imports the shared RenoDX option macros required by Contact Micro Shadows; this declaration changes no native output by itself.
+#include "../shared.h"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 Texture3D<float2> __3__36__0__0__g_FASTNoise3D : register(t231, space36);
 
 Texture2D<float4> __3__36__0__0__g_terrainShadowDepth : register(t47, space36);
@@ -184,6 +189,15 @@ uint firstbithigh_msb(int value) { return (value == 0) ? 0xFFFFFFFF : (31u - fir
 uint firstbithigh_msb(uint value) { return (value == 0) ? 0xFFFFFFFF : (31u - firstbithigh(value)); }
 
 static const int _global_0[16] = { 1, -3, -1, 3, 5, 1, -3, -5, -5, 5, -7, -1, 3, 7, 7, -7 };
+// RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+// Description: Pulls in the shared depth-bias micro detail shadow helper used by the contact
+//              shadow region later in this shader. The include sits here rather than at the top
+//              of the file because the helper references the shader-local resource and cbuffer
+//              declarations above it. The helper returns its input unchanged when Contact Micro
+//              Shadows is Off, so pulling it in adds no behavior on the vanilla path.
+#include "micro_detail_shadows.hlsli"
+#include "micro_detail_shadows_previous.hlsli"
+// RenoDX: <<< [Patch: ContactMicroShadowsFamily]
 
 [numthreads(8, 8, 1)]
 void main(
@@ -192,6 +206,22 @@ void main(
   uint3 SV_GroupThreadID : SV_GroupThreadID,
   uint SV_GroupIndex : SV_GroupIndex
 ) {
+    // RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+    // Description: Zero-initialized carrier variables for the contact-shadow ray direction and ray
+    //              origin used by the micro detail shadow helper later in this shader. The native
+    //              temporaries they copy are only assigned inside the shadow-evaluation gate that
+    //              follows; reading those raw temporaries at the helper call site outside the gate
+    //              compiles to undefined values on the gate's skip edge (phi-undef in DXIL). The
+    //              helper call is gated on the same condition, so the zero fallbacks are never
+    //              actually marched; they exist so every control path carries defined values. These
+    //              are storage only and do not affect any native computation.
+    float _rndxMicroDirX = 0.0f;
+    float _rndxMicroDirY = 0.0f;
+    float _rndxMicroDirZ = 0.0f;
+    float _rndxMicroWorldPosX = 0.0f;
+    float _rndxMicroWorldPosY = 0.0f;
+    float _rndxMicroWorldPosZ = 0.0f;
+    // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
   int4 _33;
   int _34;
   int _35;
@@ -1395,7 +1425,6 @@ void main(
     _834 = (uint)((uint)(_168)) << 2;
     _835 = (uint)((uint)(_834)) + (uint)(51);
     _837 = (uint)((uint)(_835)) >> 5;
-    // [sem: _3__36__0__0__g_FASTNoise3D_load]
     _847 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_837)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_59)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_837)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_60)))) & 127), (_835 & 31), 0));
     [branch]
     if (_714) {
@@ -1414,19 +1443,16 @@ void main(
       _2069 = _2051 - _826;
       _2076 = (uint)((uint)((int)(_834) | (int)(1))) + (uint)(51);
       _2078 = (uint)((uint)(_2076)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _2087 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_2078)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_59)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_2078)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_60)))) & 127), (_2076 & 28), 0));
       _2094 = ((_2087.x * _2054) - _2052) + _2049;
       _2095 = ((_2087.y * _2056) - _2053) + _2050;
       _2107 = (uint)((uint)((int)(_834) | (int)(2))) + (uint)(51);
       _2109 = (uint)((uint)(_2107)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _2118 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_2109)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_59)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_2109)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_60)))) & 127), (_2107 & 29), 0));
       _2125 = ((_2118.x * _2054) - _2052) + _2049;
       _2126 = ((_2118.y * _2056) - _2053) + _2050;
       _2138 = (uint)((uint)((int)(_834) | (int)(3))) + (uint)(51);
       _2140 = (uint)((uint)(_2138)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _2149 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_2140)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_59)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_2140)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_60)))) & 127), (_2138 & 30), 0));
       _2156 = ((_2149.x * _2054) - _2052) + _2049;
       _2157 = ((_2149.y * _2056) - _2053) + _2050;
@@ -1452,6 +1478,15 @@ void main(
       _866 = _863 * 2.0f;
       _871 = _shadowAOParams.y;
       _873 = min(100.0f, _871) * 0.85f;
+      // RenoDX: >>> [Patch: ShadowMapStart] [Version: 2.05.01]
+      // Description: Where the per-frame shadow maps take over from ray tracing. The game leaves every caster inside
+      //              a box of this size to ray tracing alone, so bodies that are not ray traced cast nothing there.
+      //              Past the row's distance from the camera (_116 is the pixel's view depth) the box closes to
+      //              nothing and every caster in the maps counts; at Vanilla the game's own value is kept.
+      if (SHADOW_MAP_START_STEP != 0.f) {
+        _873 = lerp(_873, -12.0f, SHADOW_MAP_HAND_OVER(_116));
+      }
+      // RenoDX: <<< [Patch: ShadowMapStart]
       _874 = _854 + ((_864 * _847.x) - _862);
       _875 = _855 + ((_866 * _847.y) - _863);
       _878 = (_874 * _851) + -0.5f;
@@ -1531,7 +1566,6 @@ void main(
       _1105 = select(_1096, 0.0f, 1.0f);
       _1107 = (uint)((uint)((int)(_834) | (int)(1))) + (uint)(51);
       _1109 = (uint)((uint)(_1107)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _1118 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_1109)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_59)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_1109)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_60)))) & 127), (_1107 & 28), 0));
       _1125 = ((_1118.x * _864) - _862) + _854;
       _1126 = ((_1118.y * _866) - _863) + _855;
@@ -1619,7 +1653,6 @@ void main(
       }
       _1364 = (uint)((uint)((int)(_834) | (int)(2))) + (uint)(51);
       _1366 = (uint)((uint)(_1364)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _1375 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_1366)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_59)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_1366)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_60)))) & 127), (_1364 & 29), 0));
       _1382 = ((_1375.x * _864) - _862) + _854;
       _1383 = ((_1375.y * _866) - _863) + _855;
@@ -1707,7 +1740,6 @@ void main(
       }
       _1621 = (uint)((uint)((int)(_834) | (int)(3))) + (uint)(51);
       _1623 = (uint)((uint)(_1621)) >> 5;
-      // [sem: _3__36__0__0__g_FASTNoise3D_load]
       _1632 = __3__36__0__0__g_FASTNoise3D.Load(int4((((int)((uint)((uint)((uint)((uint)((uint)(_1623)) * (uint)(-1052792407)) >> 25)) + (uint)((uint)(_59)))) & 127), (((int)((uint)((uint)((uint)((uint)((uint)(_1623)) * (uint)(-1847521883)) >> 25)) + (uint)((uint)(_60)))) & 127), (_1621 & 30), 0));
       _1639 = ((_1632.x * _864) - _862) + _854;
       _1640 = ((_1632.y * _866) - _863) + _855;
@@ -1934,13 +1966,44 @@ void main(
       _2318 = mad(_2294, _2231, mad(_2301, _2308, ((((_2309 * _2231) * _2306) + 1.0f) * _2300)));
       _2322 = mad(_2294, _2232, mad(_2301, (_2303 + (_2307 * _2232)), ((_2300 * _2303) * _2308)));
       _2326 = mad(_2294, _2233, mad(_2301, (-0.0f - _2232), (-0.0f - (_2309 * _2300))));
+      // RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+      // Description: The vanilla contact-shadow ray direction is the sun/moon direction rotated onto a
+      //              randomly sampled cone that changes every frame, which the shadow denoiser is expected
+      //              to resolve. Contact Micro Shadows adds extra sub-pixel occlusion on top of this march,
+      //              and the per-frame cone wobble makes that added detail crawl and shimmer between frames.
+      //              While any Contact Micro Shadows quality level is active this substitutes the unrotated
+      //              light direction so the added detail is temporally stable; with the feature Off the
+      //              vanilla jittered direction is left untouched.
+      if (CONTACT_SHADOW_STABLE_DIRECTION == 1.f) {
+        _2318 = _2231;
+        _2322 = _2232;
+        _2326 = _2233;
+      }
+      // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
       _2327 = select(_2212, 10, 6);
+      // RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+      // Description: The vanilla screen-space contact-shadow ray takes only 6 or 10 march steps depending
+      //              on the material class, which undersamples thin and small occluders and leaves gaps in
+      //              the contact darkening. While a Contact Micro Shadows quality level is active this
+      //              raises the step count toward the quality-dependent ray-traced-lane target; at the Off
+      //              value the tuning weight is 0 and the vanilla step count is used unchanged.
+      if (CONTACT_SHADOW_RT_TUNING > 0.f) {
+        _2327 = (int)(lerp(float(_2327), CONTACT_SHADOW_RT_MARCH_SAMPLES, CONTACT_SHADOW_RT_TUNING) + 0.5f);
+      }
+      // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
       if (!_171) {
         _2333 = min(0.5f, ((_116 * 0.0025f) + 0.25f));
       } else {
         _2333 = 1.0f;
       }
-      _2339 = ((abs(_2232) * (select(_2214, 12.0f, 2.0f) - _2215)) + _2215) * select(_171, 0.01f, 0.1f);
+      // RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+      // Description: Sets how far along the light direction the contact shadow is allowed to march.
+      //              Vanilla caps this path at a 0.01 world-space reach, which is too short to pick up
+      //              contact occlusion from anything larger than immediate sub-pixel detail. The lerp
+      //              extends the reach toward the quality-dependent ray-traced-lane target; at the Off
+      //              value the tuning weight is 0 and the lerp returns the vanilla 0.01 exactly.
+      _2339 = ((abs(_2232) * (select(_2214, 12.0f, 2.0f) - _2215)) + _2215) * select(_171, lerp(0.01f, CONTACT_SHADOW_RT_REACH_TARGET, CONTACT_SHADOW_RT_TUNING), 0.1f);
+      // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
       if (!_171) {
         _2349 = max((_116 * select(or((_81 == 40), ((uint)((int)(_81) + (int)(-11)) < (uint)9)), 0.008f, 0.03f)), _2339);
       } else {
@@ -1977,7 +2040,16 @@ void main(
         _2527 = (((float)((uint)((uint)(((int)((uint)((uint)(_2521)) * (uint)(48271))) & 16777215)))) * 5.9604645e-08f);
       }
       if (and((_81 == 15), (!or(_2213, and((_81 != 15), ((uint)((int)(_81) + (int)(-12)) < (uint)7)))))) {
-        _2539 = ((10.0f - (saturate(_116 * 0.001f) * 9.0f)) * _2527);
+        // RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+        // Description: The contact ray's first sample is offset by a per-pixel random value scaled by this
+        //              factor, so neighbouring pixels start at different distances and the march dithers
+        //              instead of banding. On this depth-faded material branch vanilla scales the random by
+        //              up to 10 units, which pushes the first sample past small nearby occluders and loses
+        //              their contact darkening entirely. The lerp pulls the start scale toward the
+        //              quality-dependent ray-traced-lane target; at the Off value the tuning weight is 0 and
+        //              the vanilla scale is returned exactly.
+        _2539 = ((lerp((10.0f - (saturate(_116 * 0.001f) * 9.0f)), CONTACT_SHADOW_RT_START_TARGET, CONTACT_SHADOW_RT_TUNING)) * _2527);
+        // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
       } else {
         _2539 = _2527;
       }
@@ -1994,6 +2066,19 @@ void main(
       _2551 = _2548 + _153;
       _2552 = _2549 + _154;
       _2553 = _2550 + _155;
+      // RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+      // Description: Seeds the contact-shadow ray carriers with the dominant light direction and the
+      //              world-space march origin the native contact path just computed. Runs on the main
+      //              path of the native shadow-evaluation gate, so the carriers hold the native values
+      //              on every path that can reach the micro detail helper call (which is gated on the
+      //              same condition). This block only copies values and changes no native result.
+      _rndxMicroDirX = _2231;
+      _rndxMicroDirY = _2232;
+      _rndxMicroDirZ = _2233;
+      _rndxMicroWorldPosX = _2551;
+      _rndxMicroWorldPosY = _2552;
+      _rndxMicroWorldPosZ = _2553;
+      // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
       _2555 = _viewRelative[2].x;
       _2557 = _viewRelative[2].y;
       _2559 = _viewRelative[2].z;
@@ -2045,7 +2130,6 @@ void main(
       _2699 = ((0.5f - (_2636 * 0.5f)) + (_2689 * _2681));
       _2700 = ((_2689 * _2682) + _2637);
       _2701 = _2539;
-      // [sem: expr_sat]
       _2702 = saturate(((_116 * 0.01f) * (1.0f - saturate(dot(float3(_104, _105, _106), float3((-0.0f - (_153 * _157)), (-0.0f - (_154 * _157)), (-0.0f - (_155 * _157))))))) + 0.01f);
       _2703 = 0;
       _2704 = 0;
@@ -2053,7 +2137,6 @@ void main(
       _2706 = 0.0f;
       int __loop_exit_2697 = -1;
       while(true) {
-        // [sem: _3__36__0__0__g_depthStencil_load]
         _2715 = __3__36__0__0__g_depthStencil.Load(int3(((int)(min(max(_2698, _2696), (1.0f - _2696)) * _829)), ((int)(_2699 * _830)), 0));
         _2717 = (uint)((uint)(_2715.x)) >> 24;  // [sem: _3__36__0__0__g_depthStencil_load_derived]
         _2720 = ((float)((uint)((uint)(_2715.x & 16777215)))) * 5.960465e-08f;  // [sem: _3__36__0__0__g_depthStencil_load_derived]
@@ -2121,8 +2204,38 @@ void main(
           _2807 = saturate(_2727 * 0.015625f);  // [sem: expr_sat]
           _2810 = (1.0f - _2807) + (_2807 * _2805);
           _2825 = _2721;
-          // [sem: expr_sat]
-          _2826 = saturate(((saturate(1.0f - ((_2810 * _2810) * _2805)) * (1.0f - _2706)) * saturate((-0.0f - _2730) / (_2701 * 0.0046548597f))) + _2706);
+          // RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+          // Description: Rewrites the contact-shadow accumulation so the occlusion term can be scaled
+          //              without disturbing the base shadow it is added to. The vanilla expression is
+          //              saturate(((saturate(1 - d*d*s) * (1 - base)) * fade) + base): d*d*s is the
+          //              accumulated ray occlusion, (1 - base) limits the contribution to the light that is
+          //              still unshadowed, and fade is an occluder thickness/penetration confidence ramp
+          //              that discards hits whose depth delta is too large to be a real contact. The whole
+          //              product is hoisted into a named value and multiplied by a quality-dependent gain so
+          //              the ray-traced lane can deepen its own coarse contact term to match the finer
+          //              sub-pixel detail composited later. At the Off value the tuning weight is 0, the gain
+          //              is exactly 1.0, and the expression reduces to the vanilla one bit for bit.
+          //              With the Micro Shadow Flicker Fix on, each hit is additionally weighted by its
+          //              classification margin inside the thickness window divided by the sample's
+          //              jitter-uncertainty band - the measured along-ray depth gradient per screen pixel
+          //              times one texel of jitter envelope while jitter is live. A hit is trusted exactly in
+          //              proportion to how far its classification sits from what one jitter step can
+          //              overturn: stable flat content weighs 1, a texel that swaps surfaces between
+          //              frames collapses in both frames, so sub-pixel alternation loses its amplitude
+          //              instead of flipping the pixel's whole contact term. With the fix off the weight
+          //              is exactly 1 and the expression is unchanged.
+          float _rndxEvidenceW = 1.0f;
+          if (MICRO_SHADOW_FLICKER_FIX != 0.f && !_2722) {
+            float _rndxJitterPx = (length(_temporalAAJitter.xy - _temporalAAJitter.zw) > 0.0f) ? 1.0f : 0.0f;
+            float _rndxStepPx = max(length(float2((_2702 * _2679) * _bufferSizeAndInvSize.x, (_2702 * _2681) * _bufferSizeAndInvSize.y)), 1.0f);
+            float _rndxGradPerPx = abs(_2720 - _2705) / _rndxStepPx;
+            float _rndxBand = _rndxGradPerPx * _rndxJitterPx;
+            float _rndxMargin = _2676 - abs((_2700 + _2676) - _2720);
+            _rndxEvidenceW = (_rndxBand > 0.0f) ? saturate(_rndxMargin / _rndxBand) : 1.0f;
+          }
+          float _rndxMicroFarAccum = (saturate(1.0f - ((_2810 * _2810) * _2805)) * (1.0f - _2706)) * saturate((-0.0f - _2730) / (_2701 * 0.0046548597f)) * _rndxEvidenceW;
+          _2826 = saturate((_rndxMicroFarAccum * lerp(1.0f, CONTACT_SHADOW_RT_ACCUM_STRENGTH, CONTACT_SHADOW_RT_TUNING)) + _2706);
+          // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
         } else {
           _2825 = _2704;
           _2826 = _2706;  // [sem: expr_sat]
@@ -2251,7 +2364,6 @@ void main(
           _2954 = _2952;
         }
         if (and(_559, (_2826 == 1.0f))) {
-          // [sem: expr_sat]
           _2978 = saturate(((((_2349 * 0.9375f) - max(0.0f, dot(float3(_2318, _2322, _2326), float3((((mad(_2902, _2869, mad(_2897, _2890, (_2892 * _2889))) + _2907) / _2926) - _2551), (((mad(_2903, _2869, mad(_2898, _2890, (_2893 * _2889))) + _2908) / _2926) - _2552), (((mad(_2904, _2869, mad(_2899, _2890, (_2894 * _2889))) + _2909) / _2926) - _2553))))) * ((_116 * 0.015625f) + 1.5f)) / _2349) * 0.9375f);
         } else {
           _2978 = _2826;  // [sem: expr_sat]
@@ -2306,10 +2418,96 @@ void main(
     } else {
       _3061 = 1.0f;  // [sem: expr_sat]
     }
+    // RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+    // Description: The native contact-shadow march is a short ray with very few steps, so it misses
+    //              sub-pixel and small-scale occluders and leaves surface detail such as ground litter,
+    //              pebbles, cloth folds and foliage sitting on the ground without any contact darkening.
+    //              The pre-helper value is captured first so a later block can weigh the helper result
+    //              against the unaided one. The shared depth-bias micro detail shadow helper re-marches
+    //              the depth buffer with a continuous thickness window instead of a binary hit test and
+    //              returns a darkened contact value; it returns its input unchanged when Contact Micro
+    //              Shadows is Off, so the vanilla shadow value is preserved.
+    //              The stencil argument is the masked material id (raw depth byte & 127), matching
+    //              the other variants and the mask the helper applies to the ids it samples. The raw
+    //              byte carries flag bits above the id, so passing it unmasked made the helper's
+    //              excluded-material list silently miss any pixel with a flag bit set.
+    //              The whole region is gated
+    //              on the same native shadow-evaluation condition that seeds the ray carriers: when
+    //              that gate is skipped the carriers were never given real values, and the native
+    //              composite below takes min(gateValue, contactValue). On that edge the native else-branch
+    //              sets contactValue to exactly 1.0 and gateValue is <= 0, so the min returns the gate value
+    //              and the helper result could not affect the output there. The same holds if gateValue is
+    //              NaN: the native if/else still yields 1.0 and the min resolves to the non-NaN operand, so
+    //              gating actually restores vanilla for that pixel, where the un-gated form would have
+    //              marched with unseeded carriers and could have returned less than 1.0. The gate makes the
+    //              skip explicit instead of marching with unseeded carriers.
+    if (_2201 > 0.0f) {
+      float _rndxMicroBaseContact = _3061;
+      _3061 = ApplyContactMicroDetailShadowPrevious(
+          _3061,
+          float2(_61, _62),
+          _116,
+          _81,
+          float3(_rndxMicroDirX, _rndxMicroDirY, _rndxMicroDirZ),
+          float3(_rndxMicroWorldPosX, _rndxMicroWorldPosY, _rndxMicroWorldPosZ),
+          (MICRO_SHADOW_LAB_PREVIOUS != 0.f ? CONTACT_MICRO_DETAIL_STRENGTH_RT : 0.f),
+          (CONTACT_SHADOW_IS_FULL ? CONTACT_MICRO_FADE_SLOPE_RT_FULL : -0.025f),
+          (CONTACT_SHADOW_IS_FULL ? CONTACT_MICRO_FADE_OFFSET_RT_FULL : 3.0f),
+          CONTACT_MICRO_RANGE_NEAR_RT,
+          CONTACT_MICRO_RANGE_FAR_RT,
+          CONTACT_MICRO_THICKNESS_MULTIPLIER_RT,
+          CONTACT_MICRO_OCCLUSION_SCALE_RT,
+          CONTACT_MICRO_SELF_REJECT_PIXELS_RT,
+          CONTACT_MICRO_SELF_FADE_PIXELS_RT,
+          CONTACT_MICRO_FOLIAGE_THICKNESS_BOOST_RT,
+          CONTACT_MICRO_FOLIAGE_OCCLUSION_BOOST_RT);
+      // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
+      // RenoDX: >>> [Patch: ContactMicroShadowsFamily] [Version: 1.16.00]
+      // Description: Final compositing step for the ray-traced contact lane. Both the unaided native
+      //              contact value and the micro-detail-assisted value are deepened by the same
+      //              quality-dependent final-strength gain, applied in occlusion space (1 - value) so the
+      //              fully lit case stays fully lit. The two are then blended by distance to the frame
+      //              border: the micro detail helper marches in screen space, so near the edges its ray
+      //              walks out of the depth buffer, loses occluders and would otherwise leave an abrupt
+      //              brightness seam, so the border falls back to the unaided value. The whole block is
+      //              gated on the ray-traced tuning weight, which is 0 when Contact Micro Shadows is Off,
+      //              leaving the vanilla value untouched.
+      if (CONTACT_SHADOW_RT_TUNING > 0.f) {
+        float _rndxMicroWithHelper = _3061;
+        float _rndxMicroBaseBoosted = _rndxMicroBaseContact;
+        float _rndxMicroHelperBoosted = _rndxMicroWithHelper;
+        if (_rndxMicroBaseBoosted < 1.0f) {
+          _rndxMicroBaseBoosted = saturate(1.0f - ((1.0f - _rndxMicroBaseBoosted) * lerp(1.0f, CONTACT_SHADOW_RT_FINAL_STRENGTH, CONTACT_SHADOW_RT_TUNING)));
+        }
+        if (_rndxMicroHelperBoosted < 1.0f) {
+          _rndxMicroHelperBoosted = saturate(1.0f - ((1.0f - _rndxMicroHelperBoosted) * lerp(1.0f, CONTACT_SHADOW_RT_FINAL_STRENGTH, CONTACT_SHADOW_RT_TUNING)));
+        }
+        if (CONTACT_SHADOW_DETAIL_PATH == 1.f && _rndxMicroHelperBoosted < _rndxMicroBaseBoosted) {
+          float2 _rndxMicroScreenUV = float2((_61 + 0.5f) * _bufferSizeAndInvSize.z,
+                                             (_62 + 0.5f) * _bufferSizeAndInvSize.w);
+          float2 _rndxMicroEdgeDist = min(_rndxMicroScreenUV, 1.0f - _rndxMicroScreenUV);
+          float _rndxMicroEdgeFade = saturate(min(_rndxMicroEdgeDist.x, _rndxMicroEdgeDist.y) * 10.0f);
+          _3061 = lerp(_rndxMicroBaseBoosted, _rndxMicroHelperBoosted, _rndxMicroEdgeFade);
+        } else {
+          _3061 = _rndxMicroHelperBoosted;
+        }
+      }
+    }
+    // RenoDX: <<< [Patch: ContactMicroShadowsFamily]
+    // RenoDX: >>> [Patch: ContactMicroShadowsLab]
+    // Description: The previous code above runs when it is selected; otherwise its tuning is off
+    //              and the rebuilt helper adds its shadow here, per colour channel.
+    float3 _labMicro = _3061;
+    if (MICRO_SHADOW_LAB_PREVIOUS == 0.f && _2201 > 0.0f) {
+      float4 _labColor = ApplyContactMicroDetailShadowColor(_3061, _2201, float2(_61, _62), _116, _81);
+      _labMicro = _labColor.rgb;
+      _3061 = _labColor.a;
+    }
+    // RenoDX: <<< [Patch: ContactMicroShadowsLab]
     _3062 = min(_2201, _3061);
-    _3079 = float(saturate((half)(half(_3062 * float(_2177)))));
-    _3080 = float(saturate((half)(half(_3062 * float(_2178)))));
-    _3081 = float(saturate((half)(half(_3062 * float(_2179)))));
+    _3079 = float(saturate((half)(half(min(_2201, _labMicro.r) * float(_2177)))));
+    _3080 = float(saturate((half)(half(min(_2201, _labMicro.g) * float(_2178)))));
+    _3081 = float(saturate((half)(half(min(_2201, _labMicro.b) * float(_2179)))));
     _3082 = saturate((1.0f - _555) + (exp2(log2(saturate(select(_171, (_2186 + 0.98f), _2186))) * 0.45454544f) * _555));  // [sem: expr_sat]
   }
   __3__38__0__1__g_shadowColorResultUAV[int2(_59, _60)] = float4((half)(half(_3079)), (half)(half(_3080)), (half)(half(_3081)), (half)(half(_3082)));

@@ -1,3 +1,8 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 2.04.08]
+// Description: Imports the Fine Particle Fix helpers; this declaration changes no native output by itself.
+#include "fine_particle_fix.hlsl"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 struct EffectUberStandardStruct {
   uint _materialFlags;
   uint _materialFlags2;
@@ -1107,7 +1112,7 @@ OutputSignature main(
   float _97[4];
   float _98[4];
   float _99[4];
-  if (and(((TEXCOORD_13.y & 2) == 0), (!_33))) {
+  if (((TEXCOORD_13.y & 2) == 0) && (!_33)) {
     if (true) discard;
   }
   _107 = _useOverdrawCounter;
@@ -1145,17 +1150,15 @@ OutputSignature main(
   _163 = -0.0f - (TEXCOORD_4.z * _157);
   _164 = float(TEXCOORD_5.x);
   _165 = float(TEXCOORD_5.y);
-  _169 = or((!(TEXCOORD_1.x == TEXCOORD_1.z)), (!(TEXCOORD_1.y == TEXCOORD_1.w)));
+  _169 = (!(TEXCOORD_1.x == TEXCOORD_1.z)) || (!(TEXCOORD_1.y == TEXCOORD_1.w));
   _173 = select(_33, (half)(TEXCOORD_9.x), ((half)(-0.0h - (half)(TEXCOORD_9.x))));
   _174 = select(_33, (half)(TEXCOORD_9.y), ((half)(-0.0h - (half)(TEXCOORD_9.y))));
   _175 = select(_33, (half)(TEXCOORD_9.z), ((half)(-0.0h - (half)(TEXCOORD_9.z))));
   _177 = rsqrt((half)(dot(half3(_173, _174, _175), half3(_173, _174, _175))));  // [sem: invLength]
-  // [sem: invLength]
   _185 = rsqrt((half)(dot(half3((half)(TEXCOORD_10.x), (half)(TEXCOORD_10.y), (half)(TEXCOORD_10.z)), half3((half)(TEXCOORD_10.x), (half)(TEXCOORD_10.y), (half)(TEXCOORD_10.z)))));
   _189 = float(_185 * (half)(TEXCOORD_10.x));
   _190 = float(_185 * (half)(TEXCOORD_10.y));
   _191 = float(_185 * (half)(TEXCOORD_10.z));
-  // [sem: invLength]
   _193 = rsqrt((half)(dot(half3((half)(TEXCOORD_11.x), (half)(TEXCOORD_11.y), (half)(TEXCOORD_11.z)), half3((half)(TEXCOORD_11.x), (half)(TEXCOORD_11.y), (half)(TEXCOORD_11.z)))));
   _197 = float(_193 * (half)(TEXCOORD_11.x));
   _198 = float(_193 * (half)(TEXCOORD_11.y));
@@ -1165,7 +1168,7 @@ OutputSignature main(
   _206 = select((_204 != 0), 0.0f, TEXCOORD_2.w);
   _207 = (uint)((uint)(TEXCOORD_23.y)) >> 16;
   _208 = TEXCOORD_23.y & 65535;
-  if (or((_207 == 6), ((_207 & 65531) == 0))) {
+  if ((_207 == 6) || ((_207 & 65531) == 0)) {
     _214 = WaveReadLaneFirst(TEXCOORD_23.x);
     _221 = __0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_214 < (uint)65000), _214, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticTrilinearWrap, float2(TEXCOORD_2.x, TEXCOORD_2.y));
     if (!(_208 == 3)) {
@@ -1207,21 +1210,18 @@ OutputSignature main(
   _286 = (uint)(TEXCOORD_15.w);
   _287 = (int)(uint)(_169);
   _288 = WaveReadLaneFirst(TEXCOORD_13.x);
-  // [sem: bindlessParameters_EffectUberStandard_load]
   _295 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_288 < (uint)170000), _288, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._materialFlags;
   _296 = WaveReadLaneFirst(_295);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
   _297 = WaveReadLaneFirst(TEXCOORD_13.x);
-  // [sem: bindlessParameters_EffectUberStandard_load]
   _304 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_297 < (uint)170000), _297, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._materialFlags2;
   _305 = WaveReadLaneFirst(_304);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
   _309 = WaveReadLaneFirst(TEXCOORD_13.x);
-  // [sem: bindlessParameters_EffectUberStandard_load]
   _316 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_309 < (uint)170000), _309, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._clampToBorder;
   _317 = WaveReadLaneFirst(_316);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
   _318 = max(_317, select(((_296 & 3) != 0), 0.005f, 0.0f));
   if (_318 > 0.0f) {
     bool __defer_320_329 = false;
-    if ((or((TEXCOORD_2.x < _318), (TEXCOORD_2.y < _318))) || ((!(or((TEXCOORD_2.x < _318), (TEXCOORD_2.y < _318)))) && (or(((1.0f - _318) < TEXCOORD_2.x), ((1.0f - _318) < TEXCOORD_2.y))))) {
+    if (((TEXCOORD_2.x < _318) || (TEXCOORD_2.y < _318)) || ((!((TEXCOORD_2.x < _318) || (TEXCOORD_2.y < _318))) && (((1.0f - _318) < TEXCOORD_2.x) || ((1.0f - _318) < TEXCOORD_2.y)))) {
       __defer_320_329 = true;
     } else {
     }
@@ -1247,9 +1247,7 @@ OutputSignature main(
       _358 = _airPocketDepthFieldSize.w;
       _361 = (_357 * (TEXCOORD_4.x - _346)) + 0.5f;
       _362 = 0.5f - (_358 * (TEXCOORD_4.z - _348));
-      // [sem: _3__36__0__0__g_airPocketDepthTop_sampleLod]
       _365 = __3__36__0__0__g_airPocketDepthTop.SampleLevel(__0__4__0__0__g_staticPointBlackBorder, float2(_361, _362), 0.0f);
-      // [sem: _3__36__0__0__g_airPocketDepthBottom_sampleLod]
       _368 = __3__36__0__0__g_airPocketDepthBottom.SampleLevel(__0__4__0__0__g_staticPointBlackBorder, float2(_361, _362), 0.0f);
       _371 = _viewPos.y;
       _373 = _airPocketDepthMinMax.z;
@@ -1265,7 +1263,7 @@ OutputSignature main(
     }
     _391 = _viewPos.y;
     _392 = _391 + (TEXCOORD_4.y - _347);
-    if (and((_392 < _388), (_392 >= _389))) {
+    if ((_392 < _388) && (_392 >= _389)) {
       _436 = 0.0f;
     } else {
       if (!_352) {
@@ -1273,9 +1271,7 @@ OutputSignature main(
         _400 = _airPocketDepthFieldSize.w;
         _403 = (_399 * TEXCOORD_4.x) + 0.5f;
         _404 = 0.5f - (_400 * TEXCOORD_4.z);
-        // [sem: _3__36__0__0__g_airPocketDepthTop_sampleLod]
         _407 = __3__36__0__0__g_airPocketDepthTop.SampleLevel(__0__4__0__0__g_staticPointBlackBorder, float2(_403, _404), 0.0f);
-        // [sem: _3__36__0__0__g_airPocketDepthBottom_sampleLod]
         _410 = __3__36__0__0__g_airPocketDepthBottom.SampleLevel(__0__4__0__0__g_staticPointBlackBorder, float2(_403, _404), 0.0f);
         _413 = _airPocketDepthMinMax.z;
         _414 = _airPocketDepthMinMax.y;
@@ -1289,7 +1285,7 @@ OutputSignature main(
         _429 = -10000.0f;
       }
       _430 = _391 + TEXCOORD_4.y;
-      if (and((_430 < _428), (_430 >= _429))) {
+      if ((_430 < _428) && (_430 >= _429)) {
         _436 = 0.0f;
       } else {
         _436 = _203;
@@ -1302,20 +1298,16 @@ OutputSignature main(
   _442 = ((_296 & 128) != 0);
   _444 = ((_305 & 16) != 0);
   _445 = WaveReadLaneFirst(TEXCOORD_13.x);
-  // [sem: bindlessParameters_EffectUberStandard_load]
   _452 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_445 < (uint)170000), _445, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._opticalFlowStrength;
   _453 = WaveReadLaneFirst(_452);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
-  if (and(((_296 & 131072) != 0), (!(_453 == 0.0f)))) {
+  if (((_296 & 131072) != 0) && (!(_453 == 0.0f))) {
     _459 = WaveReadLaneFirst(TEXCOORD_13.x);
-    // [sem: bindlessParameters_EffectUberStandard_load]
     _466 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_459 < (uint)170000), _459, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._opticalFlowStrength;
     _467 = WaveReadLaneFirst(_466);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
     _468 = WaveReadLaneFirst(TEXCOORD_13.x);
-    // [sem: bindlessParameters_EffectUberStandard_load]
     _475 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_468 < (uint)170000), _468, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureOpticalFlow;
     _476 = WaveReadLaneFirst(_475);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
     _477 = WaveReadLaneFirst(TEXCOORD_13.x);
-    // [sem: bindlessParameters_EffectUberStandard_load]
     _484 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_477 < (uint)170000), _477, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._opticalFlowStrengthSpline;
     _485 = WaveReadLaneFirst(_484);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
     _486 = _485 & 128;
@@ -1326,7 +1318,7 @@ OutputSignature main(
       _492 = _286;
     }
     _493 = _485 & 127;
-    if (and((_493 != 127), (_492 != -1))) {
+    if ((_493 != 127) && (_492 != -1)) {
       __0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_492 < (uint)65000), _492, 0))) + (uint)(0))))].GetDimensions(_506.x, _506.y);
       _518 = (((float4)(__0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_492 < (uint)65000), _492, 0))) + (uint)(0))))].SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((TEXCOORD_15.z * 0.9921875f) + 0.00390625f), ((((float)((uint)((uint)((uint)(_493)) + (uint)((uint)(select((_486 != 0), 0, _285)))))) + 0.5f) / ((float)((uint)(_506.y))))), 0.0f))).x);
     } else {
@@ -1377,12 +1369,10 @@ OutputSignature main(
     _595 = _284;
   }
   _596 = WaveReadLaneFirst(TEXCOORD_13.x);
-  // [sem: bindlessParameters_EffectUberStandard_load]
   _603 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_596 < (uint)170000), _596, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._selfDistortionIntensity;
   _604 = WaveReadLaneFirst(_603);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
-  if (and(((_296 & 8192) != 0), (_604 > 0.0f))) {
+  if (((_296 & 8192) != 0) && (_604 > 0.0f)) {
     _610 = WaveReadLaneFirst(TEXCOORD_13.x);
-    // [sem: bindlessParameters_EffectUberStandard_load]
     _617 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_610 < (uint)170000), _610, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureDistortion;
     _618 = WaveReadLaneFirst(_617);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
     if ((_296 & 16384) == 0) {
@@ -1419,10 +1409,9 @@ OutputSignature main(
   _676 = (int)(select((_662 >= 0.5f), 2, 0)) | (int)((int)(uint)((int)(_661 >= 0.5f)));
   if (!((_296 & 4) == 0)) {
     _682 = (_287 != 0);
-    _683 = and(_682, ((_296 & 268435456) != 0));
-    if (and(_682, ((_296 & 1) != 0))) {
+    _683 = _682 && ((_296 & 268435456) != 0);
+    if (_682 && ((_296 & 1) != 0)) {
       _688 = WaveReadLaneFirst(TEXCOORD_13.x);
-      // [sem: bindlessParameters_EffectUberStandard_load]
       _695 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_688 < (uint)170000), _688, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureBase;
       _696 = WaveReadLaneFirst(_695);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
       if (_444) {
@@ -1463,23 +1452,18 @@ OutputSignature main(
       if (!((_296 & 256) == 0)) {
         if (_683) {
           _788 = WaveReadLaneFirst(TEXCOORD_13.x);
-          // [sem: bindlessParameters_EffectUberStandard_load]
           _795 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_788 < (uint)170000), _788, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureMaskScale.x;
-          // [sem: bindlessParameters_EffectUberStandard_load]
           _796 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_788 < (uint)170000), _788, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureMaskScale.y;
           _797 = WaveReadLaneFirst(_795);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
           _798 = WaveReadLaneFirst(_796);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
           _807 = WaveReadLaneFirst(TEXCOORD_13.x);
-          // [sem: bindlessParameters_EffectUberStandard_load]
           _814 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_807 < (uint)170000), _807, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureMaskOffset.x;
-          // [sem: bindlessParameters_EffectUberStandard_load]
           _815 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_807 < (uint)170000), _807, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureMaskOffset.y;
           _816 = WaveReadLaneFirst(_814);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
           _817 = WaveReadLaneFirst(_815);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
           _818 = (((TEXCOORD_2.x / _797) + 0.5f) - (0.5f / _797)) + _816;
           _819 = (((TEXCOORD_2.y / _798) + 0.5f) - (0.5f / _798)) + _817;
           _820 = WaveReadLaneFirst(TEXCOORD_13.x);
-          // [sem: bindlessParameters_EffectUberStandard_load]
           _827 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_820 < (uint)170000), _820, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureMask;
           _828 = WaveReadLaneFirst(_827);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
           if (_444) {
@@ -1500,7 +1484,6 @@ OutputSignature main(
           _1256 = _436;
         } else {
           _856 = WaveReadLaneFirst(TEXCOORD_13.x);
-          // [sem: bindlessParameters_EffectUberStandard_load]
           _863 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_856 < (uint)170000), _856, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureMask;
           _864 = WaveReadLaneFirst(_863);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
           if (_444) {
@@ -1549,7 +1532,6 @@ OutputSignature main(
       }
     } else {
       _953 = WaveReadLaneFirst(TEXCOORD_13.x);
-      // [sem: bindlessParameters_EffectUberStandard_load]
       _960 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_953 < (uint)170000), _953, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureBase;
       _961 = WaveReadLaneFirst(_960);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
       if (_444) {
@@ -1618,19 +1600,15 @@ OutputSignature main(
       }
       if (!((_296 & 256) == 0)) {
         _1080 = WaveReadLaneFirst(TEXCOORD_13.x);
-        // [sem: bindlessParameters_EffectUberStandard_load]
         _1087 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_1080 < (uint)170000), _1080, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureMaskOffset.x;
-        // [sem: bindlessParameters_EffectUberStandard_load]
         _1088 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_1080 < (uint)170000), _1080, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureMaskOffset.y;
         _1089 = WaveReadLaneFirst(_1087);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
         _1090 = WaveReadLaneFirst(_1088);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
         _1092 = ((_296 & 1048576) != 0);
         _1093 = WaveReadLaneFirst(TEXCOORD_13.x);
-        // [sem: bindlessParameters_EffectUberStandard_load]
         _1100 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_1093 < (uint)170000), _1093, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureMask;
         _1101 = WaveReadLaneFirst(_1100);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
         _1102 = WaveReadLaneFirst(TEXCOORD_13.x);
-        // [sem: bindlessParameters_EffectUberStandard_load]
         _1109 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_1102 < (uint)170000), _1102, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureMaskOffsetSpline;
         _1110 = WaveReadLaneFirst(_1109);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
         if (!_683) {
@@ -1642,7 +1620,7 @@ OutputSignature main(
             _1120 = _286;
           }
           _1121 = _1110 & 127;
-          if (and((_1121 != 127), (_1120 != -1))) {
+          if ((_1121 != 127) && (_1120 != -1)) {
             __0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_1120 < (uint)65000), _1120, 0))) + (uint)(0))))].GetDimensions(_1134.x, _1134.y);
             _1143 = __0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_1120 < (uint)65000), _1120, 0))) + (uint)(0))))].SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((TEXCOORD_15.z * 0.9921875f) + 0.00390625f), ((((float)((uint)((uint)((uint)(_1121)) + (uint)((uint)(select((_1114 != 0), 0, _285)))))) + 0.5f) / ((float)((uint)(_1134.y))))), 0.0f);
             _1147 = _1143.x;
@@ -1677,7 +1655,7 @@ OutputSignature main(
             _1193 = _1188.w;
           }
         }
-        if (and(_682, _1092)) {
+        if (_682 && _1092) {
           _1196 = _1149 + _661;
           _1197 = _1150 + _662;
           if (_444) {
@@ -1725,11 +1703,9 @@ OutputSignature main(
     _1262 = _436;
   }
   _1263 = WaveReadLaneFirst(TEXCOORD_13.x);
-  // [sem: bindlessParameters_EffectUberStandard_load]
   _1270 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_1263 < (uint)170000), _1263, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._transmission;
   _1271 = WaveReadLaneFirst(_1270);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
   _1272 = WaveReadLaneFirst(TEXCOORD_13.x);
-  // [sem: bindlessParameters_EffectUberStandard_load]
   _1279 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_1272 < (uint)170000), _1272, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureEmissive;
   _1280 = WaveReadLaneFirst(_1279);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
   if (!((_296 & 64) == 0)) {
@@ -1738,34 +1714,27 @@ OutputSignature main(
     _1294 = (_287 != 0);
     if ((_296 & 2) == 0) {
       _1665 = WaveReadLaneFirst(TEXCOORD_13.x);
-      // [sem: bindlessParameters_EffectUberStandard_load]
       _1672 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_1665 < (uint)170000), _1665, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._emissiveIntensityExponent;
       _1673 = WaveReadLaneFirst(_1672);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
       _1675 = max(1.5f, (_1673 - _1291));
       _1676 = WaveReadLaneFirst(TEXCOORD_13.x);
-      // [sem: bindlessParameters_EffectUberStandard_load]
       _1683 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_1676 < (uint)170000), _1676, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._temperatureBrightness;
       _1684 = WaveReadLaneFirst(_1683);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
       _1685 = WaveReadLaneFirst(TEXCOORD_13.x);
-      // [sem: bindlessParameters_EffectUberStandard_load]
       _1692 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_1685 < (uint)170000), _1685, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._temperatureColor;
       _1693 = WaveReadLaneFirst(_1692);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
       _1697 = ((_296 & 262144) != 0);
       _1699 = ((_296 & 512) != 0);
       _1700 = WaveReadLaneFirst(TEXCOORD_13.x);
-      // [sem: bindlessParameters_EffectUberStandard_load]
       _1707 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_1700 < (uint)170000), _1700, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureMask;
       _1708 = WaveReadLaneFirst(_1707);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
       _1709 = WaveReadLaneFirst(TEXCOORD_13.x);
-      // [sem: bindlessParameters_EffectUberStandard_load]
       _1716 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_1709 < (uint)170000), _1709, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureTemperature;
       _1717 = WaveReadLaneFirst(_1716);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
       _1718 = WaveReadLaneFirst(TEXCOORD_13.x);
-      // [sem: bindlessParameters_EffectUberStandard_load]
       _1725 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_1718 < (uint)170000), _1718, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureEmissive;
       _1726 = WaveReadLaneFirst(_1725);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
       _1727 = WaveReadLaneFirst(TEXCOORD_13.x);
-      // [sem: bindlessParameters_EffectUberStandard_load]
       _1734 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_1727 < (uint)170000), _1727, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._temperatureColorSpline;
       _1735 = WaveReadLaneFirst(_1734);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
       bool __defer_1664_1868 = false;
@@ -1776,7 +1745,7 @@ OutputSignature main(
         if (_444) {
           _1742 = WaveReadLaneFirst(_1708);
           _1749 = __0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_1742 < (uint)65000), _1742, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticTrilinearBlackBorder, float2(_1739, _1740));
-          if (and(_1294, _1293)) {
+          if (_1294 && _1293) {
             _1754 = WaveReadLaneFirst(_1708);
             _1761 = __0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_1754 < (uint)65000), _1754, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticTrilinearBlackBorder, float2(_661, _662));
             _1771 = (lerp(_1749.x, _1761.x, TEXCOORD_2.z));  // [sem: blended]
@@ -1799,7 +1768,7 @@ OutputSignature main(
             _1800 = _1796.x;
             _1801 = _1796.w;
           }
-          if (and(_1294, _1293)) {
+          if (_1294 && _1293) {
             if (_442) {
               _1805 = WaveReadLaneFirst(_1708);
               _1812 = __0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_1805 < (uint)65000), _1805, 0))) + (uint)(0)))].Sample(__0__4__0__0__g_staticTrilinearWrap, float2(_661, _662));
@@ -1901,7 +1870,7 @@ OutputSignature main(
           _1961 = _286;
         }
         _1962 = _1735 & 127;
-        if (and((_1962 != 127), (_1961 != -1))) {
+        if ((_1962 != 127) && (_1961 != -1)) {
           __0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_1961 < (uint)65000), _1961, 0))) + (uint)(0))))].GetDimensions(_1975.x, _1975.y);
           _1984 = __0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_1961 < (uint)65000), _1961, 0))) + (uint)(0))))].SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((_1947 * 0.9921875f) + 0.00390625f), ((((float)((uint)((uint)((uint)(_1962)) + (uint)((uint)(select((_1955 != 0), 0, _285)))))) + 0.5f) / ((float)((uint)(_1975.y))))), 0.0f);
           _1990 = _1984.x;
@@ -1931,41 +1900,31 @@ OutputSignature main(
       _2058 = _1675;
     } else {
       _1296 = WaveReadLaneFirst(TEXCOORD_13.x);
-      // [sem: bindlessParameters_EffectUberStandard_load]
       _1303 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_1296 < (uint)170000), _1296, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureMaskOffset.x;
-      // [sem: bindlessParameters_EffectUberStandard_load]
       _1304 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_1296 < (uint)170000), _1296, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureMaskOffset.y;
       _1305 = WaveReadLaneFirst(_1303);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
       _1306 = WaveReadLaneFirst(_1304);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
       _1307 = WaveReadLaneFirst(TEXCOORD_13.x);
-      // [sem: bindlessParameters_EffectUberStandard_load]
       _1314 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_1307 < (uint)170000), _1307, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureMaskScale.x;
-      // [sem: bindlessParameters_EffectUberStandard_load]
       _1315 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_1307 < (uint)170000), _1307, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureMaskScale.y;
       _1316 = WaveReadLaneFirst(_1314);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
       _1317 = WaveReadLaneFirst(_1315);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
       _1318 = WaveReadLaneFirst(TEXCOORD_13.x);
-      // [sem: bindlessParameters_EffectUberStandard_load]
       _1325 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_1318 < (uint)170000), _1318, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._temperatureBrightness;
       _1326 = WaveReadLaneFirst(_1325);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
       _1327 = WaveReadLaneFirst(TEXCOORD_13.x);
-      // [sem: bindlessParameters_EffectUberStandard_load]
       _1334 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_1327 < (uint)170000), _1327, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._temperatureColor;
       _1335 = WaveReadLaneFirst(_1334);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
       _1336 = WaveReadLaneFirst(TEXCOORD_13.x);
-      // [sem: bindlessParameters_EffectUberStandard_load]
       _1343 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_1336 < (uint)170000), _1336, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._emissiveIntensityExponent;
       _1344 = WaveReadLaneFirst(_1343);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
       _1347 = WaveReadLaneFirst(TEXCOORD_13.x);
-      // [sem: bindlessParameters_EffectUberStandard_load]
       _1354 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_1347 < (uint)170000), _1347, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureMask;
       _1355 = WaveReadLaneFirst(_1354);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
       _1356 = WaveReadLaneFirst(TEXCOORD_13.x);
-      // [sem: bindlessParameters_EffectUberStandard_load]
       _1363 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_1356 < (uint)170000), _1356, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureEmissive;
       _1364 = WaveReadLaneFirst(_1363);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
       _1365 = WaveReadLaneFirst(TEXCOORD_13.x);
-      // [sem: bindlessParameters_EffectUberStandard_load]
       _1372 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_1365 < (uint)170000), _1365, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._temperatureColorSpline;
       _1373 = WaveReadLaneFirst(_1372);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
       if (_444) {
@@ -2008,7 +1967,7 @@ OutputSignature main(
         _1464 = _286;
       }
       _1465 = _1373 & 127;
-      if (and((_1465 != 127), (_1464 != -1))) {
+      if ((_1465 != 127) && (_1464 != -1)) {
         __0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_1464 < (uint)65000), _1464, 0))) + (uint)(0))))].GetDimensions(_1478.x, _1478.y);
         _1487 = __0__7__0__0__g_bindlessTextures[NonUniformResourceIndex(((int)((uint)((uint)(select(((uint)_1464 < (uint)65000), _1464, 0))) + (uint)(0))))].SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((_1457 * 0.9921875f) + 0.00390625f), ((((float)((uint)((uint)((uint)(_1465)) + (uint)((uint)(select((_1458 != 0), 0, _285)))))) + 0.5f) / ((float)((uint)(_1478.y))))), 0.0f);
         _1493 = _1487.x;
@@ -2026,7 +1985,7 @@ OutputSignature main(
       _1529 = ((_1523 * TEXCOORD_6.y) * _1494) * exp2(log2(((float)((uint)((uint)(((uint)((uint)(_1335)) >> 8) & 255)))) * 0.003921569f) * 2.2f);
       _1532 = ((_1523 * TEXCOORD_6.z) * _1495) * exp2(log2(((float)((uint)((uint)(_1335 & 255)))) * 0.003921569f) * 2.2f);
       if ((_296 & 536871168) == 536871168) {
-        if (and(_1294, _1293)) {
+        if (_1294 && _1293) {
           if (_444) {
             _1543 = WaveReadLaneFirst(_1355);
             _1550 = __0__7__0__0__g_bindlessTextures[((int)((uint)((uint)(select(((uint)_1543 < (uint)65000), _1543, 0))) + (uint)(0)))].SampleBias(__0__4__0__0__g_staticTrilinearBlackBorder, float2(_663, _664), -1.0f, int2(0, 0));
@@ -2106,7 +2065,6 @@ OutputSignature main(
     _2078 = _1262;
   }
   _2079 = WaveReadLaneFirst(TEXCOORD_13.x);
-  // [sem: bindlessParameters_EffectUberStandard_load]
   _2086 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2079 < (uint)170000), _2079, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._depthBiasReverseAlpha;
   _2087 = WaveReadLaneFirst(_2086);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
   if (!(_2087 == 0.0f)) {
@@ -2127,16 +2085,13 @@ OutputSignature main(
   } else {
     _2108 = ((_296 & 1048576) != 0);
     _2109 = WaveReadLaneFirst(TEXCOORD_13.x);
-    // [sem: bindlessParameters_EffectUberStandard_load]
     _2116 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2109 < (uint)170000), _2109, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureDissolveMaskScale.x;
-    // [sem: bindlessParameters_EffectUberStandard_load]
     _2117 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2109 < (uint)170000), _2109, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureDissolveMaskScale.y;
     _2118 = WaveReadLaneFirst(_2116);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
     _2119 = WaveReadLaneFirst(_2117);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
     _2122 = _2118 * select(_2108, _659, TEXCOORD_2.x);
     _2123 = _2119 * select(_2108, _660, TEXCOORD_2.y);
     _2124 = WaveReadLaneFirst(TEXCOORD_13.x);
-    // [sem: bindlessParameters_EffectUberStandard_load]
     _2131 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2124 < (uint)170000), _2124, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureDissolveMask;
     _2132 = WaveReadLaneFirst(_2131);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
     if (_438) {
@@ -2150,18 +2105,15 @@ OutputSignature main(
       _2156 = _2152.x;
       _2157 = _2152.w;
     }
-    if (and((_287 != 0), _2108)) {
+    if ((_287 != 0) && _2108) {
       _2161 = WaveReadLaneFirst(TEXCOORD_13.x);
-      // [sem: bindlessParameters_EffectUberStandard_load]
       _2168 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2161 < (uint)170000), _2161, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureDissolveMaskScale.x;
-      // [sem: bindlessParameters_EffectUberStandard_load]
       _2169 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2161 < (uint)170000), _2161, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureDissolveMaskScale.y;
       _2170 = WaveReadLaneFirst(_2168);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
       _2171 = WaveReadLaneFirst(_2169);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
       _2172 = _2170 * _661;
       _2173 = _2171 * _662;
       _2174 = WaveReadLaneFirst(TEXCOORD_13.x);
-      // [sem: bindlessParameters_EffectUberStandard_load]
       _2181 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2174 < (uint)170000), _2174, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureDissolveMask;
       _2182 = WaveReadLaneFirst(_2181);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
       if (_438) {
@@ -2200,24 +2152,19 @@ OutputSignature main(
     _2264 = _2102;
   }
   _2265 = WaveReadLaneFirst(TEXCOORD_13.x);
-  // [sem: bindlessParameters_EffectUberStandard_load]
   _2272 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2265 < (uint)170000), _2265, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._depthBiasAlpha;
   _2273 = WaveReadLaneFirst(_2272);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
   _2274 = WaveReadLaneFirst(TEXCOORD_13.x);
-  // [sem: bindlessParameters_EffectUberStandard_load]
   _2281 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2274 < (uint)170000), _2274, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._roughnessScale;
   _2282 = WaveReadLaneFirst(_2281);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
   _2283 = WaveReadLaneFirst(TEXCOORD_13.x);
-  // [sem: bindlessParameters_EffectUberStandard_load]
   _2290 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2283 < (uint)170000), _2283, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._metallicScale;
   _2291 = WaveReadLaneFirst(_2290);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
   _2292 = WaveReadLaneFirst(TEXCOORD_13.x);
-  // [sem: bindlessParameters_EffectUberStandard_load]
   _2299 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2292 < (uint)170000), _2292, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._useDepthOffsetTexture;
   _2300 = WaveReadLaneFirst(_2299);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
   if (!(_2300 == 0)) {
     _2303 = WaveReadLaneFirst(TEXCOORD_13.x);
-    // [sem: bindlessParameters_EffectUberStandard_load]
     _2310 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2303 < (uint)170000), _2303, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._depthOffsetTexture;
     _2311 = WaveReadLaneFirst(_2310);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
     if (_438) {
@@ -2229,7 +2176,6 @@ OutputSignature main(
     }
     if (!(_287 == 0)) {
       _2336 = WaveReadLaneFirst(TEXCOORD_13.x);
-      // [sem: bindlessParameters_EffectUberStandard_load]
       _2343 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2336 < (uint)170000), _2336, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._depthOffsetTexture;
       _2344 = WaveReadLaneFirst(_2343);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
       if (_438) {
@@ -2248,7 +2194,6 @@ OutputSignature main(
   }
   if (!((_305 & 8) == 0)) {
     _2375 = WaveReadLaneFirst(TEXCOORD_13.x);
-    // [sem: bindlessParameters_EffectUberStandard_load]
     _2382 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2375 < (uint)170000), _2375, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._depthOffsetCurvature;
     _2383 = WaveReadLaneFirst(_2382);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
     _2384 = TEXCOORD_2.x + -0.5f;
@@ -2257,7 +2202,6 @@ OutputSignature main(
     _2390 = 1.0f;
   }
   _2391 = WaveReadLaneFirst(TEXCOORD_13.x);
-  // [sem: bindlessParameters_EffectUberStandard_load]
   _2398 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2391 < (uint)170000), _2391, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._depthOffset;
   _2399 = WaveReadLaneFirst(_2398);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
   _2403 = max(0.0f, _1259);
@@ -2300,7 +2244,7 @@ OutputSignature main(
     _2503 = ((_2408 * 0.91636f) + (_2407 * 0.0702f)) + (_2409 * 0.01345f);
     _2504 = ((_2408 * 0.10958f) + (_2407 * 0.02062f)) + (_2409 * 0.8698f);
     _2507 = (_204 == 0);
-    if (and(_2507, (abs(_2273) > 0.001f))) {
+    if (_2507 && (abs(_2273) > 0.001f)) {
       _2513 = abs(_149 - _2410) * _2273;
       if (_2273 < 0.0f) {
         _2524 = saturate(exp2(_2513 * 1.442695f));  // [sem: expr_sat]
@@ -2375,7 +2319,7 @@ OutputSignature main(
       _2699 = (log2((_2678 * 0.04351966f) + 1.0f) * 17.673004f);
     }
     _2700 = _2699 / _2675;
-    if (and(((TEXCOORD_13.y & 1) != 0), (_2536 > 0.0f))) {
+    if (((TEXCOORD_13.y & 1) != 0) && (_2536 > 0.0f)) {
       _2707 = _sunDirection.y;
       bool __branch_chain_2705;
       if (_2707 > 0.0f) {
@@ -2410,10 +2354,8 @@ OutputSignature main(
       _2750 = (((frac((_2734 * 0.7548776f) + 0.5f) * 2.0f) + -1.0f) * _2724) * _2748;
       _2752 = (((frac((_2734 * 0.56984025f) + 0.5f) * 2.0f) + -1.0f) * _2747) * _2748;
       _2753 = saturate(_2487);  // [sem: _2487_sat]
-      // [sem: _3__36__0__0__g_texFroxelLight_sampleLod]
       _2758 = __3__36__0__0__g_texFroxelLight.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_138, _139, _2700), 0.0f);
       _2769 = WaveReadLaneFirst(TEXCOORD_13.x);
-      // [sem: bindlessParameters_EffectUberStandard_load]
       _2776 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2769 < (uint)170000), _2769, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._materialFlags;
       _2777 = WaveReadLaneFirst(_2776);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
       if (!(((int)((uint)(TEXCOORD_15.x))) == 0)) {
@@ -2441,35 +2383,29 @@ OutputSignature main(
       }
       if (!(_2536 < 0.1f)) {
         _2819 = WaveReadLaneFirst(TEXCOORD_13.x);
-        // [sem: bindlessParameters_EffectUberStandard_load]
         _2826 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2819 < (uint)170000), _2819, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._rayMarchDistance;
         _2827 = WaveReadLaneFirst(_2826);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
         if (_2827 > 0.0f) {
           _2830 = WaveReadLaneFirst(TEXCOORD_13.x);
-          // [sem: bindlessParameters_EffectUberStandard_load]
           _2837 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2830 < (uint)170000), _2830, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._particleDensity;
           _2838 = WaveReadLaneFirst(_2837);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
           if (_2838 > 0.0f) {
             _2845 = (uint)((saturate(_2536 * 2.0f) * 3.0f) + 1.0f);
             _2846 = WaveReadLaneFirst(TEXCOORD_13.x);
-            // [sem: bindlessParameters_EffectUberStandard_load]
             _2853 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2846 < (uint)170000), _2846, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._particleDensity;
             _2854 = WaveReadLaneFirst(_2853);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
             _2855 = WaveReadLaneFirst(TEXCOORD_13.x);
-            // [sem: bindlessParameters_EffectUberStandard_load]
             _2862 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2855 < (uint)170000), _2855, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._rayMarchDistance;
             _2863 = WaveReadLaneFirst(_2862);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
             _2865 = _2863 / ((float)((uint)((uint)(_2845))));
             _2870 = WaveReadLaneFirst(TEXCOORD_13.x);
-            // [sem: bindlessParameters_EffectUberStandard_load]
             _2877 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2870 < (uint)170000), _2870, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._rayMarchDistance;
             _2878 = WaveReadLaneFirst(_2877);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
             _2879 = WaveReadLaneFirst(TEXCOORD_13.x);
-            // [sem: bindlessParameters_EffectUberStandard_load]
             _2886 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2879 < (uint)170000), _2879, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._rayMarchDistance;
             _2887 = WaveReadLaneFirst(_2886);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
             _2893 = (_2845 == 0);
-            if (and(_169, ((_2777 & 1) != 0))) {
+            if (_169 && ((_2777 & 1) != 0)) {
               if (!_2893) {
                 _2896 = exp2(_2887 * 25.96851f) * _2878;
                 _2899 = _2854 * TEXCOORD_3.w;
@@ -2481,7 +2417,6 @@ OutputSignature main(
                   _2907 = _2903 + (_2865 * (dot(float3(_2812, _2813, _2814), float3(_2720, _2721, _2722)) + _2750));
                   _2908 = _2904 + (_2865 * (dot(float3(_2809, _2810, _2811), float3(_2720, _2721, _2722)) + _2752));
                   _2909 = WaveReadLaneFirst(TEXCOORD_13.x);
-                  // [sem: bindlessParameters_EffectUberStandard_load]
                   _2916 = BindlessParameters_EffectUberStandard[((int)((uint)((uint)(select(((uint)_2909 < (uint)170000), _2909, 0))) + (uint)(0)))].BindlessParameters_EffectUberStandard._textureMask;
                   _2917 = WaveReadLaneFirst(_2916);  // [sem: bindlessParameters_EffectUberStandard_load_derived]
                   _2922 = WaveReadLaneFirst(_2917);
@@ -2548,7 +2483,6 @@ OutputSignature main(
       _3012 = (_3004 * _2489);
     }
     if (!((TEXCOORD_13.y & 1048576) == 0)) {
-      // [sem: _3__36__0__0__g_texFroxel_sampleLod]
       _3018 = __3__36__0__0__g_texFroxel.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float3(_138, _139, _2700), 0.0f);
       _3025 = __3__37__0__0__gpuEmitterRenderVariablesBuffer[TEXCOORD_23.w]._scatteringExtinctionScale_reserved.x;
       _3026 = saturate(_3025);  // [sem: _3025_sat]
@@ -2570,7 +2504,7 @@ OutputSignature main(
       _3053 = _3012;
     }
     _3055 = _isPhotosensitiveMode_isAllolwBlood;
-    _3060 = and(((TEXCOORD_13.y & 8) != 0), ((_3055 & 1) == 0));
+    _3060 = ((TEXCOORD_13.y & 8) != 0) && ((_3055 & 1) == 0);
     _3061 = _3009 * 0.4f;
     _3069 = _exposure0.x;
     _3085 = _invRenderTargetAndViewportSize.x;
@@ -2580,7 +2514,6 @@ OutputSignature main(
     _3119 = _nearFarProj.x;
     _3124 = __3__36__0__0__g_offscrenParticle.Sample(__0__4__0__0__g_staticTrilinearClamp, float2(_133, _134));  // [sem: _3__36__0__0__g_offscrenParticle_sample]
     _3138 = saturate(1.0f - (SV_Position.w * 0.028571429f));  // [sem: expr_sat]
-    // [sem: expr_sat]
     _3142 = saturate((exp2(log2(saturate(((5.0f - SV_Position.w) + (_3119 / max(1e-07f, ((((max((((float2)(__3__36__0__0__g_offscrenCustomDepth.Sample(__0__4__0__0__g_staticPointClamp, float2(_3097, _134)))).x), (((float2)(__3__36__0__0__g_offscrenCustomDepthQuarter.Sample(__0__4__0__0__g_staticPointClamp, float2(_3097, _134)))).x)) + max((((float2)(__3__36__0__0__g_offscrenCustomDepth.Sample(__0__4__0__0__g_staticPointClamp, float2(_133, _134)))).x), (((float2)(__3__36__0__0__g_offscrenCustomDepthQuarter.Sample(__0__4__0__0__g_staticPointClamp, float2(_133, _134)))).x))) + max((((float2)(__3__36__0__0__g_offscrenCustomDepth.Sample(__0__4__0__0__g_staticPointClamp, float2(_133, _3104)))).x), (((float2)(__3__36__0__0__g_offscrenCustomDepthQuarter.Sample(__0__4__0__0__g_staticPointClamp, float2(_133, _3104)))).x))) + max((((float2)(__3__36__0__0__g_offscrenCustomDepth.Sample(__0__4__0__0__g_staticPointClamp, float2(_3097, _3104)))).x), (((float2)(__3__36__0__0__g_offscrenCustomDepthQuarter.Sample(__0__4__0__0__g_staticPointClamp, float2(_3097, _3104)))).x))) * 0.25f)))) * 0.2f)) * 2.6f) + _3124.w) + (_3138 * _3138));
     _3152 = _3124.w * (((((9.999999f - (saturate(0.1f / _3069) * 8.999999f)) * ((20.0f - (saturate(_3069) * 19.0f)) / min(max(1e-06f, _3069), 10.0f))) + -1.0f) * TEXCOORD_14.x) + 1.0f);
     _3159 = (((_3142 * (select(_3060, _3061, _3051) - _3124.x)) + _3124.x) * _2536) + (_3152 * select(_3060, 0.0f, _3048));
@@ -2603,6 +2536,10 @@ OutputSignature main(
   SV_Target_1.y = _3168;
   SV_Target_1.z = _3169;
   SV_Target_1.w = _3170;
+  // RenoDX: >>> [Patch: FineParticleFix] [Version: 2.04.08]
+  // Description: Reshapes a sprite the vertex shader marked as a glint and scales the blend factor to match; every other sprite passes through untouched.
+  SV_Target_1 *= FineParticleShade(float3(TEXCOORD_25.x, TEXCOORD_25.y, TEXCOORD_25.z), TEXCOORD_14.y, SV_Target);
+  // RenoDX: <<< [Patch: FineParticleFix]
   OutputSignature output_signature = { SV_Target, SV_Target_1 };
   return output_signature;
 }

@@ -1,3 +1,9 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Imports the shared options and helpers used by this shader's RenoDX patches. This dependency-only prefix adds no native executable statement; removing it restores the native shader body byte-for-byte.
+#include "../shared.h"
+#include "foliage_common.hlsli"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 Texture2D<float4> __3__36__0__0__g_puddleMask : register(t140, space36);
 
 Texture2D<float4> __3__36__0__0__g_climateSandTex : register(t141, space36);
@@ -2310,11 +2316,8 @@ void main(
     _293 = saturate((half)(_162 * _162));  // [sem: expr_sat]
     _294 = saturate((half)(_166 * _166));  // [sem: expr_sat]
     _295 = saturate((half)(_171 * _171));  // [sem: expr_sat]
-    // [sem: expr_sat]
     _311 = saturate((half)(((half)(((half)(_294 * 0.3395996h)) + ((half)(_293 * 0.61328125h)))) + ((half)(_295 * 0.04736328h))));
-    // [sem: expr_sat]
     _312 = saturate((half)(((half)(((half)(_294 * 0.9165039h)) + ((half)(_293 * 0.07019043h)))) + ((half)(_295 * 0.013450623h))));
-    // [sem: expr_sat]
     _313 = saturate((half)(((half)(((half)(_294 * 0.109558105h)) + ((half)(_293 * 0.020614624h)))) + ((half)(_295 * 0.8696289h))));
     bool __defer_279_512 = false;
     if ((uint)((int)(_120) + (int)(-65)) < (uint)2) {
@@ -2784,11 +2787,8 @@ void main(
       _1373 = min(0.0f, (-0.0f - ((_1336 * exp2(_1324 * _1292)) + (_1362 * exp2(log2(exp2(_1292)) * 0.8f)))));
       _1374 = min(0.0f, (-0.0f - ((_1336 * exp2(_1324 * _1293)) + (_1362 * exp2(log2(exp2(_1293)) * 0.8f)))));
       _1383 = saturate(abs(dot(float3(_1246, _1247, _1248), float3(_1227, _1228, _1229))));  // [sem: expr_sat]
-      // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod]
       _1392 = __3__36__0__0__g_hairDualScatteringLUT.SampleLevel(__3__40__0__0__g_samplerClamp, float3(_1383, _1242, saturate(sqrt(exp2(_1291 * 1.5f)))), 0.0f);
-      // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod]
       _1395 = __3__36__0__0__g_hairDualScatteringLUT.SampleLevel(__3__40__0__0__g_samplerClamp, float3(_1383, _1242, saturate(sqrt(exp2(_1292 * 1.5f)))), 0.0f);
-      // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod]
       _1398 = __3__36__0__0__g_hairDualScatteringLUT.SampleLevel(__3__40__0__0__g_samplerClamp, float3(_1383, _1242, saturate(sqrt(exp2(_1293 * 1.5f)))), 0.0f);
       _1403 = min(0.99f, _1392.x);  // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod_derived]
       _1404 = min(0.99f, _1395.x);  // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod_derived]
@@ -2948,6 +2948,25 @@ void main(
       _1765 = 0.0f;
       _1766 = 0.0f;
     }
+    // RenoDX: >>> [Patch: FoliageColorCorrect] [Version: 1.16.00]
+    // Description: Applies RenoDX foliage color shaping to foliage stencil materials (stencil ids
+    //              12..18) right after the shader has resolved the direct-diffuse base color for the
+    //              pixel. Vanilla foliage albedo reads flat and yellow-green under strong sun, so the
+    //              helper re-balances hue and saturation. The shadow-map visibility term from
+    //              g_sceneShadowColor is passed in so foliage that is shadowed is not pushed through
+    //              the fully sunlit shaping curve, which would otherwise make shaded leaves glow.
+    //              Gated by FOLIAGE_COLOR_CORRECT; at 0 the block does not execute.
+    if (FOLIAGE_COLOR_CORRECT > 0.0f && ((uint)(_120 - 12) < 7u)) {
+      float3 _rndx_fcBaseColor = float3(float(_1762), float(_1763), float(_1764));
+      half4 _rndx_fcShadow = __3__36__0__0__g_sceneShadowColor.Load(int3(_102, _104, 0));
+      float _rndx_fcShadowVis = saturate(dot(float3(_rndx_fcShadow.xyz), float3(0.2126f, 0.7152f, 0.0722f)));
+      float3 _rndx_fcCorrected = FoliageColorCorrect(_rndx_fcBaseColor, _sunDirection.xyz, _rndx_fcShadowVis, float3(1.0f, 1.0f, 1.0f));
+      float3 _rndx_fscColor = FoliageSelectiveColor(_rndx_fcCorrected);
+      _1762 = half(_rndx_fscColor.x);
+      _1763 = half(_rndx_fscColor.y);
+      _1764 = half(_rndx_fscColor.z);
+    }
+    // RenoDX: <<< [Patch: FoliageColorCorrect]
     _1767 = _1653 & -2;
     _1768 = (_1767 == 66);
     _1769 = (_1653 == 52);
@@ -3209,7 +3228,6 @@ void main(
     _2389 = __3__36__0__0__g_diffuseResultPrev.Load(int3(_2383, _1877, 0));  // [sem: _3__36__0__0__g_diffuseResultPrev_load]
     _2394 = __3__36__0__0__g_diffuseResultPrev.Load(int3(_1876, _1877, 0));  // [sem: _3__36__0__0__g_diffuseResultPrev_load]
     _2399 = dot(float4(_2339, _2340, _2341, _2342), float4(1.0f, 1.0f, 1.0f, 1.0f));
-    // [sem: expr_sat]
     _2408 = saturate(dot(float4(_2339, _2340, _2341, _2342), float4(float(_2378.w), float(_2384.w), float(_2389.w), float(_2394.w))) * (1.0f / max(1.0f, _2399)));
     _2413 = sqrt((_1852 * _1852) + (_1851 * _1851)) * 50.0f;
     if (_1999) {
@@ -3457,7 +3475,6 @@ void main(
     _2764 = float(_2678);
     _2766 = _cavityParams.y;
     _2769 = min(max((_2766 + -1.0f), 0.0f), 2.0f);
-    // [sem: expr_sat]
     _2795 = saturate(saturate(1.0f - (((_2764 * _124) / max(0.001f, _1779)) * 0.001f)) * 1.25f) * saturate(((((-0.05f - (_2769 * 0.075f)) + max(0.02f, _2683)) + (saturate(_124 * 0.025f) * 0.1f)) * min(max((_124 + 1.0f), 5.0f), 50.0f)) * (1.0f - (saturate(_2764) * 0.75f)));
     if (_2679 == 64) {
       _2804 = ((saturate(_124 * 0.25f) * (_2795 + -0.39990234f)) + 0.39990234f);
@@ -3479,7 +3496,6 @@ void main(
     }
     _2829 = _lightingParams.y;
     _2833 = saturate(_124 * 0.0625f);  // [sem: expr_sat]
-    // [sem: expr_sat]
     _2837 = saturate(1.0f - (select((_2829 == 0.0f), 0.0f, _2827) * _2833)) * saturate(sqrt((_2746 * _2746) + (_2745 * _2745)));
     bool __defer_2826_2848 = false;
     if ((uint)_2679 > (uint)50) {
@@ -3571,16 +3587,11 @@ void main(
       if (_2758) {
         _3034 = _bufferSizeAndInvSize.w;
         _3037 = _bufferSizeAndInvSize.z;
-        // [sem: _3__36__0__0__g_stencilPrev_gather]
         _3053 = __3__36__0__0__g_stencilPrev.GatherRed(__3__40__0__0__g_samplerPoint, float2(((_3022 + 0.5f) * _3037), ((_3023 + 0.5f) * _3034)));
         _3060 = mad(_3053.w, 16777216, mad(_3053.z, 65536, mad(_3053.y, 256, _3053.x)));
-        // [sem: expr_sat]
         _3089 = saturate(((float)((bool)(and(((uint)(_3060 & 24) > (uint)23), ((_3060 & 127) != 24))))) * saturate((_2886 * _2197) * _3030));
-        // [sem: expr_sat]
         _3090 = saturate(((float)((bool)(and(((uint)(_3060 & 6144) > (uint)5888), ((_3060 & 32512) != 6144))))) * saturate((_2887 * _2198) * _3031));
-        // [sem: expr_sat]
         _3091 = saturate(((float)((bool)(and(((uint)(_3060 & 1572864) > (uint)1507328), ((_3060 & 8323072) != 1572864))))) * saturate((_2888 * _2199) * _3029));
-        // [sem: expr_sat]
         _3092 = saturate(((float)((bool)(and(((uint)(_3060 & 402653184) > (uint)385875968), ((_3060 & 2130706432) != 402653184))))) * saturate((_2889 * _2200) * _3028));
         _3116 = max(saturate(min(max(((_1766 / ((_645 * 0.005f) + 1.0f)) + (_2837 * 500.0f)), 0.03125f), 0.5f) + _3003), saturate(1.0f - dot(float4(_3089, _3090, _3091, _3092), float4(1.0f, 1.0f, 1.0f, 1.0f))));
         _3117 = _3020;
@@ -3690,9 +3701,7 @@ void main(
       _3391 = select(_3389, _3386, _3382);
       _3392 = select(_3389, _3387, _3383);
       if (or((_2679 == 52), (_2755 == 66))) {
-        // [sem: _3__36__0__0__g_hairBrdfLookup_sampleLod]
         _3407 = __3__36__0__0__g_hairBrdfLookup.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(min(0.99f, (1.0f - saturate(abs(dot(float3(_1650, _1651, _1652), float3(_1081, _1082, _1083)))))), (1.0f - max(0.75f, (_3348 * 2.0f)))), 0.0f);
-        // [sem: _3__36__0__0__g_iblBrdfLookup_sampleLod]
         _3413 = __3__36__0__0__g_iblBrdfLookup.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(min(0.99f, _1779), (1.0f - _3348)), 0.0f);
         _3420 = ((_3413.x - _3407.x) * _1648) + _3407.x;
         _3421 = ((_3413.y - _3407.y) * _1648) + _3407.y;
@@ -3723,7 +3732,6 @@ void main(
           _3454 = _3451 + _1076;
           _3455 = _3452 + _1077;
           _3456 = _3453 + _1078;
-          // [sem: _3__36__0__0__g_blueNoise_sampleLod]
           _3461 = __3__36__0__0__g_blueNoise.SampleLevel(__0__4__0__0__g_staticBilinearWrap, float2(dot(float3(_3437, 0.0f, _3438), float3(_3454, _3455, _3456)), dot(float3((_3446 * _3440), (_3443 * _3446), (_3446 * _3444)), float3(_3454, _3455, _3456))), 0.0f);
           _3465 = _3461.x + -0.5f;  // [sem: _3__36__0__0__g_blueNoise_sampleLod_derived]
           _3466 = _3461.y + -0.5f;  // [sem: _3__36__0__0__g_blueNoise_sampleLod_derived]
@@ -3733,7 +3741,6 @@ void main(
           _3474 = (_3466 * _3469) + _736;
           _3475 = (_3467 * _3469) + _737;
           _3477 = rsqrt(dot(float3(_3473, _3474, _3475), float3(_3473, _3474, _3475)));  // [sem: invLength]
-          // [sem: _3__36__0__0__g_iblBrdfLookup_sampleLod]
           _3490 = __3__36__0__0__g_iblBrdfLookup.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(min(0.99f, _1779), (1.0f - _3348)), 0.0f);
           _3497 = _3490.y + (exp2(log2(saturate(dot(float3(_1771, _1772, _1773), float3((_3473 * _3477), (_3474 * _3477), (_3475 * _3477))))) * 32.0f) * 2.5f);
           _3590 = _3490.x;
@@ -3764,9 +3771,7 @@ void main(
           __defer_3501_3572 = true;
         } else {
           _3510 = min(0.99f, _1779);
-          // [sem: _3__36__0__0__g_iblBrdfLookup_sampleLod]
           _3515 = __3__36__0__0__g_iblBrdfLookup.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_3510, saturate(1.0f - (_3348 * 1.33f))), 0.0f);
-          // [sem: _3__36__0__0__g_iblBrdfLookup_sampleLod]
           _3520 = __3__36__0__0__g_iblBrdfLookup.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_3510, saturate(1.0f - (_3348 * 0.47998047f))), 0.0f);
           _3524 = (_3520.x + _3515.x) * 0.5f;
           _3526 = (_3520.y + _3515.y) * 0.5f;
@@ -3794,7 +3799,6 @@ void main(
         __defer_3501_3572 = true;
       }
       if (__defer_3501_3572) {
-        // [sem: _3__36__0__0__g_iblBrdfLookup_sampleLod]
         _3580 = __3__36__0__0__g_iblBrdfLookup.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(min(0.99f, _1779), (1.0f - _3348)), 0.0f);
         _3590 = _3580.x;
         _3591 = _3580.y;
@@ -3826,7 +3830,6 @@ void main(
           _3629 = _viewPos.x;
           _3630 = _viewPos.y;
           _3631 = _viewPos.z;
-          // [sem: _3__36__0__0__g_puddleMask_sampleLod]
           _3637 = __3__36__0__0__g_puddleMask.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_112, _113), 0.0f);
           bool __branch_chain_3621;
           if (or((_1653 == 15), or((_1767 == 12), ((_1653 & -4) == 16)))) {
@@ -3870,7 +3873,6 @@ void main(
                     _3671 = _climateTextureSize.y;
                     _3677 = _climateTextureOnePixelMeter.x;
                     _3678 = _climateTextureOnePixelMeter.y;
-                    // [sem: _3__36__0__0__g_climateSandTex_sampleLod]
                     _3689 = __3__36__0__0__g_climateSandTex.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((((float)((int)((int)(_3670) >> 1))) + ((_3629 + _1076) / _3677)) / ((float)((int)(_3670)))), (1.0f - ((((float)((int)((int)(_3671) >> 1))) + ((_3631 + _1078) / _3678)) / ((float)((int)(_3671)))))), 0.0f);
                     _3695 = _3689.x;  // [sem: _3__36__0__0__g_climateSandTex_sampleLod_derived]
                     _3696 = _3689.y;  // [sem: _3__36__0__0__g_climateSandTex_sampleLod_derived]
@@ -3903,7 +3905,6 @@ void main(
                         _3767 = _3721;
                         _3768 = _3722;
                         _3769 = _3723;
-                        // [sem: _3764_sat]
                         _3770 = ((((_3744 * 2.0f) * max((_3728 * _3637.x), min((_3708 * ((_3637.x * 7.0f) + 3.0f)), (_3744 * 40.0f)))) + (((_3733 * 10.0f) * _3708) * saturate((0.5f - _3698) * 2.0f))) * _3705);
                       }
                     } else {
@@ -4168,7 +4169,6 @@ void main(
     } else {
       _4094 = ((exp2(log2(saturate((_4071 - _4050) / (_4071 + 1.0f))) * 0.2f) * 0.4921875f) + 0.00390625f);
     }
-    // [sem: _3__36__0__0__g_texNetDensity_sampleLod]
     _4099 = __3__36__0__0__g_texNetDensity.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((exp2(log2(saturate((_4056 + -16.0f) / (_4052 + -32.0f))) * 0.5f) * 0.96875f) + 0.015625f), _4094), 0.0f);
     _4103 = _rayleighScatteringColor;
     _4116 = _mieAerosolDensity;
@@ -4202,9 +4202,17 @@ void main(
     _4224 = _4223 * (((_4140 * 0.33951f) + (_4139 * 0.61312f)) + (_4141 * 0.04737f));
     _4225 = _4223 * (((_4140 * 0.91636f) + (_4139 * 0.0702f)) + (_4141 * 0.01345f));
     _4226 = _4223 * (((_4140 * 0.10958f) + (_4139 * 0.02062f)) + (_4141 * 0.8698f));
-    _4242 = (((_4224 * 0.61312f) + (_4225 * 0.33951f)) + (_4226 * 0.04737f)) * _4029;
-    _4243 = (((_4224 * 0.0702f) + (_4225 * 0.91636f)) + (_4226 * 0.01345f)) * _4029;
-    _4244 = (((_4224 * 0.02062f) + (_4225 * 0.10958f)) + (_4226 * 0.8698f)) * _4029;
+    // RenoDX: >>> [Patch: DirectLightMatrixFix] [Version: 1.16.00]
+    // Description: The game converts the direct beam's transmittance to working space a second time
+    //              here: _4224/_4225/_4226 are already the working-space result of that same matrix
+    //              applied to the exp2 transmittance triple, scaled by the cloud blend. The matrix
+    //              has unit row sums, so applying it twice preserves luminance and only desaturates,
+    //              most visibly at low sun where the beam is strongly tinted. On uses the single
+    //              conversion so low-sun light keeps the colour of the sky it arrives through.
+    _4242 = (DIRECT_LIGHT_MATRIX_FIX != 0.f) ? (_4224 * _4029) : ((((_4224 * 0.61312f) + (_4225 * 0.33951f)) + (_4226 * 0.04737f)) * _4029);
+    _4243 = (DIRECT_LIGHT_MATRIX_FIX != 0.f) ? (_4225 * _4029) : ((((_4224 * 0.0702f) + (_4225 * 0.91636f)) + (_4226 * 0.01345f)) * _4029);
+    _4244 = (DIRECT_LIGHT_MATRIX_FIX != 0.f) ? (_4226 * _4029) : ((((_4224 * 0.02062f) + (_4225 * 0.10958f)) + (_4226 * 0.8698f)) * _4029);
+    // RenoDX: <<< [Patch: DirectLightMatrixFix]
     _4246 = _lightingParams.x;
     _4248 = _renderParams2.w;
     _4249 = float(_3877);
@@ -4402,7 +4410,6 @@ void main(
       }
       _4505 = _2691 + 1.0f;
       _4509 = (_1648 * 7.0f) + 1.0f;
-      // [sem: _3__36__0__0__g_blueNoise_sampleLod]
       _4514 = __3__36__0__0__g_blueNoise.SampleLevel(__0__4__0__0__g_staticBilinearWrap, float2((((dot(float3(_1076, _1077, _1078), float3(((_1652 * _3374) - (_1651 * _3375)), ((_1650 * _3375) - (_1652 * _3373)), ((_1651 * _3373) - (_1650 * _3374)))) * 2.0f) / _4505) * _4509), (((dot(float3(_1076, _1077, _1078), float3(_1650, _1651, _1652)) * 0.5f) / _4505) * _4509)), 0.0f);
       _4521 = saturate((_4259 * 2.0f) + (_1648 * 0.5f));  // [sem: expr_sat]
       _4522 = _4514.x * 2.0f;  // [sem: _3__36__0__0__g_blueNoise_sampleLod_derived]
@@ -4417,7 +4424,6 @@ void main(
       _4552 = _1771 - (_4536 * _1650);
       _4553 = _1772 - (_4536 * _1651);
       _4554 = _1773 - (_4536 * _1652);
-      // [sem: invLength]
       _4561 = rsqrt((dot(float3(_4552, _4553, _4554), float3(_4552, _4553, _4554)) * dot(float3(_4546, _4547, _4548), float3(_4546, _4547, _4548))) + 0.0001f) * dot(float3(_4546, _4547, _4548), float3(_4552, _4553, _4554));
       _4565 = sqrt(saturate((_4561 * 0.5f) + 0.5f));
       _4570 = _debugNormal.x;
@@ -4820,11 +4826,8 @@ void main(
         _5383 = (((pow(_3895, 1.2f)) - _3895) * _5366) + _3895;
         _5384 = (((pow(_3896, 1.2f)) - _3896) * _5366) + _3896;
         _5390 = saturate(abs(dot(float3(_4449, _4450, _4451), float3(_1650, _1651, _1652))));  // [sem: expr_sat]
-        // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod]
         _5399 = __3__36__0__0__g_hairDualScatteringLUT.SampleLevel(__3__40__0__0__g_samplerClamp, float3(_5390, _4259, saturate(sqrt(sqrt(_4249)))), 0.0f);
-        // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod]
         _5402 = __3__36__0__0__g_hairDualScatteringLUT.SampleLevel(__3__40__0__0__g_samplerClamp, float3(_5390, _4259, saturate(sqrt(sqrt(_4250)))), 0.0f);
-        // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod]
         _5405 = __3__36__0__0__g_hairDualScatteringLUT.SampleLevel(__3__40__0__0__g_samplerClamp, float3(_5390, _4259, saturate(sqrt(sqrt(_4251)))), 0.0f);
         _5414 = min(0.99f, _5399.x);  // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod_derived]
         _5415 = min(0.99f, _5402.x);  // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod_derived]
@@ -4994,7 +4997,6 @@ void main(
         _5691 = (_5686 * _3373) - (_5685 * _3375);
         _5692 = _5685 * _3374;
         _5694 = rsqrt(dot(float3(_5688, _5691, _5692), float3(_5688, _5691, _5692)));  // [sem: invLength]
-        // [sem: _3__36__0__0__g_blueNoise_sampleLod]
         _5702 = __3__36__0__0__g_blueNoise.SampleLevel(__0__4__0__0__g_staticBilinearWrap, float2(dot(float3(_5685, 0.0f, _5686), float3(_4036, _4037, _4039)), dot(float3((_5694 * _5688), (_5691 * _5694), (_5694 * _5692)), float3(_4036, _4037, _4039))), 0.0f);
         _5706 = _5702.x + -0.5f;  // [sem: _3__36__0__0__g_blueNoise_sampleLod_derived]
         _5707 = _5702.y + -0.5f;  // [sem: _3__36__0__0__g_blueNoise_sampleLod_derived]
@@ -5018,7 +5020,6 @@ void main(
         _5759 = (_5757 * _5757) * _5756;
         _5775 = 1.0f - ((_5264 * _5264) * 0.9999f);
         _5782 = (max((((3.1830987e-05f / (_5775 * _5775)) * (0.5f / ((((_5754 * 0.9999f) + 0.0001f) * _5752) + (_5754 * ((_5752 * 0.9999f) + 0.0001f))))) * (lerp(_5759, 1.0f, 0.08f))), 0.0f) * saturate(_5752)) + (exp2(log2(saturate(dot(float3(_1771, _1772, _1773), float3(_5719, _5720, _5721)))) * 1024.0f) * 50.0f);
-        // [sem: expr_sat]
         _5787 = saturate(1.0f - (_124 * 0.001f)) * ((1.0f - ((_5738 * _5738) * (3.0f - (_5738 * 2.0f)))) * (1.0f - ((_5737 * _5737) * (3.0f - (_5737 * 2.0f)))));
         _5801 = _5663;
         _5802 = _5664;
@@ -5044,6 +5045,29 @@ void main(
     _5816 = _5801 + _3882;
     _5817 = _5802 + _3883;
     _5818 = _5803 + _3884;
+    // RenoDX: >>> [Patch: FoliageTransmission] [Version: 2.06.00]
+    // Description: Thin leaves and grass (stencil ids 12..18) let part of the sun or moon light through
+    //              to the side the camera sees. The game gives foliage only a soft back-light term that
+    //              ignores where the camera is, so plants seen against a low sun look no brighter than
+    //              with the sun behind the viewer. This adds the light scattered forward through the leaf
+    //              toward the camera, scaled by the scene shadow and the light colour, so it appears only
+    //              where the light reaches the plant and is zero once the light is beside or behind the
+    //              camera. The helper caps it so the front lobe, the game's back-light term and this
+    //              together never exceed what a white surface facing the light returns. The sums below
+    //              are direct diffuse light before the surface colour, which the game applies later.
+    if (FOLIAGE_TRANSMISSION > 0.0f && ((uint)(_120 - 12) < 7u)) {
+      float3 _rndx_ft = FoliageTransmission(
+          float3(_1771, _1772, _1773),
+          float3(_4449, _4450, _4451),
+          float3(float(select(_1725, _207, _3928)), float(select(_1725, _208, _3929)), float(select(_1725, _209, _3930))),
+          _4463,
+          float3(_3894, _3895, _3896),
+          float3(_4452, _4453, _4454));
+      _5816 += _rndx_ft.x;
+      _5817 += _rndx_ft.y;
+      _5818 += _rndx_ft.z;
+    }
+    // RenoDX: <<< [Patch: FoliageTransmission]
     _5820 = _frameNumber.x;
     _5821 = (uint)((uint)(_5820)) * (uint)(13);
     [branch]
@@ -5270,7 +5294,6 @@ void main(
     _6435 = _6432 + 0.04f;
     _6436 = _6433 + 0.04f;
     if (or(_4406, or(_4473, or(_4472, or((_4304 == 33), (_4304 == 53)))))) {
-      // [sem: _3__36__0__0__g_iblBrdfLookup_sampleLod]
       _6448 = __3__36__0__0__g_iblBrdfLookup.SampleLevel(__3__40__0__0__g_samplerClamp, float2(min(0.99f, _1779), (1.0f - _1723)), 0.0f);
       _6452 = _6448.x;
       _6453 = _6448.y;
@@ -5423,7 +5446,6 @@ void main(
         _6817 = select(or(or((_6804 < 0.0f), (_6804 > 1.0f)), or((_6805 < 0.0f), (_6805 > 1.0f))), 1.0f, saturate(max(_6807, max(_2569, saturate(1.0f - (saturate(_2399) * 2.0f))))));
         [branch]
         if (_6817 < 1.0f) {
-          // [sem: _3__36__0__0__g_glareSourceSpecularPrev_sampleLod]
           _6822 = __3__36__0__0__g_glareSourceSpecularPrev.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_6804, _6805), 0.0f);
           _6829 = min(0.0f, (-0.0f - _6822.x));  // [sem: _3__36__0__0__g_glareSourceSpecularPrev_sampleLod_derived]
           _6830 = min(0.0f, (-0.0f - _6822.y));  // [sem: _3__36__0__0__g_glareSourceSpecularPrev_sampleLod_derived]
@@ -5518,6 +5540,25 @@ void main(
         _6959 = _6938;
         _6960 = _6939;
       }
+      // RenoDX: >>> [Patch: FoliageFinalAO] [Version: 1.16.00]
+      // Description: Applies RenoDX foliage ambient-occlusion darkening to the final direct-lit scene
+      //              color for foliage stencil materials (stencil ids 12..18). Vanilla leaves the
+      //              direct sun contribution on foliage almost entirely unoccluded, so dense canopies
+      //              read flat and over-bright. The occlusion factor is the shader's own blended
+      //              multi-tap scene-AO accumulator, and it is mixed in proportionally to how directly
+      //              lit the pixel is, taken from the shadow-map colour, so already shadowed foliage is
+      //              not darkened twice. Gated by FOLIAGE_AO_STRENGTH; at 0 the block does not
+      //              execute, and the lerp keeps the multiplier at exactly 1.0 for fully shadowed
+      //              pixels.
+      if (FOLIAGE_AO_STRENGTH > 0.0f && ((uint)(_120 - 12) < 7u)) {
+        half4 _rndx_shadow = __3__36__0__0__g_sceneShadowColor.Load(int3(_102, _104, 0));
+        float _rndx_directRatio = saturate(dot(float3(_rndx_shadow.xyz), float3(0.333f, 0.333f, 0.333f)));
+        float _rndx_ao = lerp(1.0f, saturate(_1702), _rndx_directRatio * FOLIAGE_AO_STRENGTH);
+        _6958 *= _rndx_ao;
+        _6959 *= _rndx_ao;
+        _6960 *= _rndx_ao;
+      }
+      // RenoDX: <<< [Patch: FoliageFinalAO]
       __3__38__0__1__g_sceneColorUAV[int2(_102, _104)] = float4(_6958, _6959, _6960, 1.0f);
     }
   }

@@ -1,3 +1,9 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Read the RenoDX graphics settings and include the sampling helpers shared by the diffuse-lighting shaders.
+#include "../shared.h"
+#include "rr_ladder_common.hlsli"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 Texture3D<float2> __3__36__0__0__g_FASTNoise3D : register(t231, space36);
 
 Texture2D<uint2> __3__36__0__0__g_normalDepthHalf : register(t65, space36);
@@ -661,6 +667,13 @@ void main(
     _177 = (frac(((_166 * 92.0f) + _90) * 0.0078125f) * 128.0f) + -64.34062f;
     _178 = (frac(((_166 * 71.0f) + _91) * 0.0078125f) * 128.0f) + -72.46562f;
     _183 = frac(dot(float3((_177 * _177), (_178 * _178), (_178 * _177)), float3(20.390625f, 60.703125f, 2.4281209f)));
+    // RenoDX: >>> [Patch: SPMISDecorrelation] [Version: 2.07.00]
+    // Description: Use independent per-pixel, per-frame scramble keys for the two Hammersley dimensions on the ray reconstruction quality tiers.
+    uint2 scrambleKeys = uint2((uint)(_183 * 5.1540816e+07f), (uint)(_183 * 2.8747837e+08f));
+    if (RR_ENABLED == 1.f && (RT_QUALITY == 1.f || RT_QUALITY == 2.f || RT_QUALITY == 3.f)) {
+      scrambleKeys = RRLadder_TeaSecondExtraction(uint((_bufferSizeAndInvSize.x * g_screenSpaceScale.x) * float(SV_DispatchThreadID.y) + float(SV_DispatchThreadID.x)), _frameNumber.x, 0u);
+    }
+    // RenoDX: <<< [Patch: SPMISDecorrelation]
     _189 = _projToPrevProj[0].x;
     _190 = _projToPrevProj[1].x;
     _191 = _projToPrevProj[3].x;
@@ -1096,8 +1109,8 @@ void main(
           _1809 = (uint)(((float)((uint)((uint)(((int)((uint)((uint)(_1666)) * (uint)(-1964877855))) & 16777215)))) * 3.8141013e-06f);
           _1829 = _frameNumber.x;
           _1830 = (uint)((uint)(_1829)) + (uint)(-1);
-          _1833 = ((frac((((float)((uint)((uint)(_1809)))) * 0.015625f) + (((float)((uint)((uint)(((int)((uint)(_183 * 5.1540816e+07f))) & 65535)))) * 1.5258789e-05f)) + ((float)((uint)((uint)(_1798))))) * 0.25f) + -1.0f;
-          _1834 = (((((((float)((uint)((uint)(_1799)))) + 0.5f) * 0.125f) + -0.0625f) + (((float)((uint)((uint)(reversebits(_1809) ^ ((int)((uint)(_183 * 2.8747837e+08f))))))) * 2.910383e-11f)) * 2.0f) + -1.0f;
+          _1833 = ((frac((((float)((uint)((uint)(_1809)))) * 0.015625f) + (((float)((uint)((uint)(((int)scrambleKeys.x) & 65535)))) * 1.5258789e-05f)) + ((float)((uint)((uint)(_1798))))) * 0.25f) + -1.0f;
+          _1834 = (((((((float)((uint)((uint)(_1799)))) + 0.5f) * 0.125f) + -0.0625f) + (((float)((uint)((uint)(reversebits(_1809) ^ ((int)scrambleKeys.y))))) * 2.910383e-11f)) * 2.0f) + -1.0f;
           _1838 = (1.0f - abs(_1833)) - abs(_1834);
           _1840 = saturate(-0.0f - _1838);  // [sem: expr_sat]
           _1841 = -0.0f - _1840;

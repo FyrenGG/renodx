@@ -35,7 +35,7 @@
 # that loop (RenoDX-Decompiler "Emit loop exit code after the loop" and "Emit shared
 # regions once instead of per arm"). Older builds nested the rest of the shader inside
 # its first loop, with wave reads on divergent loop exits; newer NVIDIA drivers on RTX 50
-# cards hang the GPU on that layout (AbyssEnterGlid 0xF2A7861B during the Abyss glide).
+# cards hang the GPU on that layout (AbyssEnterGlid 0x10EA577B during the Abyss glide).
 # Before committing regenerated files, compare the compiled shaders with the vanilla
 # bytecode: no wave operation may sit inside a loop that vanilla runs outside of one.
 [CmdletBinding()]
@@ -263,7 +263,7 @@ foreach ($file in $files) {
     $sceneCBufferPattern = '(?s)cbuffer __3__35__0__0__SceneConstantBuffer : register\(b(?:15|16), space35\) \{.*?\};'
     $exposureCBufferPattern = '(?s)cbuffer __3__35__0__0__ExposureConstantBuffer : register\(b(?:30|31), space35\) \{.*?\};'
     $globalPushConstantsPattern = '(?s)cbuffer __3__1__0__0__GlobalPushConstants : register\(b0, space1\) \{.*?\};'
-    $colorBlindCBufferPattern = '(?s)cbuffer __3__35__0__0__ColorBlindConstantBuffer : register\(b(?:46|47), space35\) \{.*?\};'
+    $colorBlindCBufferPattern = '(?s)cbuffer __3__35__0__0__ColorBlindConstantBuffer : register\(b(?:45|46|47), space35\) \{.*?\};'
 
     $missingAnyCBuffer = $false
 

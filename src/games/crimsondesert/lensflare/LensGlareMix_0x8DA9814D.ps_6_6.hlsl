@@ -1,3 +1,7 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Imports "../shared.h" for the effective RenoDX option gates and injected constants used below.
+#include "../shared.h"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
 Texture2D<float3> __3__36__0__0__g_ghostHalo : register(t77, space36);
 
 Texture2D<float3> __3__36__0__0__g_blade : register(t83, space36);
@@ -32,43 +36,42 @@ float3 main(
   linear float2 TEXCOORD : TEXCOORD
 ) : SV_Target {
   float3 SV_Target;
-  float _11;
-  float3 _21;
-  float _26;
-  float _30;
-  float _31;
-  float _32;
+  float3 _12;
+  float _18;
+  float _20;
+  float _21;
+  float _22;
+  float3 _24;
+  float _28;
+  float3 _29;
   float _33;
-  float _34;
-  float _35;
-  float3 _37;
-  float _41;
-  float3 _42;
-  float _49;
-  float3 _50;
-  float3 _57;
-  float _65;
-  float _69;
-  _11 = _exposure0.y;
-  // [sem: _3__36__0__0__g_ghostHalo_sampleLod]
-  _21 = __3__36__0__0__g_ghostHalo.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(TEXCOORD.x, TEXCOORD.y), 0.0f);
-  _26 = _lensFlareColorScale;
-  _30 = _textureSizeAndInvSize.z;
-  _31 = _textureSizeAndInvSize.w;
-  _32 = _30 * 0.5f;
-  _33 = _31 * 0.5f;
-  _34 = TEXCOORD.x - _32;
-  _35 = TEXCOORD.y - _33;
-  _37 = __3__36__0__0__g_blade.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_34, _35), 0.0f);  // [sem: _3__36__0__0__g_blade_sampleLod]
-  _41 = _32 + TEXCOORD.x;
-  _42 = __3__36__0__0__g_blade.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_41, _35), 0.0f);  // [sem: _3__36__0__0__g_blade_sampleLod]
-  _49 = _33 + TEXCOORD.y;
-  _50 = __3__36__0__0__g_blade.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_34, _49), 0.0f);  // [sem: _3__36__0__0__g_blade_sampleLod]
-  _57 = __3__36__0__0__g_blade.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_41, _49), 0.0f);  // [sem: _3__36__0__0__g_blade_sampleLod]
-  _65 = (_26 * 8.0f) * select((_26 < 1.0001f), 1.0f, ((1.0f / min(max(0.5f, _11), 10.0f)) + (max(0.01f, min(1.0f, _11)) * 3.0f)));
-  _69 = _26 * 0.5f;
-  SV_Target.x = exp2(log2((_69 * (((_42.x + _37.x) + _50.x) + _57.x)) + (_65 * _21.x)));
-  SV_Target.y = exp2(log2((_69 * (((_42.y + _37.y) + _50.y) + _57.y)) + (_65 * _21.y)));
-  SV_Target.z = exp2(log2((_69 * (((_42.z + _37.z) + _50.z) + _57.z)) + (_65 * _21.z)));
+  float3 _34;
+  float3 _38;
+  float _56;
+  float _57;
+  _12 = __3__36__0__0__g_ghostHalo.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(TEXCOORD.x, TEXCOORD.y), 0.0f);
+  _18 = _textureSizeAndInvSize.z * 0.5f;
+  _20 = _textureSizeAndInvSize.w * 0.5f;
+  _21 = TEXCOORD.x - _18;
+  _22 = TEXCOORD.y - _20;
+  _24 = __3__36__0__0__g_blade.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_21, _22), 0.0f);  // [sem: _3__36__0__0__g_blade_sampleLod]
+  _28 = _18 + TEXCOORD.x;
+  _29 = __3__36__0__0__g_blade.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_28, _22), 0.0f);  // [sem: _3__36__0__0__g_blade_sampleLod]
+  _33 = _20 + TEXCOORD.y;
+  _34 = __3__36__0__0__g_blade.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_21, _33), 0.0f);  // [sem: _3__36__0__0__g_blade_sampleLod]
+  _38 = __3__36__0__0__g_blade.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_28, _33), 0.0f);  // [sem: _3__36__0__0__g_blade_sampleLod]
+  // RenoDX: >>> [Patch: LensFlareSlowExposure] [Version: 1.16.00]
+  // Description: Perceptual auto exposure routes both flare-normalization reads through the slow exposure value to prevent pumping; vanilla auto exposure keeps both native reads unchanged.
+  float _renodxLensFlareExposure = (IMPROVED_AUTO_EXPOSURE >= 1) ? max(_exposure4.z, 0.001f) : _exposure0.y;
+  _56 = (_lensFlareColorScale * 8.0f) * select((_lensFlareColorScale < 1.0001f), 1.0f, ((max(0.01f, min(1.0f, _renodxLensFlareExposure)) * 3.0f) + (1.0f / min(max(0.5f, _renodxLensFlareExposure), 10.0f))));
+  // RenoDX: <<< [Patch: LensFlareSlowExposure]
+  _57 = _lensFlareColorScale * 0.5f;
+  // RenoDX: >>> [Patch: LensFlareStrength] [Version: 1.16.00]
+  // Description: Applies one normalized user strength to the completed RGB flare, preserving the native halo-to-blade balance; a value of 1 leaves every native channel unchanged.
+  float _renodxLensFlareStrength = LENS_FLARE_STRENGTH;
+  SV_Target.x = (exp2(log2((_56 * _12.x) + (_57 * (((_29.x + _24.x) + _34.x) + _38.x))))) * _renodxLensFlareStrength;
+  SV_Target.y = (exp2(log2((_56 * _12.y) + (_57 * (((_29.y + _24.y) + _34.y) + _38.y))))) * _renodxLensFlareStrength;
+  SV_Target.z = (exp2(log2((_56 * _12.z) + (_57 * (((_29.z + _24.z) + _34.z) + _38.z))))) * _renodxLensFlareStrength;
+  // RenoDX: <<< [Patch: LensFlareStrength]
   return SV_Target;
 }

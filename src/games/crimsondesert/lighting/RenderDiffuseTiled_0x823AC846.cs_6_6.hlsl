@@ -1,3 +1,9 @@
+// RenoDX: >>> [Patch: RenoDXDependencyBindings] [Version: 1.16.00]
+// Description: Imports the shared options and helpers used by this shader's RenoDX patches. This dependency-only prefix adds no native executable statement; removing it restores the native shader body byte-for-byte.
+#include "../shared.h"
+#include "foliage_common.hlsli"
+// RenoDX: <<< [Patch: RenoDXDependencyBindings]
+
 Texture2D<float4> __3__36__0__0__g_puddleMask : register(t140, space36);
 
 Texture2D<float4> __3__36__0__0__g_climateSandTex : register(t141, space36);
@@ -1465,11 +1471,8 @@ void main(
     _284 = saturate((half)(_154 * _154));  // [sem: expr_sat]
     _285 = saturate((half)(_158 * _158));  // [sem: expr_sat]
     _286 = saturate((half)(_163 * _163));  // [sem: expr_sat]
-    // [sem: expr_sat]
     _302 = saturate((half)(((half)(((half)(_285 * 0.3395996h)) + ((half)(_284 * 0.61328125h)))) + ((half)(_286 * 0.04736328h))));
-    // [sem: expr_sat]
     _303 = saturate((half)(((half)(((half)(_285 * 0.9165039h)) + ((half)(_284 * 0.07019043h)))) + ((half)(_286 * 0.013450623h))));
-    // [sem: expr_sat]
     _304 = saturate((half)(((half)(((half)(_285 * 0.109558105h)) + ((half)(_284 * 0.020614624h)))) + ((half)(_286 * 0.8696289h))));
     _305 = (_112 == 24);
     _306 = (_112 == 29);
@@ -1736,6 +1739,27 @@ void main(
       _1143 = _303;
       _1144 = _304;
     }
+    // RenoDX: >>> [Patch: FoliageColorCorrect] [Version: 1.16.00]
+    // Description: Applies RenoDX foliage color shaping to foliage stencil materials (stencil ids
+    //              12..18) at the material base-color stage, where the shader has just resolved the
+    //              albedo it will light. Vanilla foliage albedo reads flat and yellow-green, so the
+    //              helper re-balances hue and saturation; the shadow-map visibility term from
+    //              g_sceneShadowColor keeps shadowed foliage off the fully sunlit shaping curve. This
+    //              lower-lighting variant of the shader also rebuilds a temporally blended
+    //              diffuse-cache color further down; that cache is deliberately left native, because
+    //              correcting it as well makes the correction accumulate across frames and produces
+    //              blocky patches. Gated by FOLIAGE_COLOR_CORRECT; at 0 the block does not execute.
+    if (FOLIAGE_COLOR_CORRECT > 0.0f && ((uint)(_112 - 12) < 7u)) {
+      float3 _rndx_fcBaseColor = float3(float(_1142), float(_1143), float(_1144));
+      half4 _rndx_fcShadow = __3__36__0__0__g_sceneShadowColor.Load(int3(_94, _96, 0));
+      float _rndx_fcShadowVis = saturate(dot(float3(_rndx_fcShadow.xyz), float3(0.2126f, 0.7152f, 0.0722f)));
+      float3 _rndx_fcCorrected = FoliageColorCorrect(_rndx_fcBaseColor, _sunDirection.xyz, _rndx_fcShadowVis, float3(1.0f, 1.0f, 1.0f));
+      float3 _rndx_fscColor = FoliageSelectiveColor(_rndx_fcCorrected);
+      _1142 = half(_rndx_fscColor.x);
+      _1143 = half(_rndx_fscColor.y);
+      _1144 = half(_rndx_fscColor.z);
+    }
+    // RenoDX: <<< [Patch: FoliageColorCorrect]
     _1145 = _1110 * _1106;
     _1146 = -0.0f - _1145;
     _1147 = _1110 * _1107;
@@ -1990,7 +2014,6 @@ void main(
     _1760 = __3__36__0__0__g_diffuseResultPrev.Load(int3(_1754, _1250, 0));  // [sem: _3__36__0__0__g_diffuseResultPrev_load]
     _1765 = __3__36__0__0__g_diffuseResultPrev.Load(int3(_1249, _1250, 0));  // [sem: _3__36__0__0__g_diffuseResultPrev_load]
     _1770 = dot(float4(_1710, _1711, _1712, _1713), float4(1.0f, 1.0f, 1.0f, 1.0f));
-    // [sem: expr_sat]
     _1779 = saturate(dot(float4(_1710, _1711, _1712, _1713), float4(float(_1749.w), float(_1755.w), float(_1760.w), float(_1765.w))) * (1.0f / max(1.0f, _1770)));
     _1784 = sqrt((_1225 * _1225) + (_1224 * _1224)) * 50.0f;
     if (_1372) {
@@ -2063,7 +2086,6 @@ void main(
     _1974 = (((_1962 * _1948) + -0.04f) * _1956) + 0.04f;
     _1975 = select(_1112, 1.0f, ((((float(_1023.y) * _913) + (float(_1016.y) * _912)) + (float(_1031.y) * _914)) + (float(_1039.y) * _915)));
     if (!_1112) {
-      // [sem: expr_sat]
       _1983 = saturate((((1.0f - (float(_1016.x) * _912)) - (float(_1023.x) * _913)) - (float(_1031.x) * _914)) - (float(_1039.x) * _915));
     } else {
       _1983 = 1.0f;  // [sem: expr_sat]
@@ -2125,7 +2147,6 @@ void main(
     _2083 = float(_2004);
     _2085 = _cavityParams.y;
     _2088 = min(max((_2085 + -1.0f), 0.0f), 2.0f);
-    // [sem: expr_sat]
     _2114 = saturate(saturate(1.0f - (((_2083 * _116) / max(0.001f, _1152)) * 0.001f)) * 1.25f) * saturate(((((-0.05f - (_2088 * 0.075f)) + max(0.02f, _2005)) + (saturate(_116 * 0.025f) * 0.1f)) * min(max((_116 + 1.0f), 5.0f), 50.0f)) * (1.0f - (saturate(_2083) * 0.75f)));
     if (_112 == 64) {
       _2123 = ((saturate(_116 * 0.25f) * (_2114 + -0.39990234f)) + 0.39990234f);
@@ -2148,7 +2169,6 @@ void main(
     }
     _2146 = _lightingParams.y;
     _2150 = saturate(_116 * 0.0625f);  // [sem: expr_sat]
-    // [sem: expr_sat]
     _2154 = saturate(1.0f - (select((_2146 == 0.0f), 0.0f, _2144) * _2150)) * saturate(sqrt((_2068 * _2068) + (_2067 * _2067)));
     bool __defer_2143_2162 = false;
     if ((uint)_112 > (uint)50) {
@@ -2232,16 +2252,11 @@ void main(
       if (_306) {
         _2344 = _bufferSizeAndInvSize.w;
         _2347 = _bufferSizeAndInvSize.z;
-        // [sem: _3__36__0__0__g_stencilPrev_gather]
         _2363 = __3__36__0__0__g_stencilPrev.GatherRed(__3__40__0__0__g_samplerPoint, float2(((_2332 + 0.5f) * _2347), ((_2333 + 0.5f) * _2344)));
         _2370 = mad(_2363.w, 16777216, mad(_2363.z, 65536, mad(_2363.y, 256, _2363.x)));
-        // [sem: expr_sat]
         _2399 = saturate(((float)((bool)(and(((uint)(_2370 & 24) > (uint)23), ((_2370 & 127) != 24))))) * saturate((_2200 * _1568) * _2340));
-        // [sem: expr_sat]
         _2400 = saturate(((float)((bool)(and(((uint)(_2370 & 6144) > (uint)5888), ((_2370 & 32512) != 6144))))) * saturate((_2201 * _1569) * _2341));
-        // [sem: expr_sat]
         _2401 = saturate(((float)((bool)(and(((uint)(_2370 & 1572864) > (uint)1507328), ((_2370 & 8323072) != 1572864))))) * saturate((_2202 * _1570) * _2339));
-        // [sem: expr_sat]
         _2402 = saturate(((float)((bool)(and(((uint)(_2370 & 402653184) > (uint)385875968), ((_2370 & 2130706432) != 402653184))))) * saturate((_2203 * _1571) * _2338));
         _2426 = max(saturate(min(max(((_1139 / ((_624 * 0.005f) + 1.0f)) + (_2154 * 500.0f)), 0.03125f), 0.5f) + _2315), saturate(1.0f - dot(float4(_2399, _2400, _2401, _2402), float4(1.0f, 1.0f, 1.0f, 1.0f))));
         _2427 = _2330;
@@ -2331,7 +2346,6 @@ void main(
       _2683 = _1973;
       _2684 = _1974;
     }
-    // [sem: _3__36__0__0__g_iblBrdfLookup_sampleLod]
     _2689 = __3__36__0__0__g_iblBrdfLookup.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(min(0.99f, _1152), (1.0f - _2653)), 0.0f);
     _2700 = select(or(_2654, _1112), 1.0f, _2676) * _1878;
     if ((uint)_1371 > (uint)16) {
@@ -2383,7 +2397,6 @@ void main(
                   _2774 = _climateTextureSize.y;
                   _2780 = _climateTextureOnePixelMeter.x;
                   _2781 = _climateTextureOnePixelMeter.y;
-                  // [sem: _3__36__0__0__g_climateSandTex_sampleLod]
                   _2792 = __3__36__0__0__g_climateSandTex.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((((float)((int)((int)(_2773) >> 1))) + ((_2733 + _1106) / _2780)) / ((float)((int)(_2773)))), (1.0f - ((((float)((int)((int)(_2774) >> 1))) + ((_2735 + _1108) / _2781)) / ((float)((int)(_2774)))))), 0.0f);
                   _2798 = _2792.x;  // [sem: _3__36__0__0__g_climateSandTex_sampleLod_derived]
                   _2799 = _2792.y;  // [sem: _3__36__0__0__g_climateSandTex_sampleLod_derived]
@@ -2416,7 +2429,6 @@ void main(
                       _2870 = _2824;
                       _2871 = _2825;
                       _2872 = _2826;
-                      // [sem: _2867_sat]
                       _2873 = ((((_2847 * 2.0f) * max((_2831 * _2740.x), min((_2811 * ((_2740.x * 7.0f) + 3.0f)), (_2847 * 40.0f)))) + (((_2836 * 10.0f) * _2811) * saturate((0.5f - _2801) * 2.0f))) * _2808);
                     }
                   } else {
@@ -2643,7 +2655,6 @@ void main(
     } else {
       _3178 = ((exp2(log2(saturate((_3155 - _3134) / (_3155 + 1.0f))) * 0.2f) * 0.4921875f) + 0.00390625f);
     }
-    // [sem: _3__36__0__0__g_texNetDensity_sampleLod]
     _3182 = __3__36__0__0__g_texNetDensity.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((exp2(log2(saturate((_3140 + -16.0f) / (_3136 + -32.0f))) * 0.5f) * 0.96875f) + 0.015625f), _3178), 0.0f);
     _3186 = _rayleighScatteringColor;
     _3199 = _mieAerosolDensity;
@@ -2746,9 +2757,17 @@ void main(
       _3408 = _3404;
     }
     _3409 = _3326 * _3113;
-    _3410 = (((_3307 * 0.61312f) + (_3308 * 0.33951f)) + (_3309 * 0.04737f)) * _3409;
-    _3411 = (((_3307 * 0.0702f) + (_3308 * 0.91636f)) + (_3309 * 0.01345f)) * _3409;
-    _3412 = (((_3307 * 0.02062f) + (_3308 * 0.10958f)) + (_3309 * 0.8698f)) * _3409;
+    // RenoDX: >>> [Patch: DirectLightMatrixFix] [Version: 1.16.00]
+    // Description: The game converts the direct beam's transmittance to working space a second time
+    //              here: _3307/_3308/_3309 are already the working-space result of that same matrix
+    //              applied to the exp2 transmittance triple, scaled by the cloud blend. The matrix
+    //              has unit row sums, so applying it twice preserves luminance and only desaturates,
+    //              most visibly at low sun where the beam is strongly tinted. On uses the single
+    //              conversion so low-sun light keeps the colour of the sky it arrives through.
+    _3410 = (DIRECT_LIGHT_MATRIX_FIX != 0.f) ? (_3307 * _3409) : ((((_3307 * 0.61312f) + (_3308 * 0.33951f)) + (_3309 * 0.04737f)) * _3409);
+    _3411 = (DIRECT_LIGHT_MATRIX_FIX != 0.f) ? (_3308 * _3409) : ((((_3307 * 0.0702f) + (_3308 * 0.91636f)) + (_3309 * 0.01345f)) * _3409);
+    _3412 = (DIRECT_LIGHT_MATRIX_FIX != 0.f) ? (_3309 * _3409) : ((((_3307 * 0.02062f) + (_3308 * 0.10958f)) + (_3309 * 0.8698f)) * _3409);
+    // RenoDX: <<< [Patch: DirectLightMatrixFix]
     _3413 = _3406 - _1145;
     _3414 = _3407 - _1147;
     _3415 = _3408 - _1149;
@@ -2773,7 +2792,6 @@ void main(
     _3442 = _3441 * _3441;
     _3447 = 1.0f - _3424;
     _3448 = _3447 * _3447;
-    // [sem: expr_sat]
     _3476 = saturate((_3432 * 0.31830987f) * ((((((1.0f - ((_3442 * _3442) * (_3441 * 0.75f))) * (1.0f - ((_3448 * _3448) * (_3447 * 0.75f)))) - _3440) * saturate((_3435 * 2.2f) + -0.5f)) + _3440) + ((exp2(-0.0f - (max(((_3435 * 73.2f) + -21.2f), 8.9f) * sqrt(_3426))) * _3429) * ((((_3435 * 34.5f) + -59.0f) * _3435) + 24.5f))));
     _3477 = (_3361 == 108);
     _3478 = _3361 & 126;
@@ -2871,6 +2889,29 @@ void main(
     _3635 = (_3629 * _3410) + (_1936 * _1878);
     _3636 = (_3630 * _3411) + (_1937 * _1878);
     _3637 = (_3631 * _3412) + (_1938 * _1878);
+    // RenoDX: >>> [Patch: FoliageTransmission] [Version: 2.06.00]
+    // Description: Thin leaves and grass (stencil ids 12..18) let part of the sun or moon light through
+    //              to the side the camera sees. The game gives foliage only a soft back-light term that
+    //              ignores where the camera is, so plants seen against a low sun look no brighter than
+    //              with the sun behind the viewer. This adds the light scattered forward through the leaf
+    //              toward the camera, scaled by the scene shadow and the light colour, so it appears only
+    //              where the light reaches the plant and is zero once the light is beside or behind the
+    //              camera. The helper caps it so the front lobe, the game's back-light term and this
+    //              together never exceed what a white surface facing the light returns. The sums below
+    //              are direct diffuse light before the surface colour, which the game applies later.
+    if (FOLIAGE_TRANSMISSION > 0.0f && ((uint)(_112 - 12) < 7u)) {
+      float3 _rndx_ft = FoliageTransmission(
+          float3(_1146, _1148, _1150),
+          float3(_3406, _3407, _3408),
+          float3(_3348, _3349, _3350),
+          _3421,
+          float3(_2979, _2980, _2981),
+          float3(_3410, _3411, _3412));
+      _3635 += _rndx_ft.x;
+      _3636 += _rndx_ft.y;
+      _3637 += _rndx_ft.z;
+    }
+    // RenoDX: <<< [Patch: FoliageTransmission]
     _3639 = _frameNumber.x;
     _3640 = (uint)((uint)(_3639)) * (uint)(13);
     [branch]
@@ -3044,7 +3085,6 @@ void main(
         _4073 = min(60000.0f, ((_4064 * (_4054 / _4060)) + (_3984 * (_3974 / _3980))));
         [branch]
         if (_4040 < 1.0f) {
-          // [sem: _3__36__0__0__g_glareSourceSpecularPrev_sampleLod]
           _4078 = __3__36__0__0__g_glareSourceSpecularPrev.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_4027, _4028), 0.0f);
           _4085 = min(0.0f, (-0.0f - _4078.x));  // [sem: _3__36__0__0__g_glareSourceSpecularPrev_sampleLod_derived]
           _4086 = min(0.0f, (-0.0f - _4078.y));  // [sem: _3__36__0__0__g_glareSourceSpecularPrev_sampleLod_derived]
@@ -3132,6 +3172,26 @@ void main(
         _4196 = _4175;
         _4197 = _4176;
       }
+      // RenoDX: >>> [Patch: FoliageFinalAO] [Version: 1.16.00]
+      // Description: Applies RenoDX foliage ambient-occlusion darkening to the final direct-lit scene
+      //              color for foliage stencil materials (stencil ids 12..18). Vanilla leaves the
+      //              direct sun contribution on foliage almost entirely unoccluded, so dense canopies
+      //              read flat and over-bright. The occlusion factor is rebuilt from the shader's own
+      //              blended multi-tap AO accumulator (which stores occlusion, hence the 1 - x), and
+      //              is blended in proportionally to how directly lit the pixel is, taken from the
+      //              shadow-map colour, so already shadowed foliage is not darkened twice. Gated by
+      //              FOLIAGE_AO_STRENGTH; at 0 the block does not execute, and the lerp keeps the
+      //              multiplier at exactly 1.0 for fully shadowed pixels.
+      if (FOLIAGE_AO_STRENGTH > 0.0f && ((uint)(_112 - 12) < 7u)) {
+        half4 _rndx_shadow = __3__36__0__0__g_sceneShadowColor.Load(int3(_94, _96, 0));
+        float _rndx_directRatio = saturate(dot(float3(_rndx_shadow.xyz), float3(0.333f, 0.333f, 0.333f)));
+        float _rndx_sceneAO = saturate(1.0f - _1983);
+        float _rndx_ao = lerp(1.0f, _rndx_sceneAO, _rndx_directRatio * FOLIAGE_AO_STRENGTH);
+        _4195 *= _rndx_ao;
+        _4196 *= _rndx_ao;
+        _4197 *= _rndx_ao;
+      }
+      // RenoDX: <<< [Patch: FoliageFinalAO]
       __3__38__0__1__g_sceneColorUAV[int2(_94, _96)] = float4(_4195, _4196, _4197, 1.0f);
     }
   }

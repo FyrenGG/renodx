@@ -12,9 +12,11 @@
 
 #include <d3d12.h>
 #include <deps/imgui/imgui.h>
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <include/reshade.hpp>
 #include <mutex>
 #include <span>
@@ -45,6 +47,26 @@ ShaderInjectData shader_injection;
 
 bool last_is_hdr = false;
 float hdr_settings_toggle = 0.f;
+
+float WithNightField(uint32_t shift, uint32_t mask, uint32_t value) {
+  return std::bit_cast<float>((CUSTOM_FLAGS3_AS_UINT & ~(mask << shift)) | (value << shift));
+}
+
+float PackNightStrength(float value) {
+  // Zero in the strength field means the full released curve. Keep its original master bit.
+  const float strength = std::clamp(value, 0.f, 1.f);
+  shader_injection.custom_flags_3 = WithNightField(NIGHT_STRENGTH_SHIFT, NIGHT_STRENGTH_MASK,
+                                                   static_cast<uint32_t>(std::lround((1.f - strength) * 100.f)));
+  const uint32_t flags = CUSTOM_FLAGS_AS_UINT;
+  return std::bit_cast<float>(strength > 0.f ? flags | CUSTOM_FLAGS__NIGHT_SKY_ATTENUATION
+                                            : flags & ~CUSTOM_FLAGS__NIGHT_SKY_ATTENUATION);
+}
+
+float PackNightSkylight(float percent, uint32_t shift) {
+  // At 10% the probe uses the full sky curve. At sqrt(0.1) it uses half the darkening in stops.
+  const float relief = std::log10(std::clamp(percent, 10.f, 100.f) / 10.f);
+  return WithNightField(shift, NIGHT_SKYLIGHT_MASK, static_cast<uint32_t>(std::lround(relief * 500.f)));
+}
 
 bool debug = false;
 
@@ -2206,18 +2228,49 @@ renodx::utils::settings::Settings settings = {
     new renodx::utils::settings::Setting{
         .key = "NightSkyAttenuation",
         .binding = &shader_injection.custom_flags,
-        .value_type = renodx::utils::settings::SettingValueType::INTEGER,
         .default_value = 1.f,
-        .packed_values = {0u, CUSTOM_FLAGS__NIGHT_SKY_ATTENUATION},
         .can_reset = true,
         .label = "Darker Nights/Dawn/Dusk",
         .section = "Atmosphere / Weather",
-        .tooltip = "Reduces sky brightness at night and during dawn/dusk.\n"
-                   "Fixes the overly bright sky at 3-5am and after sunset.",
-        .labels = {"Off", "On"},
+        .tooltip = "Darkens the night and twilight sky, including haze seen over water. Lower the strength to reveal more cloud detail and light shafts.",
         .tint = rendering,
+        .max = 1.f,
+        .format = "%.2f",
+        .named_value = 0.f,
+        .named_format = "%.2f (Vanilla)",
+        .parse = PackNightStrength,
         .is_visible = []() { return current_settings_mode == rendering_group; },
         .changed_in = "2.06",
+    },
+    new renodx::utils::settings::Setting{
+        .key = "NightSkylightHDR",
+        .binding = &shader_injection.custom_flags_3,
+        .default_value = 10.f,
+        .label = "Night Skylight (HDR)",
+        .section = "Atmosphere / Weather",
+        .tooltip = "Sets how much skylight reaches shaded terrain at full night-darkening strength. Raise it to reveal more detail on shaded surfaces.",
+        .tint = rendering,
+        .min = 10.f,
+        .max = 100.f,
+        .format = "%.1f%%",
+        .is_enabled = []() { return NIGHT_SKY_ATTENUATION != 0.f; },
+        .parse = [](float value) { return PackNightSkylight(value, NIGHT_SKYLIGHT_HDR_SHIFT); },
+        .is_visible = []() { return current_settings_mode == rendering_group && last_is_hdr; },
+    },
+    new renodx::utils::settings::Setting{
+        .key = "NightSkylightSDR",
+        .binding = &shader_injection.custom_flags_3,
+        .default_value = 10.f,
+        .label = "Night Skylight (SDR)",
+        .section = "Atmosphere / Weather",
+        .tooltip = "Sets how much skylight reaches shaded terrain at full night-darkening strength. Raise it to reveal more detail on shaded surfaces.",
+        .tint = rendering,
+        .min = 10.f,
+        .max = 100.f,
+        .format = "%.1f%%",
+        .is_enabled = []() { return NIGHT_SKY_ATTENUATION != 0.f; },
+        .parse = [](float value) { return PackNightSkylight(value, NIGHT_SKYLIGHT_SDR_SHIFT); },
+        .is_visible = []() { return current_settings_mode == rendering_group && !last_is_hdr; },
     },
     new renodx::utils::settings::Setting{
         .key = "SnowFogFix",
@@ -3829,6 +3882,12 @@ void OnInitSwapchain(reshade::api::swapchain* swapchain, bool resize) {
   debug_log::LogSwapchain(swapchain, resize);
 
   last_is_hdr = renodx::utils::swapchain::IsHDRColorSpace(swapchain);
+  {
+    const std::unique_lock lock(renodx::utils::mutex::global_mutex);
+    const uint32_t flags = CUSTOM_FLAGS3_AS_UINT;
+    shader_injection.custom_flags_3 = std::bit_cast<float>(last_is_hdr ? flags | CUSTOM_FLAGS3__NATIVE_HDR
+                                                                       : flags & ~CUSTOM_FLAGS3__NATIVE_HDR);
+  }
 
   hdr_settings_toggle = last_is_hdr ? 1.f : 0.f;
   renodx::utils::settings::UpdateSetting("SDRHDRToggle", hdr_settings_toggle);

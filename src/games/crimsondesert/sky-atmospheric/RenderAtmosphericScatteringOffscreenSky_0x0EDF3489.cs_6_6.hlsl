@@ -9170,22 +9170,13 @@ void main(
     _10510 *= _energyAtten;
   }
   // RenoDX: <<< [Patch: DawnDuskImprovements]
-  // RenoDX: >>> [Patch: NightSkyAttenuation] [Version: 1.13.00]
-  // Description: Multiplies the final inscatter RGB by a sun-elevation brightness ramp as the last
-  //              step before the UAV write (extinction untouched): 10% brightness while the sun is
-  //              below ~+5 deg (0.087 rad), ramping to 100% by +10 deg (0.17 rad), unity above
-  //              (NightSkyAttenuation, sky_dawn_dusk_common.hlsli). Vanilla scattering brightens the
-  //              sky far too early (~3am-4:30am) and keeps it bright well after sunset; this keeps
-  //              nights genuinely dark. Gated by NIGHT_SKY_ATTENUATION (UI "Darker Nights/Dawn/Dusk
-  //             ", default On per the addon.cpp settings list); when Off the helper returns
-  //              exactly 1.0 and the multiplies are bit-exact no-ops.
-  // [NIGHT_SKY_ATTENUATION] Reduce sky brightness when sun is below horizon
-  {
-    float _nightSkyAtten = NightSkyAttenuation(_sunDirection.y);
-    _10508 *= _nightSkyAtten;
-    _10509 *= _nightSkyAtten;
-    _10510 *= _nightSkyAtten;
-  }
+  // RenoDX: >>> [Patch: NightSkyAttenuation] [Version: 2.06.01]
+  // Description: Apply the night curve to indirect skylight. The active output's
+  // Night Skylight setting controls how much fill reaches surfaces in shadow.
+  float nightProbeAttenuation = NightProbeAttenuation(_sunDirection.y);
+  _10508 *= nightProbeAttenuation;
+  _10509 *= nightProbeAttenuation;
+  _10510 *= nightProbeAttenuation;
   // RenoDX: <<< [Patch: NightSkyAttenuation]
   __3__38__0__1__g_texSkyInscatterUAV[int2((int)(SV_DispatchThreadID.x), (int)(SV_DispatchThreadID.y))] = float4(_10508, _10509, _10510, 0.0f);
   __3__38__0__1__g_texSkyExtinctionUAV[int2((int)(SV_DispatchThreadID.x), (int)(SV_DispatchThreadID.y))] = float4(_10491, _10492, _10493, 1.0f);

@@ -90,6 +90,13 @@
 #define CUSTOM_FLAGS3__GI_SKY_SEARCH                    0b10u
 // Bounce Light History row, last choice: the stored sample count may reach 1023, the game's own cap, not 63.
 #define CUSTOM_FLAGS3__BOUNCE_HISTORY_LONG              0b100u
+// Night controls share the existing word to preserve constant-buffer and root-constant layouts.
+#define NIGHT_STRENGTH_SHIFT                            3u
+#define NIGHT_STRENGTH_MASK                             0x7fu
+#define NIGHT_SKYLIGHT_SDR_SHIFT                        10u
+#define NIGHT_SKYLIGHT_HDR_SHIFT                        19u
+#define NIGHT_SKYLIGHT_MASK                             0x1ffu
+#define CUSTOM_FLAGS3__NATIVE_HDR                       (1u << 28u)
 #define CUSTOM_FLAGS3                              shader_injection.custom_flags_3
 
 #ifdef __cplusplus

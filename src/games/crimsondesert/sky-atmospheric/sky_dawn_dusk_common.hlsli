@@ -14,29 +14,21 @@ float DawnDuskFactor(float sunElevation) {
 }
 
 // --- Night sky attenuation ---
-// The game's vanilla scattering produces bright skies too early (3am-4:30am)
-// and stays too bright after sunset. This attenuates inscatter energy when
-// the sun is below a threshold to keep the sky darker at night.
-//
-// Gated behind NIGHT_SKY_ATTENUATION flag.
-//
-// Sun elevation zones (radians):
-//   < 0.087 rad (< +5°)     = night/low twilight, 10% brightness
-//   0.087 to 0.17 rad       = twilight-to-day transition, 10% to 100%
-//   > 0.17 rad (> +10°)     = daytime, no attenuation
-//
-// Returns a multiplier for inscatter energy
-//
-// The night and twilight floors are the same value, so one constant covers both. For a distinct
-// pre-dawn floor, add a second constant and blend with smoothstep(0.0f, 0.087f, sunElevation).
-
-float NightSkyAttenuation(float sunElevation) {
+// Full strength leaves 10% of night inscatter below about five degrees of sun elevation
+// and returns to unity by ten degrees. Scale the reduction in exposure stops.
+float NightSkyAttenuation(float sunElevation, float strengthScale = 1.f) {
   if (NIGHT_SKY_ATTENUATION == 0.f) return 1.f;
+  uint reduction = (CUSTOM_FLAGS3_AS_UINT >> NIGHT_STRENGTH_SHIFT) & NIGHT_STRENGTH_MASK;
+  float strength = (1.f - float(reduction) / 100.f) * strengthScale;
+  float fullStrength = lerp(0.10f, 1.f, smoothstep(0.087f, 0.17f, sunElevation));
+  return strength == 1.f ? fullStrength : pow(fullStrength, strength);
+}
 
-  float minBrightness = 0.10f;
-  float twilightToDay = smoothstep(0.087f, 0.17f, sunElevation);
-
-  return lerp(minBrightness, 1.f, twilightToDay);
+float NightProbeAttenuation(float sunElevation) {
+  uint shift = (CUSTOM_FLAGS3_AS_UINT & CUSTOM_FLAGS3__NATIVE_HDR) != 0u
+                   ? NIGHT_SKYLIGHT_HDR_SHIFT : NIGHT_SKYLIGHT_SDR_SHIFT;
+  uint relief = (CUSTOM_FLAGS3_AS_UINT >> shift) & NIGHT_SKYLIGHT_MASK;
+  return NightSkyAttenuation(sunElevation, 1.f - float(relief) / 500.f);
 }
 
 float MiePhaseBoostedG(float baseG, float dawnDuskFactor) {

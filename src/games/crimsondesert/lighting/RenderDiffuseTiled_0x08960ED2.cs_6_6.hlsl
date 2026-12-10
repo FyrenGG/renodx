@@ -1,0 +1,4934 @@
+Texture2D<float4> __3__36__0__0__g_puddleMask : register(t140, space36);
+
+Texture2D<float4> __3__36__0__0__g_climateSandTex : register(t141, space36);
+
+Texture2D<uint16_t> __3__36__0__0__g_sceneDecalMask : register(t142, space36);
+
+Texture2D<float2> __3__36__0__0__g_texNetDensity : register(t40, space36);
+
+Texture3D<float> __3__36__0__0__g_texCloudVolumeShadow : register(t209, space36);
+
+Texture3D<float2> __3__36__0__0__g_hairDualScatteringLUT : register(t228, space36);
+
+Texture2D<float4> __3__36__0__0__g_blueNoise : register(t197, space36);
+
+Texture2D<float4> __3__36__0__0__g_character : register(t61, space36);
+
+Texture2D<float4> __3__36__0__0__g_specularResult : register(t160, space36);
+
+Texture2D<float2> __3__36__0__0__g_iblBrdfLookup : register(t155, space36);
+
+Texture2D<float2> __3__36__0__0__g_hairBrdfLookup : register(t162, space36);
+
+Texture2D<uint2> __3__36__0__0__g_stencilPrev : register(t72, space36);
+
+Texture2D<half4> __3__36__0__0__g_sceneDiffuse : register(t73, space36);
+
+Texture2D<half4> __3__36__0__0__g_diffuseResult : register(t74, space36);
+
+Texture2D<half4> __3__36__0__0__g_diffuseResultPrev : register(t178, space36);
+
+Texture2D<half4> __3__36__0__0__g_specularResultPrev : register(t75, space36);
+
+Texture2D<half2> __3__36__0__0__g_sceneAO : register(t76, space36);
+
+Texture2D<float> __3__36__0__0__g_specularSampleCountPrev : register(t77, space36);
+
+Texture2D<uint4> __3__36__0__0__g_baseColor : register(t25, space36);
+
+Texture2D<float4> __3__36__0__0__g_normal : register(t59, space36);
+
+Texture2D<float2> __3__36__0__0__g_velocity : register(t79, space36);
+
+Texture2D<uint> __3__36__0__0__g_sceneNormal : register(t64, space36);
+
+Texture2D<uint> __3__36__0__0__g_sceneNormalPrev : register(t80, space36);
+
+Texture2D<float> __3__36__0__0__g_depth : register(t62, space36);
+
+Texture2D<uint> __3__36__0__0__g_depthOpaque : register(t84, space36);
+
+Texture2D<uint> __3__36__0__0__g_depthOpaquePrev : register(t85, space36);
+
+Texture2D<uint2> __3__36__0__0__g_stencil : register(t66, space36);
+
+Texture2D<float4> __3__36__0__0__g_manyLightsMoments : register(t19, space36);
+
+Texture2D<float> __3__36__0__0__g_specularRayHitDistance : register(t86, space36);
+
+Texture2D<float> __3__36__0__0__g_caustic : register(t87, space36);
+
+Texture2D<uint> __3__36__0__0__g_tiledManyLightsMasks : register(t21, space36);
+
+ByteAddressBuffer __3__37__0__0__g_structureCounterBuffer : register(t25, space37);
+
+Texture2D<half4> __3__36__0__0__g_sceneShadowColor : register(t68, space36);
+
+Texture2D<float3> __3__36__0__0__g_glareSourceSpecularPrev : register(t93, space36);
+
+Texture2D<float3> __3__36__0__0__g_glareManyLightsSpecular : register(t94, space36);
+
+RWTexture2D<float4> __3__38__0__1__g_diffuseHalfPrevUAV : register(u44, space38);
+
+RWTexture2D<float4> __3__38__0__1__g_sceneColorUAV : register(u0, space38);
+
+RWTexture2D<half4> __3__38__0__1__g_sceneSpecularUAV : register(u11, space38);
+
+RWTexture2D<float3> __3__38__0__1__g_glareSourceSpecularUAV : register(u12, space38);
+
+RWTexture2D<half4> __3__38__0__1__g_diffuseResultUAV : register(u13, space38);
+
+RWTexture2D<half4> __3__38__0__1__g_specularResultUAV : register(u14, space38);
+
+RWTexture2D<float> __3__38__0__1__g_specularSampleCountUAV : register(u15, space38);
+
+RWTexture2D<half4> __3__38__0__1__g_sceneColorLightingOnlyForAwbUAV : register(u20, space38);
+
+cbuffer __3__35__0__0__SceneConstantBuffer : register(b36, space35) {
+  float4 _time;
+  float4 _timeNoScale;
+  uint4 _frameNumber;
+  float4 _screenSizeAndInvSize;
+  float4 _bufferSizeAndInvSize;
+  float4 _hiZUVScaleAndInvScale;
+  float4 _resolutionScale;
+  float4 _temporalReprojectionParams;
+  float4 _viewPos;
+  float4 _viewDir;
+  column_major float4x4 _viewProj;
+  column_major float4x4 _viewProjNoJitter;
+  column_major float4x4 _viewProjRelative;
+  column_major float4x4 _viewProjRelativeNoJitter;
+  column_major float4x4 _invViewProj;
+  column_major float4x4 _invViewProjRelative;
+  column_major float4x4 _invViewProjRelativeNoJitter;
+  column_major float4x4 _viewProjRelativeOrtho;
+  float4 _sunDirection;
+  float4 _moonDirection;
+  float4 _moonRight;
+  float4 _moonUp;
+  float4 _ssaoRandomDirection[16];
+  column_major float4x4 _view;
+  column_major float4x4 _viewRelative;
+  column_major float4x4 _viewRelativePrev;
+  column_major float4x4 _proj;
+  column_major float4x4 _projNoJitter;
+  float4 _viewPosPrev;
+  column_major float4x4 _viewProjNoJitterPrev;
+  column_major float4x4 _viewProjRelativePrev;
+  column_major float4x4 _viewProjRelativeNoJitterPrev;
+  column_major float4x4 _invViewProjPrev;
+  column_major float4x4 _invViewProjRelativePrev;
+  column_major float4x4 _projToPrevProj;
+  column_major float4x4 _projToPrevProjNoTranslation;
+  column_major float4x4 _viewProjectionTexScale;
+  float4 _temporalAAJitter;
+  float4 _temporalAAJitterParams;
+  float4 _frustumPlanes[6];
+  float4 _frustumPlanesPrev[6];
+  float4 _frustumCornerDirs[4];
+  float4 _screenPercentage;
+  float4 _nearFarProj;
+  float4 _renderingOriginPos;
+  float4 _renderingOriginPosPrev;
+  float4 _lodMaskRenderRate;
+  float4 _terrainNormalParams;
+  int4 _hiZMapInfo;
+  int4 _hiZMapInfoCurrent;
+  float4 _treeParams;
+  uint4 _clusterSize;
+  uint4 _globalLightParams;
+  float4 _bevelParams;
+  float4 _variableRateShadingParams;
+  float4 _cavityParams;
+  float4 _customRenderPassSizeInvSize;
+  uint4 _impostorParams;
+  float4 _clusterDecalSizeAndInvSize;
+  uint4 _globalWindParams;
+  float4 _windFluidVolumeParams;
+  float4 _windFluidTextureParams;
+  float4 _raytracingAccelerationStructureOrigin;
+  float4 _debugBaseColor;
+  float4 _debugNormal;
+  float4 _debugMaterial;
+  float4 _debugMultiplier;
+  half4 _debugBaseColor16;
+  half4 _debugNormal16;
+  half4 _debugMaterial16;
+  half4 _debugMultiplier16;
+  float4 _debugCursorWorldPos;
+  uint4 _debugRenderToggle01;
+  uint4 _debugTreeShapeVariation;
+  float4 _positionBasedDynamicsParameter;
+  float _effectiveMetallicForVelvet;
+  float _debugCharacterSnowRate;
+  uint _systemRandomSeed;
+  uint _skinnedMeshDebugFlag;
+  float4 _viewPosShifted;
+  float4 _viewPosShiftedPrev;
+  float4 _viewTileRelativePos;
+  float4 _viewTileRelativePosPrev;
+  int2 _viewTileIndex;
+  int2 _viewTileIndexPrev;
+  float4 _worldVolume;
+  float3 _diffViewPosAccurate;
+  uint _isPhotosensitiveMode_isAllolwBlood;
+  float _earthRadius;
+  float _scaleInTransition;
+  uint _sceneVisibilityLayerMask;
+  float _sceneConstantDummy;
+};
+
+cbuffer __3__35__0__0__ExposureConstantBuffer : register(b39, space35) {
+  float4 _exposure0 : packoffset(c000.x);
+  float4 _exposure1 : packoffset(c001.x);
+  float4 _exposure2 : packoffset(c002.x);
+  float4 _exposure3 : packoffset(c003.x);
+  float4 _exposure4 : packoffset(c004.x);
+};
+
+cbuffer __3__35__0__0__WeatherConstantBuffer : register(b49, space35) {
+  float _rain : packoffset(c000.x);
+  float _windSpeed : packoffset(c000.y);
+  float _puddleRate : packoffset(c000.z);
+  float _humidity : packoffset(c000.w);
+  float _puddleScale : packoffset(c001.x);
+  float2 _windDir : packoffset(c001.y);
+  float _snowAmount : packoffset(c001.w);
+  float _snowDetail : packoffset(c002.x);
+  float _iceRate : packoffset(c002.y);
+  float _snowRate : packoffset(c002.z);
+  uint _weatherCheckFlag : packoffset(c002.w);
+  float2 _climateTextureOnePixelMeter : packoffset(c003.x);
+  float2 _cloudScroll : packoffset(c003.z);
+  int2 _climateTextureSize : packoffset(c004.x);
+  float _heightScaleMin : packoffset(c004.z);
+  float _heightScaleMax : packoffset(c004.w);
+  float _temperatureSnowStart : packoffset(c005.x);
+  float _temperatureSnowEnd : packoffset(c005.y);
+  float _temperatureDeformableSnowStart : packoffset(c005.z);
+  float _tempeartureDeformableSnowEnd : packoffset(c005.w);
+  float _rainDropletAmount : packoffset(c006.x);
+  float _rainDropletRate : packoffset(c006.y);
+  float _puddleCloudAltitude : packoffset(c006.z);
+  float _puddleCloudThickenss : packoffset(c006.w);
+  float _windSpeedExceptAltitude : packoffset(c007.x);
+  float3 _weatherConstantBufferDummy : packoffset(c007.y);
+};
+
+cbuffer __3__35__0__0__AtmosphereConstantBuffer : register(b28, space35) {
+  float _sunLightIntensity : packoffset(c000.x);
+  float _sunLightPreset : packoffset(c000.y);
+  float _sunSizeAngle : packoffset(c000.z);
+  float _sunSizeAngleCosine : packoffset(c000.w);
+  float _sunDirY : packoffset(c001.x);
+  float _moonLightIntensity : packoffset(c001.y);
+  float _moonLightPreset : packoffset(c001.z);
+  float _moonSizeAngle : packoffset(c001.w);
+  float _moonSizeAngleCosine : packoffset(c002.x);
+  float _moonDirY : packoffset(c002.y);
+  float _earthAxisTilt : packoffset(c002.z);
+  float _latitude : packoffset(c002.w);
+  float _atmosphereSeaBaseline : packoffset(c003.x);
+  float _atmosphereThickness : packoffset(c003.y);
+  float _rayleighScaledHeight : packoffset(c003.z);
+  uint _rayleighScatteringColor : packoffset(c003.w);
+  float _mieScaledHeight : packoffset(c004.x);
+  float _mieAerosolDensity : packoffset(c004.y);
+  float _mieAerosolAbsorption : packoffset(c004.z);
+  float _miePhaseConst : packoffset(c004.w);
+  float _ozoneRatio : packoffset(c005.x);
+  float _directionalLightLuminanceScale : packoffset(c005.y);
+  float _distanceScale : packoffset(c005.z);
+  float _heightFogDensity : packoffset(c005.w);
+  float _heightFogBaseline : packoffset(c006.x);
+  float _heightFogFalloff : packoffset(c006.y);
+  float _heightFogScale : packoffset(c006.z);
+  float _cloudBaseDensity : packoffset(c006.w);
+  float _cloudBaseContrast : packoffset(c007.x);
+  float _cloudBaseScale : packoffset(c007.y);
+  float _cloudAlpha : packoffset(c007.z);
+  float _cloudScrollMultiplier : packoffset(c007.w);
+  float _cloudScatteringCoefficient : packoffset(c008.x);
+  float _cloudPhaseConstFront : packoffset(c008.y);
+  float _cloudPhaseConstBack : packoffset(c008.z);
+  float _cloudAltitude : packoffset(c008.w);
+  float _cloudThickness : packoffset(c009.x);
+  float _cloudVisibleRange : packoffset(c009.y);
+  float _cloudNear : packoffset(c009.z);
+  float _cloudFadeRange : packoffset(c009.w);
+  float _cloudDetailRatio : packoffset(c010.x);
+  float _cloudDetailScale : packoffset(c010.y);
+  float _cloudMultiRatio : packoffset(c010.z);
+  float _cloudBeerPowderRatio : packoffset(c010.w);
+  float _cloudCirrusAltitude : packoffset(c011.x);
+  float _cloudCirrusDensity : packoffset(c011.y);
+  float _cloudCirrusScale : packoffset(c011.z);
+  float _cloudCirrusWeightR : packoffset(c011.w);
+  float _cloudCirrusWeightG : packoffset(c012.x);
+  float _cloudCirrusWeightB : packoffset(c012.y);
+  float _cloudFlow : packoffset(c012.z);
+  float _cloudSeed : packoffset(c012.w);
+  float4 _volumeFogScatterColor : packoffset(c013.x);
+  float4 _mieScatterColor : packoffset(c014.x);
+  float _underwaterExtinctionStartDepth : packoffset(c015.x);
+  float _underwaterExtinctionEndDepth : packoffset(c015.y);
+  float _underwaterLightExtinction : packoffset(c015.z);
+  float _inverseExposureBoostMax : packoffset(c015.w);
+  float4 _underwatertExtinctionScale : packoffset(c016.x);
+  float4 _heightFogNoiseRange_reserved : packoffset(c017.x);
+};
+
+cbuffer __3__35__0__0__PrecomputedAmbientConstantBuffer : register(b29, space35) {
+  float4 _precomputedAmbient0 : packoffset(c000.x);
+  float4 _precomputedAmbient1 : packoffset(c001.x);
+  float4 _precomputedAmbient2 : packoffset(c002.x);
+  float4 _precomputedAmbient3 : packoffset(c003.x);
+  float4 _precomputedAmbient4 : packoffset(c004.x);
+  float4 _precomputedAmbient5 : packoffset(c005.x);
+  float4 _precomputedAmbient6 : packoffset(c006.x);
+  float4 _precomputedAmbient7 : packoffset(c007.x);
+  float4 _precomputedAmbients[56] : packoffset(c008.x);
+};
+
+cbuffer __3__35__0__0__TileConstantBuffer : register(b38, space35) {
+  struct {
+    uint4 g_tileIndex[4096];
+  } __3__35__0__0__TileConstantBuffer_view : packoffset(c000.x);
+
+  // Raw views preserve dynamic cbufferLoadLegacy.f32/i32 access.
+  float4 __3__35__0__0__TileConstantBuffer_raw[4096] : packoffset(c0);
+  uint4 __3__35__0__0__TileConstantBuffer_raw_uint[4096] : packoffset(c0);
+};
+
+cbuffer __3__35__0__0__EnvironmentLightingHistoryConstantBuffer : register(b35, space35) {
+  float4 _environmentLightingHistory[4] : packoffset(c000.x);
+};
+
+cbuffer __3__35__0__0__MaterialParameterPresetTableConstantBuffer : register(b32, space35) {
+  struct {
+    float4 _clothLightingCategory;
+    float4 _clothLightingParameter[8];
+    float4 _colorPresetInfo;
+    uint4 _colorPresetParameter[16];
+    float4 _debugOption;
+  } __3__35__0__0__MaterialParameterPresetTableConstantBuffer_view : packoffset(c000.x);
+
+  // Raw views preserve dynamic cbufferLoadLegacy.f32/i32 access.
+  float4 __3__35__0__0__MaterialParameterPresetTableConstantBuffer_raw[27] : packoffset(c0);
+  uint4 __3__35__0__0__MaterialParameterPresetTableConstantBuffer_raw_uint[27] : packoffset(c0);
+};
+
+cbuffer __3__1__0__0__WeatherShadingConstants : register(b1, space1) {
+  int4 _paramWeather : packoffset(c000.x);
+  float4 _paramShading : packoffset(c001.x);
+  int2 _readBackBufferSize : packoffset(c002.x);
+  float _readBackFieldSize : packoffset(c002.z);
+  int _enableSandAO : packoffset(c002.w);
+  float4 _blurSourceSize : packoffset(c003.x);
+  float4 _blurTargetSize : packoffset(c004.x);
+  float2 _paramGlobalSand : packoffset(c005.x);
+};
+
+cbuffer __3__1__0__0__RenderVoxelConstants : register(b0, space1) {
+  float4 _renderParams : packoffset(c000.x);
+  float4 _renderParams2 : packoffset(c001.x);
+  float4 _cubemapViewPosRelative : packoffset(c002.x);
+  float4 _lightingParams : packoffset(c003.x);
+  float4 _tiledRadianceCacheParams : packoffset(c004.x);
+  float _rtaoIntensity : packoffset(c005.x);
+  uint _enableSpecularBlur : packoffset(c005.y);
+  uint2 _glareSourceSpecularSize : packoffset(c005.z);
+  float _glareSourceSpecularHistoryWeight : packoffset(c006.x);
+};
+
+SamplerState __3__40__0__0__g_sampler : register(s1, space40);
+
+SamplerState __3__40__0__0__g_samplerClamp : register(s3, space40);
+
+SamplerState __3__40__0__0__g_samplerPoint : register(s4, space40);
+
+SamplerState __0__4__0__0__g_staticBilinearWrap : register(s0, space4);
+
+SamplerState __0__4__0__0__g_staticBilinearWrapUWClampV : register(s1, space4);
+
+SamplerState __0__4__0__0__g_staticBilinearClamp : register(s3, space4);
+
+// DXIL FirstbitHi: returns bit position counting from MSB (leading zeros count)
+uint firstbithigh_msb(int value) { return (value == 0) ? 0xFFFFFFFF : (31u - firstbithigh(value)); }
+uint firstbithigh_msb(uint value) { return (value == 0) ? 0xFFFFFFFF : (31u - firstbithigh(value)); }
+
+[numthreads(8, 8, 1)]
+void main(
+  uint3 SV_DispatchThreadID : SV_DispatchThreadID,
+  uint3 SV_GroupID : SV_GroupID,
+  uint3 SV_GroupThreadID : SV_GroupThreadID,
+  uint SV_GroupIndex : SV_GroupIndex
+) {
+  int _74;
+  int _75;
+  int4 _83;
+  int _84;
+  int _85;
+  int _86;
+  int _87;
+  int _93;
+  int _97;
+  uint _103;
+  uint _105;
+  float _106;
+  float _107;
+  float _108;
+  float _109;
+  float _111;
+  float _112;
+  float _113;
+  float _114;
+  float _116;
+  uint2 _119;
+  int _121;
+  float _123;
+  float _124;
+  float _125;
+  bool _130;
+  float _131;
+  float _132;
+  bool _133;
+  float _134;
+  bool _135;
+  float _136;
+  bool _137;
+  float _138;
+  bool _139;
+  half _280;
+  half _281;
+  half _282;
+  half _283;
+  half _284;
+  half _322;
+  half _323;
+  half _324;
+  half _325;
+  float _350;
+  float _351;
+  float _352;
+  bool _368;
+  float _450;
+  float _451;
+  float _452;
+  float _453;
+  float _487;
+  float _488;
+  float _489;
+  float _490;
+  int _496;
+  half _497;
+  float _498;
+  float _499;
+  float _500;
+  float _501;
+  float _529;
+  half _530;
+  float _539;
+  float _558;
+  float _559;
+  float _566;
+  float _567;
+  float _568;
+  float _569;
+  half _570;
+  float _572;
+  float _573;
+  float _574;
+  float _575;
+  half _576;
+  half _585;
+  float _607;
+  float _926;
+  float _940;
+  half _941;
+  float _942;
+  float _943;
+  float _944;
+  int _945;
+  float _946;
+  float _947;
+  float _948;
+  bool _972;
+  bool _973;
+  bool _976;
+  bool _977;
+  bool _978;
+  float _996;
+  float _1007;
+  float _1008;
+  half _1018;
+  half _1019;
+  half _1020;
+  half _1021;
+  half _1022;
+  float _1023;
+  float _1024;
+  float _1036;
+  bool _1059;
+  float _1068;
+  float _1109;
+  float _1110;
+  float _1201;
+  float _1279;
+  float _1460;
+  float _1461;
+  float _1462;
+  float _1463;
+  int _1464;
+  float _1627;
+  int _1628;
+  float _1685;
+  float _1725;
+  float _1812;
+  float _1813;
+  float _1814;
+  float _1815;
+  float _1817;
+  float _1818;
+  float _1819;
+  float _1820;
+  float _1824;
+  float _1825;
+  float _1826;
+  float _1827;
+  float _1828;
+  float _1854;
+  half _1880;
+  bool _1895;
+  half _1938;
+  int _1939;
+  float _1940;
+  float _1941;
+  float _1942;
+  float _1960;
+  float _2064;
+  float _2083;
+  float _2087;
+  float _2111;
+  float _2217;
+  bool _2218;
+  float _2219;
+  float _2236;
+  float _2245;
+  float _2262;
+  float _2377;
+  int _2378;
+  int _2379;
+  float _2380;
+  float _2381;
+  float _2382;
+  float _2383;
+  float _2545;
+  float _2546;
+  float _2547;
+  float _2548;
+  float _2629;
+  float _2642;
+  float _2643;
+  float _2644;
+  float _2698;
+  float _2699;
+  float _2763;
+  float _2764;
+  float _2765;
+  float _2834;
+  float _2835;
+  float _2836;
+  float _2851;
+  float _2852;
+  float _2853;
+  float _2854;
+  float _2855;
+  bool _2917;
+  bool _2918;
+  float _2956;
+  float _2957;
+  float _2958;
+  float _2959;
+  float _3025;
+  float _3028;
+  float _3029;
+  float _3030;
+  float _3031;
+  float _3066;
+  float _3067;
+  float _3068;
+  float _3083;
+  float _3084;
+  float _3085;
+  float _3086;
+  float _3115;
+  float _3116;
+  float _3117;
+  float _3118;
+  float _3119;
+  half _3126;
+  half _3127;
+  half _3128;
+  half _3129;
+  half _3130;
+  float _3131;
+  float _3137;
+  half _3138;
+  half _3139;
+  half _3140;
+  half _3141;
+  half _3142;
+  float _3143;
+  float _3144;
+  float _3145;
+  float _3146;
+  float _3147;
+  float _3148;
+  half _3185;
+  half _3186;
+  half _3187;
+  float _3202;
+  float _3203;
+  float _3204;
+  float _3228;
+  float _3262;
+  float _3286;
+  float _3351;
+  float _3449;
+  float _3450;
+  float _3451;
+  bool _3519;
+  bool _3540;
+  bool _3542;
+  bool _3543;
+  float _3566;
+  int _3567;
+  float _3568;
+  float _3569;
+  float _3570;
+  float _3571;
+  float _3618;
+  float _3619;
+  float _3656;
+  float _3663;
+  float _3664;
+  float _3665;
+  bool _3691;
+  bool _3694;
+  bool _3695;
+  float _3712;
+  float _3713;
+  float _3714;
+  float _3754;
+  float _3896;
+  float _4062;
+  float _4063;
+  float _4064;
+  float _4065;
+  float _4066;
+  float _4067;
+  float _4068;
+  float _4069;
+  float _4070;
+  float _4242;
+  float _4243;
+  float _4244;
+  float _4245;
+  float _4246;
+  float _4247;
+  float _4248;
+  float _4249;
+  float _4250;
+  float _4340;
+  float _4341;
+  float _4342;
+  float _4381;
+  float _4382;
+  float _4383;
+  float _4386;
+  float _4387;
+  float _4388;
+  float _4414;
+  float _4415;
+  float _4416;
+  float _4417;
+  float _4418;
+  float _4419;
+  float _4487;
+  float _4488;
+  float _4489;
+  float _4490;
+  float _4491;
+  float _4492;
+  float _4493;
+  float _4494;
+  float _4526;
+  float _4527;
+  float _4528;
+  float _4529;
+  float _4530;
+  float _4531;
+  float _4532;
+  float _4533;
+  float _4534;
+  float _4535;
+  float _4536;
+  float _4548;
+  float _4549;
+  float _4550;
+  float _4562;
+  float _4563;
+  float _4564;
+  float _4878;
+  float _4904;
+  float _4905;
+  float _4906;
+  float _4907;
+  float _4908;
+  float _4909;
+  float _4910;
+  float _4911;
+  float _4912;
+  float _4923;
+  float _4924;
+  float _4925;
+  float _4926;
+  float _4927;
+  float _4928;
+  float _4929;
+  float _4930;
+  float _4931;
+  float _4932;
+  float _4933;
+  float _4934;
+  float _4948;
+  float _4949;
+  float _5064;
+  float _5065;
+  float _5066;
+  float _5067;
+  float _5068;
+  float _5069;
+  float _5070;
+  float _5071;
+  float _5072;
+  float _5116;
+  float _5138;
+  half _5199;
+  float _5200;
+  float _5238;
+  float _5239;
+  float _5334;
+  float _5335;
+  float _5336;
+  bool _5363;
+  half _5364;
+  half _5365;
+  half _5366;
+  float _5428;
+  float _5429;
+  float _5430;
+  float _5469;
+  float _5470;
+  float _5471;
+  float _5514;
+  float _5515;
+  float _5516;
+  float _5673;
+  float _5674;
+  float _5675;
+  bool _5687;
+  float _5729;
+  float _5730;
+  float _5731;
+  float _5751;
+  float _5752;
+  float _5753;
+  float _5768;
+  float _5769;
+  float _5770;
+  float _5789;
+  float _5790;
+  float _5791;
+  bool _146;
+  uint4 _148;
+  float4 _154;
+  half _163;
+  half _167;
+  half _172;
+  half _176;
+  half _181;
+  half _185;
+  uint _188;
+  bool _189;
+  bool _190;
+  float _200;
+  float _201;
+  float _202;
+  float _204;
+  half _208;
+  half _209;
+  half _210;
+  int _211;
+  half _225;
+  half _226;
+  float _231;
+  float _232;
+  float _236;
+  float _238;
+  float _245;
+  float _246;
+  float _247;
+  float _249;
+  float _252;
+  float _253;
+  float _254;
+  float _255;
+  float _262;
+  float _263;
+  float _264;
+  half _286;
+  half _290;
+  half _291;
+  half _292;
+  half _308;
+  half _309;
+  half _310;
+  half4 _327;
+  float _331;
+  float _332;
+  float _333;
+  float _335;
+  bool _336;
+  half4 _339;
+  float4 _354;
+  bool _376;
+  float _377;
+  float _378;
+  float _379;
+  float _381;
+  float _383;
+  float _385;
+  float _386;
+  float _387;
+  float _388;
+  float _390;
+  float _391;
+  float _392;
+  float _393;
+  float _395;
+  float _396;
+  float _397;
+  float _398;
+  float _400;
+  float _401;
+  float _402;
+  float _403;
+  float _419;
+  float _420;
+  float _421;
+  float _422;
+  float _424;
+  float _425;
+  float _426;
+  float _427;
+  bool _430;
+  bool _431;
+  bool _433;
+  bool _437;
+  float4 _444;
+  uint _472;
+  int _474;
+  float4 _481;
+  float _482;
+  float _483;
+  float _492;
+  bool _503;
+  bool _504;
+  bool _505;
+  int _508;
+  float _511;
+  float _514;
+  float _542;
+  float _543;
+  float _545;
+  float _546;
+  float _547;
+  float _561;
+  float _578;
+  float _586;
+  float _587;
+  float _588;
+  float _589;
+  float _590;
+  float _591;
+  float _592;
+  float _594;
+  int _598;
+  int _602;
+  float _608;
+  float _612;
+  float _613;
+  float _614;
+  float _615;
+  float _619;
+  float _625;
+  float _627;
+  float _629;
+  float _631;
+  float _632;
+  float _634;
+  float _635;
+  float _636;
+  float _637;
+  float _641;
+  float _642;
+  float _653;
+  float _658;
+  float _659;
+  float _663;
+  float _664;
+  float _668;
+  float _680;
+  float _684;
+  float _706;
+  float _716;
+  float _717;
+  float _718;
+  float _727;
+  float2 _736;
+  float2 _739;
+  float2 _742;
+  float _747;
+  float _748;
+  float _749;
+  float _750;
+  float _751;
+  float _752;
+  float _753;
+  float _754;
+  float _755;
+  float _756;
+  float _757;
+  float _758;
+  float _759;
+  float _760;
+  float _761;
+  float _762;
+  float _763;
+  float _764;
+  float _774;
+  float _775;
+  float _776;
+  float _777;
+  float _778;
+  float _779;
+  float _787;
+  float _788;
+  float _789;
+  float _790;
+  float _792;
+  float _793;
+  float _794;
+  float _795;
+  float _796;
+  float _797;
+  float _798;
+  float _799;
+  float _809;
+  float _832;
+  float _836;
+  float _840;
+  float _858;
+  float _865;
+  float _866;
+  float _867;
+  float _876;
+  float _883;
+  float _890;
+  float _918;
+  float _919;
+  float _920;
+  float _921;
+  float _955;
+  float _956;
+  float _957;
+  half2 _959;
+  bool _964;
+  bool _969;
+  bool _983;
+  bool _984;
+  float _987;
+  bool _989;
+  bool _991;
+  uint _998;
+  half _1009;
+  bool _1013;
+  int _1025;
+  bool _1026;
+  bool _1027;
+  bool _1028;
+  float _1029;
+  float _1030;
+  float _1031;
+  float _1032;
+  float _1037;
+  int _1038;
+  bool _1039;
+  float _1070;
+  float _1071;
+  float _1072;
+  float _1074;
+  float _1075;
+  float _1076;
+  float _1078;
+  float _1079;
+  float _1080;
+  float _1082;
+  float _1083;
+  float _1084;
+  float _1096;
+  float2 _1103;
+  float _1112;
+  float _1114;
+  float _1115;
+  float _1116;
+  float _1117;
+  float _1118;
+  float _1126;
+  float _1128;
+  float _1129;
+  float _1132;
+  float _1133;
+  int _1136;
+  int _1137;
+  float _1138;
+  float _1139;
+  float _1142;
+  float _1143;
+  float _1144;
+  float _1145;
+  int4 _1148;
+  int _1171;
+  float _1192;
+  float _1193;
+  float _1194;
+  float _1196;
+  float _1197;
+  float _1198;
+  float _1207;
+  float _1208;
+  float _1209;
+  float _1210;
+  float _1211;
+  float _1212;
+  float _1216;
+  float _1233;
+  float _1234;
+  float _1237;
+  bool _1252;
+  float _1254;
+  float _1256;
+  bool _1260;
+  float _1263;
+  float _1264;
+  float _1265;
+  float _1285;
+  float _1287;
+  float _1292;
+  float _1293;
+  float _1294;
+  float _1295;
+  float _1296;
+  float _1297;
+  float _1298;
+  float _1299;
+  float _1301;
+  float _1314;
+  float _1315;
+  float _1316;
+  float _1317;
+  int _1319;
+  int _1320;
+  int _1321;
+  int _1322;
+  bool _1344;
+  int _1346;
+  bool _1348;
+  int _1350;
+  bool _1352;
+  int _1354;
+  bool _1356;
+  bool _1369;
+  bool _1371;
+  bool _1380;
+  bool _1402;
+  int4 _1466;
+  float _1485;
+  float _1486;
+  float _1487;
+  float _1489;
+  float _1494;
+  float _1509;
+  float _1510;
+  float _1511;
+  float _1513;
+  float _1518;
+  float _1533;
+  float _1534;
+  float _1535;
+  float _1537;
+  float _1542;
+  float _1557;
+  float _1558;
+  float _1559;
+  float _1561;
+  float _1566;
+  float _1569;
+  float _1586;
+  float _1587;
+  float _1588;
+  float _1589;
+  float _1594;
+  float _1596;
+  float _1598;
+  float _1600;
+  float _1602;
+  float _1603;
+  float _1604;
+  float _1605;
+  int _1608;
+  int _1609;
+  int _1617;
+  int _1619;
+  float _1630;
+  float _1632;
+  float _1635;
+  float _1638;
+  uint _1639;
+  half4 _1641;
+  uint _1646;
+  half4 _1647;
+  half4 _1652;
+  half4 _1657;
+  float _1662;
+  float _1671;
+  float _1676;
+  float _1687;
+  float _1689;
+  bool _1690;
+  float _1691;
+  float4 _1694;
+  float _1699;
+  float _1702;
+  float _1704;
+  float _1705;
+  float _1706;
+  float _1707;
+  float _1720;
+  float _1766;
+  float _1767;
+  float _1768;
+  float _1784;
+  float _1785;
+  float _1786;
+  float _1791;
+  float _1807;
+  float _1835;
+  float _1836;
+  float _1837;
+  float _1845;
+  float _1846;
+  float _1847;
+  float _1855;
+  float _1861;
+  float _1871;
+  float _1872;
+  float _1873;
+  float _1875;
+  float _1881;
+  bool _1887;
+  bool _1897;
+  half _1900;
+  uint _1923;
+  int _1925;
+  float4 _1932;
+  float _1933;
+  float _1934;
+  float _1943;
+  float _1944;
+  float _1948;
+  float _1951;
+  float _1963;
+  float _1964;
+  float _1966;
+  float _1967;
+  float _1968;
+  float _1970;
+  float _1971;
+  float _1972;
+  float _1974;
+  float _1975;
+  float _1976;
+  float _1978;
+  float _1979;
+  float _1980;
+  float _1982;
+  float _1986;
+  float _1990;
+  float _1992;
+  float _2000;
+  float _2001;
+  float _2002;
+  float _2003;
+  float _2004;
+  float _2005;
+  float _2006;
+  float _2013;
+  int _2015;
+  bool _2018;
+  float _2020;
+  float _2021;
+  float _2022;
+  float _2023;
+  float _2024;
+  float _2026;
+  float _2029;
+  float _2055;
+  float _2066;
+  float _2072;
+  float _2089;
+  float _2093;
+  float _2097;
+  float _2112;
+  float _2113;
+  float _2126;
+  float _2127;
+  float _2128;
+  float _2129;
+  float _2146;
+  float _2147;
+  float _2148;
+  float _2149;
+  float _2169;
+  float _2185;
+  float _2187;
+  float _2203;
+  float _2220;
+  float _2221;
+  bool _2223;
+  float _2241;
+  float _2255;
+  float _2263;
+  int _2264;
+  bool _2265;
+  float _2272;
+  float _2273;
+  float _2276;
+  float _2277;
+  int _2280;
+  int _2281;
+  float _2282;
+  float _2283;
+  float _2284;
+  float _2285;
+  float _2286;
+  float _2287;
+  float _2288;
+  float _2289;
+  float _2290;
+  float _2291;
+  float _2294;
+  float _2297;
+  int4 _2313;
+  int _2320;
+  float _2349;
+  float _2350;
+  float _2351;
+  float _2352;
+  uint _2384;
+  half4 _2386;
+  float _2399;
+  uint _2405;
+  half4 _2406;
+  float _2419;
+  half4 _2429;
+  float _2442;
+  half4 _2452;
+  float _2465;
+  float _2483;
+  float _2484;
+  float _2485;
+  float _2494;
+  float _2503;
+  float _2504;
+  float _2506;
+  float _2513;
+  float _2551;
+  float _2553;
+  float _2560;
+  float _2564;
+  float _2565;
+  float _2572;
+  float _2580;
+  float _2590;
+  float _2591;
+  float _2592;
+  float _2604;
+  float _2609;
+  bool _2610;
+  int _2612;
+  float _2619;
+  float _2631;
+  bool _2632;
+  float _2633;
+  float _2634;
+  float _2635;
+  float _2636;
+  float _2646;
+  float _2647;
+  float _2648;
+  bool _2650;
+  float _2651;
+  float _2652;
+  float _2653;
+  float2 _2668;
+  float2 _2674;
+  float _2681;
+  float _2682;
+  float _2684;
+  float _2692;
+  float _2694;
+  float _2701;
+  float _2704;
+  float _2705;
+  float _2707;
+  float _2712;
+  float _2713;
+  float _2714;
+  float _2715;
+  float _2716;
+  float _2717;
+  float4 _2722;
+  float _2726;
+  float _2727;
+  float _2728;
+  float _2730;
+  float _2734;
+  float _2735;
+  float _2736;
+  float _2738;
+  float2 _2751;
+  float _2758;
+  float _2771;
+  float2 _2776;
+  float2 _2781;
+  float _2785;
+  float _2787;
+  float _2804;
+  float _2808;
+  float _2809;
+  float _2810;
+  float _2817;
+  float2 _2841;
+  float _2858;
+  float _2865;
+  float _2866;
+  float _2867;
+  float _2888;
+  float _2890;
+  float _2891;
+  float _2892;
+  float4 _2898;
+  int _2922;
+  bool _2928;
+  int _2931;
+  int _2932;
+  float _2938;
+  float _2939;
+  float4 _2950;
+  float _2961;
+  float _2963;
+  float _2966;
+  float _2969;
+  float _2982;
+  float _2983;
+  float _2984;
+  float _2989;
+  int _2991;
+  float _2994;
+  float _3005;
+  float _3023;
+  float _3035;
+  bool _3036;
+  float _3039;
+  float _3087;
+  float _3088;
+  float _3089;
+  float _3094;
+  float _3097;
+  float _3104;
+  float _3105;
+  half4 _3150;
+  uint _3157;
+  float _3173;
+  float _3174;
+  float _3175;
+  float _3177;
+  float _3189;
+  bool _3190;
+  float _3193;
+  float _3196;
+  float _3197;
+  float _3199;
+  float _3200;
+  float _3207;
+  float _3211;
+  float _3213;
+  float _3217;
+  float _3219;
+  float _3220;
+  float _3223;
+  float _3230;
+  float _3235;
+  float _3237;
+  float _3245;
+  float _3247;
+  float _3251;
+  float _3253;
+  float _3254;
+  float _3257;
+  float _3264;
+  float _3269;
+  float _3271;
+  float _3277;
+  float _3278;
+  float _3279;
+  float _3280;
+  float _3288;
+  float _3290;
+  float _3291;
+  float _3292;
+  float _3293;
+  float _3294;
+  float _3295;
+  float _3296;
+  float _3302;
+  float _3307;
+  float _3309;
+  float _3313;
+  float _3321;
+  float _3328;
+  float2 _3356;
+  int _3360;
+  float _3373;
+  float _3374;
+  float _3378;
+  float _3380;
+  float _3396;
+  float _3397;
+  float _3398;
+  float _3414;
+  float _3416;
+  float _3422;
+  float _3430;
+  float _3434;
+  float _3437;
+  float _3443;
+  float _3462;
+  float _3463;
+  float _3471;
+  float _3473;
+  float _3480;
+  float _3481;
+  float _3482;
+  float _3483;
+  float _3499;
+  float _3500;
+  float _3501;
+  float _3503;
+  float _3505;
+  float _3507;
+  float _3508;
+  float _3509;
+  float _3510;
+  float _3511;
+  float _3512;
+  float _3513;
+  float _3521;
+  float _3522;
+  bool _3525;
+  bool _3528;
+  bool _3537;
+  float _3550;
+  float _3551;
+  float _3552;
+  uint16_t _3554;
+  bool _3574;
+  float _3578;
+  float _3579;
+  float _3580;
+  float _3581;
+  float _3583;
+  float _3584;
+  float _3592;
+  float _3597;
+  float _3598;
+  float _3599;
+  float _3601;
+  float _3602;
+  float _3603;
+  float _3604;
+  bool _3605;
+  float _3609;
+  float _3625;
+  float _3635;
+  float _3636;
+  float _3637;
+  float _3638;
+  int _3639;
+  bool _3640;
+  bool _3643;
+  float _3646;
+  float _3657;
+  float _3666;
+  float _3667;
+  bool _3669;
+  float _3671;
+  float _3672;
+  float _3673;
+  bool _3674;
+  float _3700;
+  float _3703;
+  float _3706;
+  float _3707;
+  float _3709;
+  float _3710;
+  float _3715;
+  float _3716;
+  float _3717;
+  float _3718;
+  float _3719;
+  float _3720;
+  float _3722;
+  float _3723;
+  float _3724;
+  float _3725;
+  float _3726;
+  float _3727;
+  float _3729;
+  float _3731;
+  float _3732;
+  float _3734;
+  bool _3735;
+  bool _3736;
+  bool _3737;
+  float _3739;
+  float _3741;
+  int _3745;
+  int _3749;
+  float _3768;
+  float _3772;
+  float4 _3777;
+  float _3784;
+  float _3785;
+  float _3786;
+  float _3787;
+  float _3798;
+  float _3799;
+  float _3805;
+  float _3809;
+  float _3810;
+  float _3811;
+  float _3815;
+  float _3816;
+  float _3817;
+  float _3824;
+  float _3828;
+  float _3833;
+  float _3835;
+  float _3837;
+  int _3839;
+  float _3844;
+  float _3846;
+  float _3847;
+  float _3849;
+  float _3850;
+  float _3851;
+  float _3852;
+  float _3853;
+  float _3857;
+  float _3858;
+  float _3859;
+  float _3860;
+  float _3862;
+  float _3868;
+  float _3874;
+  float _3875;
+  float _3881;
+  float _3884;
+  float _3900;
+  float _3909;
+  float _3914;
+  float _3920;
+  float _3921;
+  float _3925;
+  float _3926;
+  float _3931;
+  float _3943;
+  float _3947;
+  float _3957;
+  float _3958;
+  float _3962;
+  float _3964;
+  float _3965;
+  float _3981;
+  float _3988;
+  float _3998;
+  float _4009;
+  float _4014;
+  float _4033;
+  float _4035;
+  float _4037;
+  float _4039;
+  float _4046;
+  float _4047;
+  float _4048;
+  float _4058;
+  float _4059;
+  float _4060;
+  bool _4072;
+  bool _4073;
+  bool _4074;
+  float _4081;
+  float _4089;
+  float _4095;
+  float _4096;
+  float _4097;
+  float _4098;
+  float _4099;
+  float _4100;
+  float _4101;
+  float _4108;
+  float _4121;
+  float _4124;
+  float _4125;
+  float _4127;
+  float _4130;
+  float _4131;
+  float _4132;
+  float _4136;
+  float _4137;
+  float _4138;
+  float _4139;
+  float _4140;
+  float _4141;
+  float _4153;
+  float _4157;
+  float _4161;
+  float _4162;
+  float _4163;
+  float _4164;
+  float _4176;
+  float _4180;
+  float _4196;
+  float _4201;
+  float _4202;
+  float _4212;
+  float _4237;
+  float _4253;
+  float _4254;
+  float _4255;
+  float _4256;
+  float _4259;
+  float _4260;
+  float _4261;
+  float _4266;
+  float _4267;
+  float _4294;
+  float _4297;
+  float _4298;
+  float _4300;
+  float _4303;
+  float _4304;
+  float _4308;
+  float _4309;
+  float _4310;
+  float _4312;
+  float _4313;
+  float _4325;
+  float _4329;
+  float _4350;
+  float _4362;
+  float _4366;
+  float _4373;
+  float _4390;
+  float _4391;
+  float _4400;
+  float _4424;
+  float _4428;
+  float _4429;
+  float _4430;
+  float _4431;
+  float _4432;
+  float _4433;
+  float _4435;
+  float _4436;
+  float _4437;
+  float _4438;
+  float _4439;
+  float _4440;
+  float _4441;
+  float _4443;
+  float _4445;
+  float _4447;
+  float _4458;
+  float _4461;
+  float _4516;
+  float _4517;
+  float _4518;
+  float _4540;
+  float _4554;
+  float _4566;
+  float _4570;
+  float _4571;
+  float _4573;
+  float _4578;
+  float _4586;
+  float _4592;
+  float _4594;
+  float _4599;
+  float _4614;
+  float _4624;
+  float _4627;
+  float _4629;
+  float _4645;
+  float _4646;
+  float _4647;
+  float _4653;
+  float2 _4662;
+  float2 _4665;
+  float2 _4668;
+  float _4677;
+  float _4678;
+  float _4679;
+  float _4680;
+  float _4681;
+  float _4682;
+  float _4683;
+  float _4684;
+  float _4685;
+  float _4686;
+  float _4687;
+  float _4688;
+  float _4689;
+  float _4690;
+  float _4691;
+  float _4692;
+  float _4693;
+  float _4694;
+  float _4704;
+  float _4705;
+  float _4706;
+  float _4707;
+  float _4708;
+  float _4709;
+  float _4717;
+  float _4718;
+  float _4719;
+  float _4720;
+  float _4722;
+  float _4723;
+  float _4724;
+  float _4725;
+  float _4726;
+  float _4727;
+  float _4731;
+  float _4732;
+  float _4742;
+  float _4765;
+  float _4769;
+  float _4773;
+  float _4791;
+  float _4798;
+  float _4799;
+  float _4800;
+  float _4804;
+  float _4811;
+  float _4818;
+  float _4826;
+  float _4847;
+  float _4879;
+  float _4889;
+  float _4913;
+  float _4914;
+  float _4915;
+  float _4917;
+  float _4919;
+  float _4921;
+  float _4942;
+  float _4944;
+  float _4951;
+  float _4954;
+  float _4955;
+  float _4957;
+  float4 _4965;
+  float _4969;
+  float _4970;
+  float _4971;
+  float _4973;
+  float _4977;
+  float _4978;
+  float _4979;
+  float _4981;
+  float _4982;
+  float _4983;
+  float _4984;
+  float _4996;
+  float _4997;
+  float _5000;
+  float _5001;
+  float _5015;
+  float _5017;
+  float _5019;
+  float _5020;
+  float _5022;
+  float _5038;
+  float _5045;
+  float _5050;
+  float _5079;
+  float _5080;
+  float _5081;
+  int _5083;
+  uint _5084;
+  bool _5099;
+  float _5106;
+  float _5118;
+  float _5123;
+  float _5127;
+  float _5129;
+  float _5130;
+  float _5133;
+  float _5140;
+  float _5145;
+  float _5147;
+  float _5151;
+  float _5164;
+  float _5168;
+  float _5169;
+  float _5170;
+  float _5172;
+  float _5173;
+  half _5180;
+  half _5181;
+  half _5182;
+  int _5183;
+  float _5201;
+  float _5202;
+  float _5203;
+  float _5204;
+  float _5210;
+  float _5217;
+  float _5218;
+  float _5219;
+  float _5220;
+  float _5221;
+  float _5222;
+  float2 _5234;
+  float _5243;
+  float _5244;
+  float _5245;
+  float _5247;
+  float _5254;
+  float _5255;
+  float _5256;
+  float _5273;
+  float _5274;
+  float _5275;
+  float _5276;
+  float _5287;
+  half _5297;
+  half _5298;
+  half _5299;
+  bool _5300;
+  float _5308;
+  float _5309;
+  float _5317;
+  float _5341;
+  float _5349;
+  float _5367;
+  float _5368;
+  float _5369;
+  float _5373;
+  float _5374;
+  float _5375;
+  float _5404;
+  float _5405;
+  float _5406;
+  float _5407;
+  float _5420;
+  float _5421;
+  float _5422;
+  float _5440;
+  float _5441;
+  float _5442;
+  float _5444;
+  float _5445;
+  float _5446;
+  float _5447;
+  float _5448;
+  float _5449;
+  float _5453;
+  float _5454;
+  float _5455;
+  float _5459;
+  float _5460;
+  float _5461;
+  bool _5474;
+  float _5476;
+  float _5489;
+  float _5490;
+  float _5491;
+  float _5492;
+  float _5493;
+  float _5494;
+  float _5498;
+  float _5499;
+  float _5500;
+  float _5504;
+  float _5505;
+  float _5506;
+  int _5531;
+  float _5536;
+  float _5539;
+  float _5540;
+  float _5547;
+  float _5548;
+  float _5549;
+  float _5555;
+  float _5559;
+  float _5563;
+  float _5564;
+  float _5568;
+  float _5569;
+  int _5571;
+  int _5572;
+  float _5573;
+  float _5574;
+  float _5575;
+  float _5577;
+  int _5581;
+  int _5582;
+  float _5602;
+  float _5603;
+  float _5605;
+  float _5615;
+  float3 _5617;
+  float _5627;
+  float _5628;
+  float _5629;
+  float _5635;
+  float _5639;
+  float _5646;
+  float _5647;
+  float _5648;
+  float3 _5653;
+  float _5660;
+  float _5661;
+  float _5662;
+  bool _5688;
+  int _5714;
+  float _5736;
+  float _5740;
+  float _5754;
+  float _5755;
+  float _5756;
+  float _5761;
+  float _5762;
+  float _5763;
+  float _5772;
+  float _5776;
+  float _5779;
+  float _5780;
+  float _5784;
+  int _60[4];
+  _74 = (int)(SV_GroupID.x) & 15;
+  _75 = (uint)((uint)(_74)) >> 2;
+  _83 = asint(__3__35__0__0__TileConstantBuffer_raw_uint[((int)((uint)(SV_GroupID.x) >> 7))]);
+  _84 = _83.x;
+  _85 = _83.y;
+  _86 = _83.z;
+  _87 = _83.w;
+  _60[0] = _84;
+  _60[1] = _85;
+  _60[2] = _86;
+  _60[3] = _87;
+  _93 = _60[(((uint)(SV_GroupID.x) >> 5) & 3)];
+  _97 = select((((int)(SV_GroupID.x) & 16) == 0), _93, ((uint)((uint)(_93)) >> 16));
+  _103 = (uint)((uint)((uint)((int)((int)(_74) - (int)((int)(_75) << 2)) << 3)) + (uint)(SV_GroupThreadID.x)) + (uint)((uint)(((int)((uint)((uint)(_97)) << 5)) & 8160));
+  _105 = (uint)((uint)((uint)((int)(_75) << 3)) + (uint)(SV_GroupThreadID.y)) + (uint)((uint)(((uint)((uint)(_97)) >> 3) & 8160));
+  _106 = (float)((uint)((uint)(_103)));
+  _107 = (float)((uint)((uint)(_105)));
+  _108 = _106 + 0.5f;
+  _109 = _107 + 0.5f;
+  _111 = _bufferSizeAndInvSize.z;
+  _112 = _bufferSizeAndInvSize.w;
+  _113 = _108 * _111;
+  _114 = _109 * _112;
+  _116 = __3__36__0__0__g_depth.Load(int3(_103, _105, 0));  // [sem: _3__36__0__0__g_depth_load]
+  _119 = __3__36__0__0__g_stencil.Load(int3(_103, _105, 0));  // [sem: _3__36__0__0__g_stencil_load]
+  _121 = _119.x & 127;  // [sem: _3__36__0__0__g_stencil_load_derived]
+  _123 = _nearFarProj.x;
+  _124 = max(1e-07f, _116.x);  // [sem: _3__36__0__0__g_depth_load_derived]
+  _125 = _123 / _124;
+  _130 = or(or((_116.x < 1e-07f), (_116.x == 1.0f)), (_121 == 10));
+  _131 = (float)((bool)(_130));
+  _132 = QuadReadLaneAt(_131, 0);
+  _133 = !(_132 == 0.0f);
+  _134 = QuadReadLaneAt(_131, 1);
+  _135 = !(_134 == 0.0f);
+  _136 = QuadReadLaneAt(_131, 2);
+  _137 = !(_136 == 0.0f);
+  _138 = QuadReadLaneAt(_131, 3);
+  _139 = !(_138 == 0.0f);
+  if (!and(and(and(_133, _135), _137), _139)) {
+    _146 = or(or(or(_133, _135), _137), _139);
+    _148 = __3__36__0__0__g_baseColor.Load(int3(_103, _105, 0));  // [sem: _3__36__0__0__g_baseColor_load]
+    _154 = __3__36__0__0__g_normal.Load(int3(_103, _105, 0));  // [sem: _3__36__0__0__g_normal_load]
+    _163 = half(((float)((uint)((uint)(((uint)((uint)(_148.x)) >> 8) & 255)))) * 0.003921569f);  // [sem: _3__36__0__0__g_baseColor_load_derived]
+    _167 = half(((float)((uint)((uint)(_148.x & 255)))) * 0.003921569f);  // [sem: _3__36__0__0__g_baseColor_load_derived]
+    _172 = half(((float)((uint)((uint)(((uint)((uint)(_148.y)) >> 8) & 255)))) * 0.003921569f);  // [sem: _3__36__0__0__g_baseColor_load_derived]
+    _176 = half(((float)((uint)((uint)(_148.y & 255)))) * 0.003921569f);  // [sem: _3__36__0__0__g_baseColor_load_derived]
+    _181 = half(((float)((uint)((uint)(((uint)((uint)(_148.w)) >> 8) & 255)))) * 0.003921569f);  // [sem: _3__36__0__0__g_baseColor_load_derived]
+    _185 = half(((float)((uint)((uint)(_148.w & 255)))) * 0.003921569f);  // [sem: _3__36__0__0__g_baseColor_load_derived]
+    _188 = (uint)((_154.w * 3.0f) + 0.5f);  // [sem: _3__36__0__0__g_normal_load_derived]
+    _189 = (_188 == 1);
+    _190 = (_188 == 3);
+    _200 = (saturate(_154.x * 1.0009785f) * 2.0f) + -1.0f;  // [sem: _3__36__0__0__g_normal_load_derived]
+    _201 = (saturate(_154.y * 1.0009785f) * 2.0f) + -1.0f;  // [sem: _3__36__0__0__g_normal_load_derived]
+    _202 = (saturate(_154.z * 1.0009785f) * 2.0f) + -1.0f;  // [sem: _3__36__0__0__g_normal_load_derived]
+    _204 = rsqrt(dot(float3(_200, _201, _202), float3(_200, _201, _202)));  // [sem: invLength]
+    _208 = half(_204 * _200);
+    _209 = half(_204 * _201);
+    _210 = half(_202 * _204);
+    _211 = _119.x & 126;  // [sem: _3__36__0__0__g_stencil_load_derived]
+    if (!(_211 == 24)) {
+      _225 = ((half)(_181 * 2.0h)) + -1.0h;
+      _226 = ((half)(_185 * 2.0h)) + -1.0h;
+      _231 = float(_225 + _226) * 0.5f;
+      _232 = float(_225 - _226) * 0.5f;
+      _236 = (1.0f - abs(_231)) - abs(_232);
+      _238 = rsqrt(dot(float3(_231, _232, _236), float3(_231, _232, _236)));  // [sem: invLength]
+      _245 = float(_208);
+      _246 = float(_209);
+      _247 = float(_210);
+      _249 = select((_210 >= 0.0h), 1.0f, -1.0f);
+      _252 = -0.0f - (1.0f / (_249 + _247));
+      _253 = _246 * _252;
+      _254 = _253 * _245;
+      _255 = _249 * _245;
+      _262 = float(half(_238 * _231));
+      _263 = float(half(_238 * _232));
+      _264 = float(half(_238 * _236));
+      _280 = (half)(half(((float)((uint)((uint)(_148.z & 255)))) * 0.003921569f));
+      _281 = (half)(half(((float)((uint)((uint)(((uint)((uint)(_148.z)) >> 8) & 255)))) * 0.003921569f));
+      _282 = (half)(half(mad(_264, _245, mad(_263, _254, (_262 * (((_255 * _245) * _252) + 1.0f))))));
+      _283 = (half)(half(mad(_264, _246, mad(_263, ((_253 * _246) + _249), ((_262 * _249) * _254)))));
+      _284 = (half)(half(mad(_264, _247, mad(_263, (-0.0f - _246), (-0.0f - (_255 * _262))))));
+    } else {
+      _280 = _185;
+      _281 = _181;
+      _282 = _208;
+      _283 = _209;
+      _284 = _210;
+    }
+    _286 = rsqrt((half)(dot(half3(_282, _283, _284), half3(_282, _283, _284))));  // [sem: invLength]
+    _290 = saturate((half)(_163 * _163));  // [sem: expr_sat]
+    _291 = saturate((half)(_167 * _167));  // [sem: expr_sat]
+    _292 = saturate((half)(_172 * _172));  // [sem: expr_sat]
+    // [sem: expr_sat]
+    _308 = saturate((half)(((half)(((half)(_291 * 0.3395996h)) + ((half)(_290 * 0.61328125h)))) + ((half)(_292 * 0.04736328h))));
+    // [sem: expr_sat]
+    _309 = saturate((half)(((half)(((half)(_291 * 0.9165039h)) + ((half)(_290 * 0.07019043h)))) + ((half)(_292 * 0.013450623h))));
+    // [sem: expr_sat]
+    _310 = saturate((half)(((half)(((half)(_291 * 0.109558105h)) + ((half)(_290 * 0.020614624h)))) + ((half)(_292 * 0.8696289h))));
+    if (!((uint)((int)(_121) + (int)(-65)) < (uint)2)) {
+      _322 = ((half)(_286 * _282));
+      _323 = ((half)(_286 * _283));
+      _324 = ((half)(_286 * _284));
+      _325 = (half)(select(or((_121 == 24), (_121 == 29)), 0.0f, _176));
+    } else {
+      _322 = _208;
+      _323 = _209;
+      _324 = _210;
+      _325 = _176;
+    }
+    _327 = __3__36__0__0__g_diffuseResult.Load(int3(_103, _105, 0));  // [sem: _3__36__0__0__g_diffuseResult_load]
+    _331 = float(_327.x);  // [sem: _3__36__0__0__g_diffuseResult_load_derived]
+    _332 = float(_327.y);  // [sem: _3__36__0__0__g_diffuseResult_load_derived]
+    _333 = float(_327.z);  // [sem: _3__36__0__0__g_diffuseResult_load_derived]
+    _335 = _renderParams2.y;
+    _336 = (_335 > 0.0f);
+    [branch]
+    if (_336) {
+      _339 = __3__36__0__0__g_sceneDiffuse.Load(int3(_103, _105, 0));  // [sem: _3__36__0__0__g_sceneDiffuse_load]
+      _350 = (float(_339.x) + _331);
+      _351 = (float(_339.y) + _332);
+      _352 = (float(_339.z) + _333);
+    } else {
+      _350 = _331;
+      _351 = _332;
+      _352 = _333;
+    }
+    _354 = __3__36__0__0__g_specularResult.Load(int3(_103, _105, 0));  // [sem: _3__36__0__0__g_specularResult_load]
+    bool __defer_349_365 = false;
+    if ((uint)_121 > (uint)11) {
+      if (!or(((uint)_121 < (uint)21), (_121 == 107))) {
+        __defer_349_365 = true;
+      } else {
+        _368 = true;
+      }
+    } else {
+      if (!(_211 == 6)) {
+        __defer_349_365 = true;
+      } else {
+        _368 = true;
+      }
+    }
+    if (__defer_349_365) {
+      _368 = (_121 == 40);
+    }
+    _376 = or(((uint)((int)(_121) + (int)(-27)) < (uint)2), or((_121 == 26), or(((uint)((int)(_121) + (int)(-105)) < (uint)2), _190)));
+    _377 = float(_322);
+    _378 = float(_323);
+    _379 = float(_324);
+    _381 = (_113 * 2.0f) + -1.0f;
+    _383 = 1.0f - (_114 * 2.0f);
+    _385 = _invViewProjRelative[0].x;
+    _386 = _invViewProjRelative[1].x;
+    _387 = _invViewProjRelative[2].x;
+    _388 = _invViewProjRelative[3].x;
+    _390 = _invViewProjRelative[0].y;
+    _391 = _invViewProjRelative[1].y;
+    _392 = _invViewProjRelative[2].y;
+    _393 = _invViewProjRelative[3].y;
+    _395 = _invViewProjRelative[0].z;
+    _396 = _invViewProjRelative[1].z;
+    _397 = _invViewProjRelative[2].z;
+    _398 = _invViewProjRelative[3].z;
+    _400 = _invViewProjRelative[0].w;
+    _401 = _invViewProjRelative[1].w;
+    _402 = _invViewProjRelative[2].w;
+    _403 = _invViewProjRelative[3].w;
+    _419 = mad(_398, _124, mad(_393, _383, (_388 * _381))) + _403;
+    _420 = (mad(_395, _124, mad(_390, _383, (_385 * _381))) + _400) / _419;
+    _421 = (mad(_396, _124, mad(_391, _383, (_386 * _381))) + _401) / _419;
+    _422 = (mad(_397, _124, mad(_392, _383, (_387 * _381))) + _402) / _419;
+    _424 = rsqrt(dot(float3(_420, _421, _422), float3(_420, _421, _422)));  // [sem: invLength]
+    _425 = _424 * _420;
+    _426 = _424 * _421;
+    _427 = _424 * _422;
+    _430 = or((_211 == 66), (_121 == 52));
+    _431 = (_121 == 33);
+    _433 = (_121 == 53);
+    _437 = (_121 == 54);
+    if (or(or(_437, or((_211 == 64), or(_433, or(_431, _430)))), or((_121 == 55), _376))) {
+      _444 = __3__36__0__0__g_character.Load(int3(_103, _105, 0));  // [sem: _3__36__0__0__g_character_load]
+      _450 = _444.x;  // [sem: _3__36__0__0__g_character_load_derived]
+      _451 = _444.y;  // [sem: _3__36__0__0__g_character_load_derived]
+      _452 = _444.z;  // [sem: _3__36__0__0__g_character_load_derived]
+      _453 = _444.w;  // [sem: _3__36__0__0__g_character_load_derived]
+    } else {
+      _450 = 0.0f;  // [sem: _3__36__0__0__g_character_load_derived]
+      _451 = 0.0f;  // [sem: _3__36__0__0__g_character_load_derived]
+      _452 = 0.0f;  // [sem: _3__36__0__0__g_character_load_derived]
+      _453 = 0.0f;  // [sem: _3__36__0__0__g_character_load_derived]
+    }
+    bool __defer_449_469 = false;
+    if (!_431) {
+      if (_433) {
+        if ((((int)((uint)((_452 * 255.0f) + 0.5f))) & 224) == 0) {
+          _496 = 51;
+          _497 = _325;
+          _498 = 0.0f;
+          _499 = 0.0f;
+          _500 = 0.0f;
+          _501 = 0.0f;
+        } else {
+          __defer_449_469 = true;
+        }
+      } else {
+        if (_437) {
+          if ((((int)((uint)((_452 * 255.0f) + 0.5f))) & 127) == 0) {
+            _496 = 51;
+            _497 = _325;
+            _498 = 0.0f;
+            _499 = 0.0f;
+            _500 = 0.0f;
+            _501 = 0.0f;
+          } else {
+            _496 = 54;
+            _497 = _325;
+            _498 = 0.0f;
+            _499 = 0.0f;
+            _500 = 0.0f;
+            _501 = 0.0f;
+          }
+        } else {
+          _496 = _121;
+          _497 = _325;
+          _498 = 0.0f;
+          _499 = 0.0f;
+          _500 = 0.0f;
+          _501 = 0.0f;
+        }
+      }
+    } else {
+      __defer_449_469 = true;
+    }
+    if (__defer_449_469) {
+      _472 = (uint)((_452 * 255.0f) + 0.5f);
+      _474 = ((uint)((uint)(_472)) >> 5) & 7;
+      if (!(_474 == 0)) {
+        _481 = __3__35__0__0__MaterialParameterPresetTableConstantBuffer_raw[((int)((int)(_474) + (int)(1)))];
+        _482 = _481.x;
+        _483 = _481.y;
+        _487 = min((1.0f - _483), _482);
+        _488 = (((float)((uint)((uint)(_472 & 31)))) * 0.032258064f);
+        _489 = _483;
+        _490 = _482;
+      } else {
+        _487 = 0.0f;
+        _488 = 0.0f;
+        _489 = 0.0f;
+        _490 = 0.0f;
+      }
+      _492 = _effectiveMetallicForVelvet;
+      _496 = _121;
+      _497 = (half)(half(_492 * _490));
+      _498 = _487;
+      _499 = _488;
+      _500 = _489;
+      _501 = _490;
+    }
+    _503 = ((_496 & 126) == 66);
+    _504 = (_496 == 52);
+    _505 = or(_504, _503);
+    bool __defer_495_571 = false;
+    bool __defer_495_565 = false;
+    bool __defer_495_538 = false;
+    bool __defer_495_528 = false;
+    if (_505) {
+      _508 = _frameNumber.x;
+      _511 = (float)((uint)((uint)(((int)((uint)((uint)(_508)) * (uint)(73))) & 127)));
+      _514 = float(_497);
+      bool __defer_506_527 = false;
+      if (or(_504, (_496 == 67))) {
+        if (!(_514 > (frac(frac(dot(float2(((_511 * 32.665f) + _106), ((_511 * 11.815f) + _107)), float2(0.06711056f, 0.00583715f))) * 52.982918f) * 0.2f))) {
+          if (_504) {
+            _539 = 1.0f;
+            __defer_495_538 = true;
+          } else {
+            __defer_506_527 = true;
+          }
+        } else {
+          _940 = _514;
+          _941 = 0.0h;
+          _942 = _377;
+          _943 = _378;
+          _944 = _379;
+          _945 = 51;
+          _946 = 0.0f;
+          _947 = 0.0f;
+          _948 = 0.0f;
+        }
+      } else {
+        __defer_506_527 = true;
+      }
+      if (__defer_506_527) {
+        if (_503) {
+          _566 = _514;
+          _567 = ((_450 * 2.0f) + -1.0f);
+          _568 = ((_451 * 2.0f) + -1.0f);
+          _569 = ((_452 * 2.0f) + -1.0f);
+          _570 = 0.0h;
+          __defer_495_565 = true;
+        } else {
+          _529 = _514;
+          _530 = 0.0h;
+          __defer_495_528 = true;
+        }
+      }
+    } else {
+      _529 = 0.0f;
+      _530 = _497;
+      __defer_495_528 = true;
+    }
+    if (__defer_495_528) {
+      if (_504) {
+        _539 = _529;
+        __defer_495_538 = true;
+      } else {
+        _566 = _529;
+        _567 = _377;
+        _568 = _378;
+        _569 = _379;
+        _570 = _530;
+        __defer_495_565 = true;
+      }
+    }
+    if (__defer_495_538) {
+      _542 = (_450 * 2.0f) + -1.0f;
+      _543 = (_451 * 2.0f) + -1.0f;
+      _545 = 1.0f - abs(_542);
+      _546 = abs(_543);
+      _547 = _545 - _546;
+      if (!(_547 >= 0.0f)) {
+        _558 = ((1.0f - _546) * select((_542 >= 0.0f), 1.0f, -1.0f));
+        _559 = (_545 * select((_543 >= 0.0f), 1.0f, -1.0f));
+      } else {
+        _558 = _542;
+        _559 = _543;
+      }
+      _561 = rsqrt(dot(float3(_558, _559, _547), float3(_558, _559, _547)));  // [sem: invLength]
+      _572 = _539;
+      _573 = (_561 * _558);
+      _574 = (_561 * _559);
+      _575 = (_561 * _547);
+      _576 = 0.0h;
+      __defer_495_571 = true;
+    }
+    if (__defer_495_565) {
+      if (_505) {
+        _572 = _566;
+        _573 = _567;
+        _574 = _568;
+        _575 = _569;
+        _576 = _570;
+        __defer_495_571 = true;
+      } else {
+        _940 = _566;
+        _941 = _570;
+        _942 = _567;
+        _943 = _568;
+        _944 = _569;
+        _945 = _496;
+        _946 = 0.0f;
+        _947 = 0.0f;
+        _948 = 0.0f;
+      }
+    }
+    if (__defer_495_571) {
+      _578 = _renderParams.z;
+      if (!or((_578 > 0.0f), _336)) {
+        _585 = (half)(saturate((half)(_281 + 0.15002441h)));
+      } else {
+        _585 = _281;
+      }
+      _586 = float(_585);
+      _587 = float(_308);
+      _588 = float(_309);
+      _589 = float(_310);
+      _590 = -0.0f - _425;
+      _591 = -0.0f - _426;
+      _592 = -0.0f - _427;
+      _594 = _bevelParams.y;
+      if (_504) {
+        _598 = _globalLightParams.z;
+        _602 = _globalLightParams.w;
+        _607 = (((asfloat(_598) * _586) + _594) + (asfloat(_602) * float(_280)));
+      } else {
+        _607 = _594;
+      }
+      _608 = dot(float3(_573, _574, _575), float3(_590, _591, _592));
+      _612 = _590 - (_608 * _573);
+      _613 = _591 - (_608 * _574);
+      _614 = _592 - (_608 * _575);
+      _615 = dot(float3(_612, _613, _614), float3(_612, _613, _614));
+      _619 = rsqrt((_615 * _615) + 0.0001f) * _615;
+      _625 = _debugNormal.y;
+      _627 = _586 * _586;
+      _629 = _variableRateShadingParams.z;
+      _631 = saturate(_629 * _627);  // [sem: expr_sat]
+      _632 = _variableRateShadingParams.w;
+      _634 = saturate(_632 * _627);  // [sem: expr_sat]
+      _635 = log2(_587);
+      _636 = log2(_588);
+      _637 = log2(_589);
+      _641 = _608 * 2.0f;
+      _642 = _641 - _607;
+      _653 = (1.3870968f - (_619 * 0.516129f)) * sqrt(saturate((_619 * 0.5f) + 0.5f));
+      _658 = 1.0f - sqrt(saturate(1.0f - (_653 * _653)));
+      _659 = _658 * _658;
+      _663 = 0.9534794f - ((_659 * _659) * (_658 * 0.9534794f));
+      _664 = _653 * 0.6451613f;
+      _668 = sqrt(1.0f - (_664 * _664)) * 0.5f;
+      _680 = ((_663 * _663) * (exp2((((_642 * _642) * -0.5f) / (_631 * _631)) * 1.442695f) / (_631 * 2.5066283f))) * exp2(-5.741926f - (_619 * 5.265837f));
+      _684 = _641 - (_625 * _607);
+      _706 = ((exp2((((_684 * _684) * -0.5f) / (_634 * _634)) * 1.442695f) / (_634 * 2.5066283f)) * 0.06511277f) * exp2((_619 * 24.525816f) + -24.208424f);
+      _716 = min(0.0f, (-0.0f - ((_680 * exp2(_668 * _635)) + (_706 * exp2(log2(exp2(_635)) * 0.8f)))));
+      _717 = min(0.0f, (-0.0f - ((_680 * exp2(_668 * _636)) + (_706 * exp2(log2(exp2(_636)) * 0.8f)))));
+      _718 = min(0.0f, (-0.0f - ((_680 * exp2(_668 * _637)) + (_706 * exp2(log2(exp2(_637)) * 0.8f)))));
+      _727 = saturate(abs(dot(float3(_590, _591, _592), float3(_573, _574, _575))));  // [sem: expr_sat]
+      // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod]
+      _736 = __3__36__0__0__g_hairDualScatteringLUT.SampleLevel(__3__40__0__0__g_samplerClamp, float3(_727, _586, saturate(sqrt(exp2(_635 * 1.5f)))), 0.0f);
+      // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod]
+      _739 = __3__36__0__0__g_hairDualScatteringLUT.SampleLevel(__3__40__0__0__g_samplerClamp, float3(_727, _586, saturate(sqrt(exp2(_636 * 1.5f)))), 0.0f);
+      // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod]
+      _742 = __3__36__0__0__g_hairDualScatteringLUT.SampleLevel(__3__40__0__0__g_samplerClamp, float3(_727, _586, saturate(sqrt(exp2(_637 * 1.5f)))), 0.0f);
+      _747 = min(0.99f, _736.x);  // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod_derived]
+      _748 = min(0.99f, _739.x);  // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod_derived]
+      _749 = min(0.99f, _742.x);  // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod_derived]
+      _750 = min(0.99f, _736.y);  // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod_derived]
+      _751 = min(0.99f, _739.y);  // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod_derived]
+      _752 = min(0.99f, _742.y);  // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod_derived]
+      _753 = _747 * _747;
+      _754 = _748 * _748;
+      _755 = _749 * _749;
+      _756 = _750 * _750;
+      _757 = _751 * _751;
+      _758 = _752 * _752;
+      _759 = _756 * _750;
+      _760 = _757 * _751;
+      _761 = _758 * _752;
+      _762 = 1.0f - _753;
+      _763 = 1.0f - _754;
+      _764 = 1.0f - _755;
+      _774 = _762 * _762;
+      _775 = _763 * _763;
+      _776 = _764 * _764;
+      _777 = _774 * _762;
+      _778 = _775 * _763;
+      _779 = _776 * _764;
+      _787 = min(max(_586, 0.18f), 0.6f);
+      _788 = _787 * _787;
+      _789 = _788 * 0.25f;
+      _790 = _788 * 4.0f;
+      _792 = (_748 + _747) + _749;
+      _793 = _747 / _792;
+      _794 = _748 / _792;
+      _795 = _749 / _792;
+      _796 = dot(float3(_788, _789, _790), float3(_793, _794, _795));
+      _797 = _796 * _796;
+      _798 = asin(min(max(_608, -1.0f), 1.0f));
+      _799 = dot(float3(-0.07f, 0.035f, 0.14f), float3(_793, _794, _795));
+      _809 = _799 * _799;
+      _832 = (_751 + _750) + _752;
+      _836 = dot(float3(_788, _789, _790), float3((_750 / _832), (_751 / _832), (_752 / _832)));
+      _840 = sqrt((_836 * _836) + (_797 * 2.0f));
+      _858 = (_836 * 3.0f) + (_796 * 2.0f);
+      _865 = (((_759 + _750) * ((_753 * 0.7f) + 1.0f)) * _840) / ((_858 * _759) + _750);
+      _866 = (((_760 + _751) * ((_754 * 0.7f) + 1.0f)) * _840) / ((_858 * _760) + _751);
+      _867 = (((_761 + _752) * ((_755 * 0.7f) + 1.0f)) * _840) / ((_858 * _761) + _752);
+      _876 = _798 - (((_809 * (((_753 * 4.0f) * _756) + (_774 * 2.0f))) * (1.0f - ((_756 * 2.0f) / _774))) / _777);
+      _883 = _798 - (((_809 * (((_754 * 4.0f) * _757) + (_775 * 2.0f))) * (1.0f - ((_757 * 2.0f) / _775))) / _778);
+      _890 = _798 - (((_809 * (((_755 * 4.0f) * _758) + (_776 * 2.0f))) * (1.0f - ((_758 * 2.0f) / _776))) / _779);
+      _918 = exp2((((_798 * _798) * -0.5f) / _797) * 1.442695f) * 0.7f;
+      _919 = ((((((_759 * _753) / _777) + ((_750 * _753) / _762)) * 4.3982296f) * exp2((((_876 * _876) * -0.5f) / ((_865 * _865) + _797)) * 1.442695f)) + ((((_736.x + _716) * 0.25f) - _716) * 6.2831855f)) * _918;
+      _920 = ((((((_760 * _754) / _778) + ((_751 * _754) / _763)) * 4.3982296f) * exp2((((_883 * _883) * -0.5f) / ((_866 * _866) + _797)) * 1.442695f)) + ((((_739.x + _717) * 0.25f) - _717) * 6.2831855f)) * _918;
+      _921 = ((((((_761 * _755) / _779) + ((_752 * _755) / _764)) * 4.3982296f) * exp2((((_890 * _890) * -0.5f) / ((_867 * _867) + _797)) * 1.442695f)) + ((((_742.x + _718) * 0.25f) - _718) * 6.2831855f)) * _918;
+      if (!(_496 == 67)) {
+        _926 = max(0.1f, _572);
+      } else {
+        _926 = 1.0f;
+      }
+      _940 = _572;
+      _941 = _576;
+      _942 = _573;
+      _943 = _574;
+      _944 = _575;
+      _945 = _496;
+      _946 = max(0.01f, ((_926 * (_587 - _919)) + _919));
+      _947 = max(0.01f, ((_926 * (_588 - _920)) + _920));
+      _948 = max(0.01f, ((_926 * (_589 - _921)) + _921));
+    }
+    _955 = -0.0f - min(0.0f, (-0.0f - _350));
+    _956 = -0.0f - min(0.0f, (-0.0f - _351));
+    _957 = -0.0f - min(0.0f, (-0.0f - _352));
+    _959 = __3__36__0__0__g_sceneAO.Load(int3(_103, _105, 0));  // [sem: _3__36__0__0__g_sceneAO_load]
+    bool __defer_939_971 = false;
+    if (!(_945 == 96)) {
+      _964 = (_945 == 108);
+      if ((uint)_945 > (uint)11) {
+        _969 = ((uint)_945 < (uint)19);
+        if (!((uint)_945 < (uint)20)) {
+          _972 = _969;
+          _973 = _964;
+          __defer_939_971 = true;
+        } else {
+          _976 = _969;
+          _977 = _964;
+          _978 = true;
+        }
+      } else {
+        if (!((uint)_945 > (uint)10)) {
+          _972 = false;
+          _973 = _964;
+          __defer_939_971 = true;
+        } else {
+          _976 = false;
+          _977 = _964;
+          _978 = true;
+        }
+      }
+    } else {
+      _972 = false;
+      _973 = true;
+      __defer_939_971 = true;
+    }
+    if (__defer_939_971) {
+      _976 = _972;
+      _977 = _973;
+      _978 = (_945 == 107);
+    }
+    _983 = (_945 == 65);
+    _984 = or(_983, or(_976, or(_977, _978)));
+    _987 = select(_984, float(_941), 0.0f);
+    _989 = ((uint)(_945 & 24) > (uint)23);
+    if (_989) {
+      _991 = (_945 == 29);
+      if (_991) {
+        _996 = float(saturate(_281));
+      } else {
+        _996 = 0.0f;
+      }
+      _998 = (uint)((half)(_280 * 255.0h));
+      if (_189) {
+        _1007 = select(((_998 & 128) != 0), 1.0f, 0.0f);
+        _1008 = (((float)((uint)((uint)(_998 & 127)))) * 0.007874016f);
+      } else {
+        _1007 = 0.0f;
+        _1008 = 0.0f;
+      }
+      _1009 = half(_1008);
+      _1013 = (_1009 > 0.99902344h);
+      _1018 = _1009;
+      _1019 = (half)(select(or((_945 == 24), _991), 0.010002136f, _281));
+      _1020 = (half)(select(_1013, 1.0f, _308));
+      _1021 = (half)(select(_1013, 1.0f, _309));
+      _1022 = (half)(select(_1013, 1.0f, _310));
+      _1023 = _1007;
+      _1024 = _996;
+    } else {
+      _1018 = (half)(select(_984, 0.0f, _941));
+      _1019 = _281;
+      _1020 = _308;
+      _1021 = _309;
+      _1022 = _310;
+      _1023 = 0.0f;
+      _1024 = 0.0f;
+    }
+    _1025 = _945 & -2;
+    _1026 = (_1025 == 66);
+    _1027 = (_945 == 52);
+    _1028 = or(_1027, _1026);
+    _1029 = -0.0f - _425;
+    _1030 = -0.0f - _426;
+    _1031 = -0.0f - _427;
+    _1032 = dot(float3(_1029, _1030, _1031), float3(_377, _378, _379));
+    if (_1028) {
+      _1036 = abs(_1032);
+    } else {
+      _1036 = _1032;
+    }
+    _1037 = saturate(_1036);  // [sem: _1036_sat]
+    _1038 = _119.x & 128;  // [sem: _3__36__0__0__g_stencil_load_derived]
+    _1039 = (_1038 == 0);
+    if (_1039) {
+      bool __defer_1040_1056 = false;
+      if ((uint)_121 > (uint)50) {
+        if (!or(((_119.x & 125) == 105), ((uint)_121 < (uint)68))) {
+          __defer_1040_1056 = true;
+        } else {
+          _1059 = true;
+        }
+      } else {
+        if ((uint)_121 > (uint)10) {
+          if ((uint)_121 < (uint)20) {
+            if (_211 == 14) {
+              __defer_1040_1056 = true;
+            } else {
+              _1059 = true;
+            }
+          } else {
+            if (!((_119.x & 125) == 105)) {
+              __defer_1040_1056 = true;
+            } else {
+              _1059 = true;
+            }
+          }
+        } else {
+          __defer_1040_1056 = true;
+        }
+      }
+      if (__defer_1040_1056) {
+        _1059 = (_121 == 98);
+      }
+    } else {
+      _1059 = true;
+    }
+    [branch]
+    if (_989) {
+      _1068 = (((float)((uint)((uint)((((uint)(__3__36__0__0__g_depthOpaque.Load(int3(_103, _105, 0)))).x) & 16777215)))) * 5.960465e-08f);
+    } else {
+      _1068 = _116.x;
+    }
+    _1070 = _projToPrevProj[0].x;
+    _1071 = _projToPrevProj[1].x;
+    _1072 = _projToPrevProj[3].x;
+    _1074 = _projToPrevProj[0].y;
+    _1075 = _projToPrevProj[1].y;
+    _1076 = _projToPrevProj[3].y;
+    _1078 = _projToPrevProj[0].z;
+    _1079 = _projToPrevProj[1].z;
+    _1080 = _projToPrevProj[3].z;
+    _1082 = _projToPrevProj[0].w;
+    _1083 = _projToPrevProj[1].w;
+    _1084 = _projToPrevProj[3].w;
+    _1096 = mad(_1080, _1068, mad(_1076, _383, (_1072 * _381))) + _1084;
+    if (_1059) {
+      _1103 = __3__36__0__0__g_velocity.Load(int3(_103, _105, 0));  // [sem: _3__36__0__0__g_velocity_load]
+      _1109 = (_1103.x * 2.0f);
+      _1110 = (_1103.y * 2.0f);
+    } else {
+      _1109 = (((mad(_1078, _1068, mad(_1074, _383, (_1070 * _381))) + _1082) / _1096) - _381);
+      _1110 = (((mad(_1079, _1068, mad(_1075, _383, (_1071 * _381))) + _1083) / _1096) - _383);
+    }
+    _1112 = _nearFarProj.x;
+    _1114 = _1112 / max(1e-07f, _1068);
+    _1115 = _1109 * 0.5f;
+    _1116 = _1110 * 0.5f;
+    _1117 = _1115 + _113;
+    _1118 = _114 - _1116;
+    _1126 = select(or(or((_1117 < 0.0f), (_1117 > 1.0f)), or((_1118 < 0.0f), (_1118 > 1.0f))), 1.0f, 0.0f);
+    _1128 = _bufferSizeAndInvSize.x;
+    _1129 = _bufferSizeAndInvSize.y;
+    _1132 = (_1128 * _1117) + -0.5f;
+    _1133 = (_1129 * _1118) + -0.5f;
+    _1136 = (int)(floor(_1132));
+    _1137 = (int)(floor(_1133));
+    _1138 = (float)((int)(_1136));
+    _1139 = (float)((int)(_1137));
+    _1142 = _bufferSizeAndInvSize.z;
+    _1143 = _bufferSizeAndInvSize.w;
+    _1144 = (_1138 + 0.5f) * _1142;
+    _1145 = (_1139 + 0.5f) * _1143;
+    _1148 = __3__36__0__0__g_depthOpaquePrev.GatherRed(__3__40__0__0__g_samplerPoint, float2(_1144, _1145));  // [sem: _3__36__0__0__g_depthOpaquePrev_gather]
+    _1171 = mad(((uint)((uint)(_1148.w)) >> 24), 16777216, mad(((uint)((uint)(_1148.z)) >> 24), 65536, mad(((uint)((uint)(_1148.y)) >> 24), 256, ((uint)((uint)(_1148.x)) >> 24))));
+    if (_1039) {
+      bool __defer_1172_1190 = false;
+      if ((uint)_121 > (uint)50) {
+        if (!or((_121 == 98), or(((_119.x & 125) == 105), ((uint)_121 < (uint)68)))) {
+          __defer_1172_1190 = true;
+        } else {
+          _1201 = 0.0f;
+        }
+      } else {
+        if ((uint)_121 > (uint)10) {
+          if ((uint)_121 < (uint)20) {
+            if (_211 == 14) {
+              __defer_1172_1190 = true;
+            } else {
+              _1201 = 0.0f;
+            }
+          } else {
+            if (!((_119.x & 125) == 105)) {
+              __defer_1172_1190 = true;
+            } else {
+              _1201 = 0.0f;
+            }
+          }
+        } else {
+          __defer_1172_1190 = true;
+        }
+      }
+      if (__defer_1172_1190) {
+        _1192 = _diffViewPosAccurate.x;
+        _1193 = _diffViewPosAccurate.y;
+        _1194 = _diffViewPosAccurate.z;
+        _1196 = _viewDir.x;
+        _1197 = _viewDir.y;
+        _1198 = _viewDir.z;
+        _1201 = dot(float3(_1196, _1197, _1198), float3(_1192, _1193, _1194));
+      }
+    } else {
+      _1201 = 0.0f;
+    }
+    _1207 = _screenPercentage.x;
+    _1208 = _screenPercentage.y;
+    _1209 = _1207 * 2.0f;
+    _1210 = _1209 * abs(_113 + -0.5f);
+    _1211 = _1208 * 2.0f;
+    _1212 = _1211 * abs(_114 + -0.5f);
+    _1216 = sqrt(dot(float2(_1210, _1212), float2(_1210, _1212)) + 1.0f) * _1114;
+    _1233 = _1209 * abs(_1117 + -0.5f);
+    _1234 = _1211 * abs(_1118 + -0.5f);
+    _1237 = sqrt(dot(float2(_1233, _1234), float2(_1233, _1234)) + 1.0f);
+    _1252 = or(_368, ((uint)((int)(_945) + (int)(-97)) < (uint)2));
+    _1254 = _1114 * _1114;
+    _1256 = (_1254 * select(_1252, 0.5f, 0.2f)) + 1.0f;
+    _1260 = ((uint)((int)(_945) + (int)(-51)) < (uint)17);
+    if (_1260) {
+      _1263 = _diffViewPosAccurate.x;
+      _1264 = _diffViewPosAccurate.y;
+      _1265 = _diffViewPosAccurate.z;
+      _1279 = (1000.0f - (saturate((float)((bool)((sqrt(((_1263 * _1263) + (_1264 * _1264)) + (_1265 * _1265)) * 50.0f) > 1.0f))) * 875.0f));
+    } else {
+      _1279 = 50.0f;
+    }
+    _1285 = _temporalReprojectionParams.y;
+    _1287 = select(_1260, 0.0f, ((max(0.0f, (_1114 + -1.0f)) * 0.1f) * _1285));
+    _1292 = max(0.0f, (abs(_1216 - (_1237 * ((_1112 / max(1e-07f, (((float)((uint)((uint)(_1148.x & 16777215)))) * 5.960465e-08f))) - _1201))) - _1287));
+    _1293 = max(0.0f, (abs(_1216 - (_1237 * ((_1112 / max(1e-07f, (((float)((uint)((uint)(_1148.y & 16777215)))) * 5.960465e-08f))) - _1201))) - _1287));
+    _1294 = max(0.0f, (abs(_1216 - (_1237 * ((_1112 / max(1e-07f, (((float)((uint)((uint)(_1148.z & 16777215)))) * 5.960465e-08f))) - _1201))) - _1287));
+    _1295 = max(0.0f, (abs(_1216 - (_1237 * ((_1112 / max(1e-07f, (((float)((uint)((uint)(_1148.w & 16777215)))) * 5.960465e-08f))) - _1201))) - _1287));
+    _1296 = _1292 * _1292;
+    _1297 = _1293 * _1293;
+    _1298 = _1294 * _1294;
+    _1299 = _1295 * _1295;
+    _1301 = (-1.442695f / ((_1254 * 0.1f) + 1.0f)) * select(_1252, 0.2f, _1279);
+    _1314 = select((_1296 > _1256), 0.0f, exp2(_1296 * _1301));
+    _1315 = select((_1297 > _1256), 0.0f, exp2(_1297 * _1301));
+    _1316 = select((_1298 > _1256), 0.0f, exp2(_1298 * _1301));
+    _1317 = select((_1299 > _1256), 0.0f, exp2(_1299 * _1301));
+    if (!_989) {
+      _1319 = _1171 & 127;
+      _1320 = _1171 & 32512;
+      _1321 = _1171 & 8323072;
+      _1322 = _1171 & 2130706432;
+      _1344 = ((uint)((int)(_1319) + (int)(-51)) < (uint)17);
+      _1346 = ((uint)((uint)(_1171)) >> 8) & 127;
+      _1348 = ((uint)((int)(_1346) + (int)(-51)) < (uint)17);
+      _1350 = ((uint)((uint)(_1171)) >> 16) & 127;
+      _1352 = ((uint)((int)(_1350) + (int)(-51)) < (uint)17);
+      _1354 = ((uint)((uint)(_1171)) >> 24) & 127;
+      _1356 = ((uint)((int)(_1354) + (int)(-51)) < (uint)17);
+      _1369 = ((uint)((int)(_121) + (int)(-51)) < (uint)17);
+      _1371 = or((_1038 != 0), _1369);
+      _1380 = (_945 == 6);
+      _1402 = ((uint)((int)(_945) + (int)(-105)) < (uint)3);
+      _1460 = (_1314 * ((float)((bool)(and(or(_430, and((_1319 != 52), ((_1171 & 126) != 66))), (!or((_1371 ^ or(((_1171 & 128) != 0), _1344)), or((_1380 ^ (_1319 == 6)), or((_1369 ^ _1344), (_1402 ^ or((_1319 == 107), ((uint)((int)(_1319) + (int)(-105)) < (uint)2))))))))))));
+      _1461 = (_1315 * ((float)((bool)(and(or(_430, and((_1320 != 13312), ((_1171 & 32256) != 16896))), (!or((_1371 ^ or(((_1171 & 32768) != 0), _1348)), or((_1380 ^ (_1320 == 1536)), or((_1369 ^ _1348), (_1402 ^ or(((_1171 & 32000) == 26880), (_1320 == 27136))))))))))));
+      _1462 = (_1316 * ((float)((bool)(and(or(_430, and((_1321 != 3407872), ((_1171 & 8257536) != 4325376))), (!or((_1371 ^ or(((_1171 & 8388608) != 0), _1352)), or((_1380 ^ (_1321 == 393216)), or((_1369 ^ _1352), (_1402 ^ or(((_1171 & 8192000) == 6881280), (_1321 == 6946816))))))))))));
+      _1463 = (_1317 * ((float)((bool)(and(or(_430, and((_1322 != 872415232), ((_1171 & 2113929216) != 1107296256))), (!or((_1371 ^ or(((int)_1171 < (int)0), _1356)), or((_1380 ^ (_1322 == 100663296)), or((_1369 ^ _1356), (_1402 ^ or(((_1171 & 2097152000) == 1761607680), (_1322 == 1778384896))))))))))));
+      _1464 = ((int)(uint)((int)(or(or((_1322 == 671088640), ((uint)((int)(_1354) + (int)(-12)) < (uint)9)), or(or((_1321 == 2621440), ((uint)((int)(_1350) + (int)(-12)) < (uint)9)), or(or((_1319 == 40), ((uint)((int)(_1319) + (int)(-12)) < (uint)9)), or((_1320 == 10240), ((uint)((int)(_1346) + (int)(-12)) < (uint)9))))))));
+    } else {
+      _1460 = _1314;
+      _1461 = _1315;
+      _1462 = _1316;
+      _1463 = _1317;
+      _1464 = 0;
+    }
+    _1466 = __3__36__0__0__g_sceneNormalPrev.GatherRed(__3__40__0__0__g_samplerPoint, float2(_1144, _1145));  // [sem: _3__36__0__0__g_sceneNormalPrev_gather]
+    _1485 = min(1.0f, ((((float)((uint)((uint)(_1466.w & 1023)))) * 0.0019569471f) + -1.0f));  // [sem: _3__36__0__0__g_sceneNormalPrev_gather_derived]
+    _1486 = min(1.0f, ((((float)((uint)((uint)(((uint)((uint)(_1466.w)) >> 10) & 1023)))) * 0.0019569471f) + -1.0f));  // [sem: _3__36__0__0__g_sceneNormalPrev_gather_derived]
+    _1487 = min(1.0f, ((((float)((uint)((uint)(((uint)((uint)(_1466.w)) >> 20) & 1023)))) * 0.0019569471f) + -1.0f));  // [sem: _3__36__0__0__g_sceneNormalPrev_gather_derived]
+    _1489 = rsqrt(dot(float3(_1485, _1486, _1487), float3(_1485, _1486, _1487)));  // [sem: invLength]
+    _1494 = saturate(dot(float3(_377, _378, _379), float3((_1489 * _1485), (_1489 * _1486), (_1489 * _1487))));  // [sem: expr_sat]
+    _1509 = min(1.0f, ((((float)((uint)((uint)(_1466.z & 1023)))) * 0.0019569471f) + -1.0f));  // [sem: _3__36__0__0__g_sceneNormalPrev_gather_derived]
+    _1510 = min(1.0f, ((((float)((uint)((uint)(((uint)((uint)(_1466.z)) >> 10) & 1023)))) * 0.0019569471f) + -1.0f));  // [sem: _3__36__0__0__g_sceneNormalPrev_gather_derived]
+    _1511 = min(1.0f, ((((float)((uint)((uint)(((uint)((uint)(_1466.z)) >> 20) & 1023)))) * 0.0019569471f) + -1.0f));  // [sem: _3__36__0__0__g_sceneNormalPrev_gather_derived]
+    _1513 = rsqrt(dot(float3(_1509, _1510, _1511), float3(_1509, _1510, _1511)));  // [sem: invLength]
+    _1518 = saturate(dot(float3(_377, _378, _379), float3((_1513 * _1509), (_1513 * _1510), (_1513 * _1511))));  // [sem: expr_sat]
+    _1533 = min(1.0f, ((((float)((uint)((uint)(_1466.x & 1023)))) * 0.0019569471f) + -1.0f));  // [sem: _3__36__0__0__g_sceneNormalPrev_gather_derived]
+    _1534 = min(1.0f, ((((float)((uint)((uint)(((uint)((uint)(_1466.x)) >> 10) & 1023)))) * 0.0019569471f) + -1.0f));  // [sem: _3__36__0__0__g_sceneNormalPrev_gather_derived]
+    _1535 = min(1.0f, ((((float)((uint)((uint)(((uint)((uint)(_1466.x)) >> 20) & 1023)))) * 0.0019569471f) + -1.0f));  // [sem: _3__36__0__0__g_sceneNormalPrev_gather_derived]
+    _1537 = rsqrt(dot(float3(_1533, _1534, _1535), float3(_1533, _1534, _1535)));  // [sem: invLength]
+    _1542 = saturate(dot(float3(_377, _378, _379), float3((_1537 * _1533), (_1537 * _1534), (_1537 * _1535))));  // [sem: expr_sat]
+    _1557 = min(1.0f, ((((float)((uint)((uint)(_1466.y & 1023)))) * 0.0019569471f) + -1.0f));  // [sem: _3__36__0__0__g_sceneNormalPrev_gather_derived]
+    _1558 = min(1.0f, ((((float)((uint)((uint)(((uint)((uint)(_1466.y)) >> 10) & 1023)))) * 0.0019569471f) + -1.0f));  // [sem: _3__36__0__0__g_sceneNormalPrev_gather_derived]
+    _1559 = min(1.0f, ((((float)((uint)((uint)(((uint)((uint)(_1466.y)) >> 20) & 1023)))) * 0.0019569471f) + -1.0f));  // [sem: _3__36__0__0__g_sceneNormalPrev_gather_derived]
+    _1561 = rsqrt(dot(float3(_1557, _1558, _1559), float3(_1557, _1558, _1559)));  // [sem: invLength]
+    _1566 = saturate(dot(float3(_377, _378, _379), float3((_1561 * _1557), (_1561 * _1558), (_1561 * _1559))));  // [sem: expr_sat]
+    _1569 = select(or(_1027, or(_1026, _1252)), 0.01f, 1.0f);
+    _1586 = _1132 - _1138;
+    _1587 = _1133 - _1139;
+    _1588 = 1.0f - _1586;
+    _1589 = 1.0f - _1587;
+    _1594 = (_1588 * _1587) * _1460;
+    _1596 = (_1587 * _1586) * _1461;
+    _1598 = (_1589 * _1586) * _1462;
+    _1600 = (_1589 * _1588) * _1463;
+    _1602 = saturate(select(_989, 1.0f, (pow(_1542, _1569))) * _1594);  // [sem: expr_sat]
+    _1603 = saturate(select(_989, 1.0f, (pow(_1566, _1569))) * _1596);  // [sem: expr_sat]
+    _1604 = saturate(select(_989, 1.0f, (pow(_1518, _1569))) * _1598);  // [sem: expr_sat]
+    _1605 = saturate(select(_989, 1.0f, (pow(_1494, _1569))) * _1600);  // [sem: expr_sat]
+    _1608 = asint(__3__37__0__0__g_structureCounterBuffer.Load(8));
+    _1609 = WaveReadLaneFirst(_1608);
+    [branch]
+    if (!(_1609 == 0)) {
+      _1617 = (((uint)(__3__36__0__0__g_tiledManyLightsMasks.Load(int3(((int)(_103) >> 5), ((int)(_105) >> 5), 0)))).x) & 4;
+      _1619 = (uint)((uint)(_1617)) >> 2;
+      if (!(_1617 == 0)) {
+        _1627 = max((saturate(dot(float3(_955, _956, _957), float3(0.212671f, 0.71516f, 0.072169f)) * 0.01f) * 0.875f), _1126);
+        _1628 = _1619;
+      } else {
+        _1627 = _1126;
+        _1628 = _1619;
+      }
+    } else {
+      _1627 = _1126;
+      _1628 = 0;
+    }
+    _1630 = _temporalReprojectionParams.w;
+    _1632 = _environmentLightingHistory[1].w;
+    _1635 = _renderParams.y;
+    _1638 = saturate(max(_1627, ((_1632 + _1630) + _1635)));  // [sem: expr_sat]
+    _1639 = (uint)((uint)(_1137)) + (uint)(1);
+    _1641 = __3__36__0__0__g_diffuseResultPrev.Load(int3(_1136, _1639, 0));  // [sem: _3__36__0__0__g_diffuseResultPrev_load]
+    _1646 = (uint)((uint)(_1136)) + (uint)(1);
+    _1647 = __3__36__0__0__g_diffuseResultPrev.Load(int3(_1646, _1639, 0));  // [sem: _3__36__0__0__g_diffuseResultPrev_load]
+    _1652 = __3__36__0__0__g_diffuseResultPrev.Load(int3(_1646, _1137, 0));  // [sem: _3__36__0__0__g_diffuseResultPrev_load]
+    _1657 = __3__36__0__0__g_diffuseResultPrev.Load(int3(_1136, _1137, 0));  // [sem: _3__36__0__0__g_diffuseResultPrev_load]
+    _1662 = dot(float4(_1602, _1603, _1604, _1605), float4(1.0f, 1.0f, 1.0f, 1.0f));
+    // [sem: expr_sat]
+    _1671 = saturate(dot(float4(_1602, _1603, _1604, _1605), float4(float(_1641.w), float(_1647.w), float(_1652.w), float(_1657.w))) * (1.0f / max(1.0f, _1662)));
+    _1676 = sqrt((_1110 * _1110) + (_1109 * _1109)) * 50.0f;
+    if (_1260) {
+      _1685 = saturate(1.0f - _1676);  // [sem: expr_sat]
+    } else {
+      _1685 = (1.0f - (saturate(_1676) * 0.5f));  // [sem: expr_sat]
+    }
+    _1687 = _bufferSizeAndInvSize.w;
+    _1689 = max(1.0f, (_1687 * 2160.0f));
+    _1690 = (_945 == 24);
+    _1691 = select(_1690, 1.0f, _1671);
+    _1694 = __3__36__0__0__g_manyLightsMoments.SampleLevel(__3__40__0__0__g_sampler, float2(_113, _114), 0.0f);  // [sem: _3__36__0__0__g_manyLightsMoments_sampleLod]
+    _1699 = saturate(_1694.w);  // [sem: expr_sat]
+    _1702 = 1.0f / max(1e-06f, _1662);
+    _1704 = _1702 * _1602;
+    _1705 = _1702 * _1603;
+    _1706 = _1702 * _1604;
+    _1707 = _1702 * _1605;
+    if (!((_1702 * _1662) == 0.0f)) {
+      _1720 = _renderParams.z;
+      // [sem: expr_sat]
+      _1725 = saturate(saturate(max(_1638, (1.0f / ((min(31.0f, ((_1685 * 15.0f) * _1689)) * saturate((_1691 * _1691) * 4.0f)) + 1.0f))) + _1720));
+    } else {
+      _1725 = 1.0f;  // [sem: expr_sat]
+    }
+    _1766 = _exposure4.x;
+    _1767 = 1.0f / _1766;
+    _1768 = _exposure4.y;
+    _1784 = -0.0f - min(0.0f, (-0.0f - min(30000.0f, (-0.0f - (min(0.0f, (-0.0f - ((_1707 * float(_1657.x)) + ((_1706 * float(_1652.x)) + ((_1704 * float(_1641.x)) + (_1705 * float(_1647.x))))))) * _1768)))));
+    _1785 = -0.0f - min(0.0f, (-0.0f - min(30000.0f, (-0.0f - (min(0.0f, (-0.0f - ((_1707 * float(_1657.y)) + ((_1706 * float(_1652.y)) + ((_1704 * float(_1641.y)) + (_1705 * float(_1647.y))))))) * _1768)))));
+    _1786 = -0.0f - min(0.0f, (-0.0f - min(30000.0f, (-0.0f - (min(0.0f, (-0.0f - ((_1707 * float(_1657.z)) + ((_1706 * float(_1652.z)) + ((_1704 * float(_1641.z)) + (_1705 * float(_1647.z))))))) * _1768)))));
+    bool __defer_1724_1816 = false;
+    bool __defer_1724_1811 = false;
+    if (_1635 == 0.0f) {
+      if (_1026) {
+        _1817 = _1784;
+        _1818 = _1785;
+        _1819 = _1786;
+        _1820 = _1725;
+        __defer_1724_1816 = true;
+      } else {
+        if (!_1027) {
+          _1791 = dot(float3(_1784, _1785, _1786), float3(0.212671f, 0.71516f, 0.072169f));
+          _1807 = ((min(_1791, _1694.y) / max(1e-06f, _1791)) * _1699) + saturate(1.0f - _1699);
+          _1812 = saturate(((_1699 * 0.5f) * saturate(((_1694.x - _1791) * 2.0f) / max(1e-06f, _1694.x))) + _1725);  // [sem: expr_sat]
+          _1813 = (_1807 * _1784);
+          _1814 = (_1807 * _1785);
+          _1815 = (_1807 * _1786);
+        } else {
+          _1812 = _1725;  // [sem: expr_sat]
+          _1813 = _1784;
+          _1814 = _1785;
+          _1815 = _1786;
+        }
+        __defer_1724_1811 = true;
+      }
+    } else {
+      _1812 = _1725;  // [sem: expr_sat]
+      _1813 = _1784;
+      _1814 = _1785;
+      _1815 = _1786;
+      __defer_1724_1811 = true;
+    }
+    if (__defer_1724_1811) {
+      if (!_1690) {
+        _1817 = _1813;
+        _1818 = _1814;
+        _1819 = _1815;
+        _1820 = _1812;
+        __defer_1724_1816 = true;
+      } else {
+        _1824 = _1813;
+        _1825 = _1814;
+        _1826 = _1815;
+        _1827 = _1812;
+        _1828 = 0.0f;  // [sem: expr_sat]
+      }
+    }
+    if (__defer_1724_1816) {
+      _1824 = _1817;
+      _1825 = _1818;
+      _1826 = _1819;
+      _1827 = _1820;
+      _1828 = saturate(_1671 + 0.0625f);  // [sem: expr_sat]
+    }
+    _1835 = (_1827 * (_955 - _1824)) + _1824;
+    _1836 = (_1827 * (_956 - _1825)) + _1825;
+    _1837 = (_1827 * (_957 - _1826)) + _1826;
+    __3__38__0__1__g_diffuseResultUAV[int2(_103, _105)] = float4((half)(half(_1835)), (half)(half(_1836)), (half)(half(_1837)), (half)(half(_1828)));
+    _1845 = float(_1020);
+    _1846 = float(_1021);
+    _1847 = float(_1022);
+    if ((_945 & -5) == 51) {
+      _1854 = saturate(((_1846 + _1845) + _1847) * 1.2f);  // [sem: expr_sat]
+    } else {
+      _1854 = 1.0f;  // [sem: expr_sat]
+    }
+    _1855 = float(_1018);
+    _1861 = (0.7f / min(max(max(max(_1845, _1846), _1847), 0.01f), 0.7f)) * _1854;
+    _1871 = (((_1861 * _1845) + -0.04f) * _1855) + 0.04f;
+    _1872 = (((_1861 * _1846) + -0.04f) * _1855) + 0.04f;
+    _1873 = (((_1861 * _1847) + -0.04f) * _1855) + 0.04f;
+    _1875 = select(_989, 1.0f, float(_959.y));
+    if (!_989) {
+      _1880 = (half)(saturate((half)(1.0h - (half)(_959.x))));  // [sem: _3__36__0__0__g_sceneAO_load_derived]
+    } else {
+      _1880 = 1.0h;  // [sem: _3__36__0__0__g_sceneAO_load_derived]
+    }
+    _1881 = float(_1880);
+    _1887 = or((_945 == 98), or((_945 == 108), (_1025 == 96)));
+    if (!_1887) {
+      bool __branch_chain_1888;
+      if ((uint)((int)(_945) + (int)(-105)) < (uint)2) {
+        _1895 = _189;
+        __branch_chain_1888 = true;
+      } else {
+        if (!((uint)((int)(_945) + (int)(-11)) < (uint)9)) {
+          _1895 = false;
+          __branch_chain_1888 = true;
+        } else {
+          _1938 = 0.0h;
+          _1939 = _945;
+          _1940 = 0.0f;
+          _1941 = 0.0f;
+          _1942 = 0.0f;
+          __branch_chain_1888 = false;
+        }
+      }
+      if (__branch_chain_1888) {
+        _1897 = or((_945 == 107), _1895);
+        _1900 = select(_1897, 0.0f, _1018);
+        if (or(_1897, (!_983))) {
+          bool __defer_1901_1920 = false;
+          if (!(_945 == 33)) {
+            if (_945 == 53) {
+              if (!((((int)((uint)((_452 * 255.0f) + 0.5f))) & 224) == 0)) {
+                __defer_1901_1920 = true;
+              } else {
+                _1938 = _1900;
+                _1939 = 51;
+                _1940 = 0.0f;
+                _1941 = 0.0f;
+                _1942 = 0.0f;
+              }
+            } else {
+              if (_945 == 54) {
+                _1938 = _1900;
+                _1939 = select(((((int)((uint)((_452 * 255.0f) + 0.5f))) & 127) == 0), 51, 54);
+                _1940 = 0.0f;
+                _1941 = 0.0f;
+                _1942 = 0.0f;
+              } else {
+                _1938 = _1900;
+                _1939 = _945;
+                _1940 = 0.0f;
+                _1941 = 0.0f;
+                _1942 = 0.0f;
+              }
+            }
+          } else {
+            __defer_1901_1920 = true;
+          }
+          if (__defer_1901_1920) {
+            _1923 = (uint)((_452 * 255.0f) + 0.5f);
+            _1925 = ((uint)((uint)(_1923)) >> 5) & 7;
+            if (!(_1925 == 0)) {
+              _1932 = __3__35__0__0__MaterialParameterPresetTableConstantBuffer_raw[((int)((int)(_1925) + (int)(1)))];
+              _1933 = _1932.x;
+              _1934 = _1932.y;
+              _1938 = _1900;
+              _1939 = _945;
+              _1940 = min((1.0f - _1934), _1933);
+              _1941 = (((float)((uint)((uint)(_1923 & 31)))) * 0.032258064f);
+              _1942 = _1933;
+            } else {
+              _1938 = _1900;
+              _1939 = _945;
+              _1940 = 0.0f;
+              _1941 = 0.0f;
+              _1942 = 0.0f;
+            }
+          }
+        } else {
+          _1938 = 0.0h;
+          _1939 = 65;
+          _1940 = 0.0f;
+          _1941 = 0.0f;
+          _1942 = 0.0f;
+        }
+      }
+    } else {
+      _1938 = 0.0h;
+      _1939 = _945;
+      _1940 = 0.0f;
+      _1941 = 0.0f;
+      _1942 = 0.0f;
+    }
+    _1943 = float(_1019);
+    _1944 = max(0.1f, _1943);
+    _1948 = (_422 * _422) + (_420 * _420);
+    _1951 = sqrt(_1948 + (_421 * _421)) * 2.0f;
+    [branch]
+    if (_1019 < 0.099975586h) {
+      _1960 = ((__3__36__0__0__g_specularRayHitDistance.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_113, _114), 0.0f)).x);
+    } else {
+      _1960 = min(1000.0f, _1951);
+    }
+    _1963 = _nearFarProj.x;
+    _1964 = _1963 / (_1960 + _125);
+    _1966 = _projToPrevProj[0].x;
+    _1967 = _projToPrevProj[1].x;
+    _1968 = _projToPrevProj[3].x;
+    _1970 = _projToPrevProj[0].y;
+    _1971 = _projToPrevProj[1].y;
+    _1972 = _projToPrevProj[3].y;
+    _1974 = _projToPrevProj[0].z;
+    _1975 = _projToPrevProj[1].z;
+    _1976 = _projToPrevProj[3].z;
+    _1978 = _projToPrevProj[0].w;
+    _1979 = _projToPrevProj[1].w;
+    _1980 = _projToPrevProj[3].w;
+    _1982 = mad(_1970, _383, (_1966 * _381));
+    _1986 = mad(_1971, _383, (_1967 * _381));
+    _1990 = mad(_1972, _383, (_1968 * _381));
+    _1992 = mad(_1976, _1964, _1990) + _1980;
+    _2000 = mad(_1976, _116.x, _1990) + _1980;
+    _2001 = (mad(_1974, _116.x, _1982) + _1978) / _2000;
+    _2002 = (mad(_1975, _116.x, _1986) + _1979) / _2000;
+    _2003 = _2001 - _381;
+    _2004 = _2002 - _383;
+    _2005 = ((mad(_1974, _1964, _1982) + _1978) / _1992) - _2001;
+    _2006 = ((mad(_1975, _1964, _1986) + _1979) / _1992) - _2002;
+    _2013 = _renderParams.y;
+    _2015 = _1939 & -2;
+    _2018 = (_1939 == 29);
+    _2020 = select(or(_2018, or((_2015 == 24), (_2013 > 0.0f))), 1.0f, _1875);
+    _2021 = _2020 * _354.x;
+    _2022 = _2020 * _354.y;
+    _2023 = _2020 * _354.z;
+    _2024 = float(_1938);
+    _2026 = _cavityParams.y;
+    _2029 = min(max((_2026 + -1.0f), 0.0f), 2.0f);
+    // [sem: expr_sat]
+    _2055 = saturate(saturate(1.0f - (((_2024 * _125) / max(0.001f, _1037)) * 0.001f)) * 1.25f) * saturate(((((-0.05f - (_2029 * 0.075f)) + max(0.02f, _1943)) + (saturate(_125 * 0.025f) * 0.1f)) * min(max((_125 + 1.0f), 5.0f), 50.0f)) * (1.0f - (saturate(_2024) * 0.75f)));
+    if (_1939 == 64) {
+      _2064 = ((saturate(_125 * 0.25f) * (_2055 + -0.39990234f)) + 0.39990234f);
+    } else {
+      _2064 = _2055;
+    }
+    _2066 = (_2029 * 16.0f) + 16.0f;
+    _2072 = select((_2029 > 1.0f), 0.0f, saturate((1.0f / _2066) * (_125 - _2066)));
+    if (_1939 == 105) {
+      _2083 = 1.0f;
+      _2087 = select((_1939 == 65), 0.0f, _2083);
+    } else {
+      if (!((uint)(_1939 & 24) > (uint)23)) {
+        _2083 = select((_1939 == 107), 1.0f, ((_2072 + _2064) - (_2072 * _2064)));
+        _2087 = select((_1939 == 65), 0.0f, _2083);
+      } else {
+        _2087 = 0.0f;
+      }
+    }
+    _2089 = _lightingParams.y;
+    _2093 = saturate(_125 * 0.0625f);  // [sem: expr_sat]
+    // [sem: expr_sat]
+    _2097 = saturate(1.0f - (select((_2089 == 0.0f), 0.0f, _2087) * _2093)) * saturate(sqrt((_2006 * _2006) + (_2005 * _2005)));
+    bool __defer_2086_2108 = false;
+    if ((uint)_1939 > (uint)50) {
+      if ((uint)_1939 < (uint)68) {
+        if (or((_1939 == 52), (_2015 == 66))) {
+          __defer_2086_2108 = true;
+        } else {
+          _2111 = _1944;
+        }
+      } else {
+        _2111 = _1944;
+      }
+    } else {
+      if (_2015 == 66) {
+        __defer_2086_2108 = true;
+      } else {
+        _2111 = _1944;
+      }
+    }
+    if (__defer_2086_2108) {
+      _2111 = max(0.9f, _1944);
+    }
+    _2112 = _2111 * _2111;
+    _2113 = _2112 * _2112;
+    _2126 = (((_2113 * _1542) - _1542) * _1542) + 1.0f;
+    _2127 = (((_2113 * _1566) - _1566) * _1566) + 1.0f;
+    _2128 = (((_2113 * _1518) - _1518) * _1518) + 1.0f;
+    _2129 = (((_2113 * _1494) - _1494) * _1494) + 1.0f;
+    _2146 = select(_2018, 1.0f, saturate((_2113 / (_2126 * _2126)) * _1542));
+    _2147 = select(_2018, 1.0f, saturate((_2113 / (_2127 * _2127)) * _1566));
+    _2148 = select(_2018, 1.0f, saturate((_2113 / (_2128 * _2128)) * _1518));
+    _2149 = select(_2018, 1.0f, saturate((_2113 / (_2129 * _2129)) * _1494));
+    _2169 = (((((__3__36__0__0__g_specularSampleCountPrev.Load(int3(_1646, _1639, 0))).x) * saturate(_1596)) + (((__3__36__0__0__g_specularSampleCountPrev.Load(int3(_1136, _1639, 0))).x) * saturate(_1594))) + (((__3__36__0__0__g_specularSampleCountPrev.Load(int3(_1646, _1137, 0))).x) * saturate(_1598))) + (((__3__36__0__0__g_specularSampleCountPrev.Load(int3(_1136, _1137, 0))).x) * saturate(_1600));
+    _2185 = exp2(log2(saturate(max(((1.0f - _1944) * 0.75f), (1.0f - _1037)))) * 0.1f);
+    _2187 = (_1944 * _1944) + 1.001f;
+    _2203 = select(_2018, 1.0f, saturate((_1689 * _1689) * exp2(((((_2097 * 40.0f) * ((_2185 + _2187) / (_2187 - _2185))) + 1.0f) * 0.5f) * log2(saturate(_1944 * 1.5f)))));
+    if (or(((uint)((int)((uint)((uint)(_1939)) + (uint)(-12))) < (uint)9), or((_1464 != 0), (_1939 == 40)))) {
+      _2217 = ((saturate(_125 * 0.005f) * (_2203 + -1.0f)) + 1.0f);
+      _2218 = false;
+      _2219 = max(0.25f, _2169);
+    } else {
+      _2217 = _2203;
+      _2218 = true;
+      _2219 = _2169;
+    }
+    _2220 = _1109 - _2003;
+    _2221 = _1110 - _2004;
+    _2223 = ((uint)((int)((uint)((uint)(_1939)) + (uint)(-51))) < (uint)17);
+    if (or(_2223, and(_1059, _2218))) {
+      _2236 = (31.0f - (saturate(sqrt((_2221 * _2221) + (_2220 * _2220)) * 200.0f) * 24.0f));
+    } else {
+      _2236 = 63.0f;
+    }
+    _2241 = (_1944 * 3.0f) * saturate(1.0f - (_2097 * 20.0f));
+    if (_2223) {
+      _2245 = max(3.0f, _2241);
+    } else {
+      _2245 = _2241;
+    }
+    _2255 = _renderParams.z;
+    if (_2255 > 0.0f) {
+      _2262 = saturate((_2097 * 200.0f) + 0.125f);  // [sem: expr_sat]
+    } else {
+      _2262 = 0.0f;  // [sem: expr_sat]
+    }
+    _2263 = max(max(saturate(_1638), min(0.25f, saturate(max(0.0f, (1.0f / (max(_2245, ((_2219 * _2217) * _2236)) + 1.0f)))))), _2262);
+    _2264 = _1939 & 24;
+    _2265 = (_2264 == 24);
+    [branch]
+    if (_2265) {
+      _2272 = _bufferSizeAndInvSize.x;
+      _2273 = _bufferSizeAndInvSize.y;
+      _2276 = (_2272 * ((_2003 * 0.5f) + _113)) + -0.5f;
+      _2277 = (_2273 * (_114 - (_2004 * 0.5f))) + -0.5f;
+      _2280 = (int)(floor(_2276));
+      _2281 = (int)(floor(_2277));
+      _2282 = (float)((int)(_2280));
+      _2283 = (float)((int)(_2281));
+      _2284 = _2276 - _2282;
+      _2285 = _2277 - _2283;
+      _2286 = 1.0f - _2284;
+      _2287 = 1.0f - _2285;
+      _2288 = _2287 * _2286;
+      _2289 = _2287 * _2284;
+      _2290 = _2286 * _2285;
+      _2291 = _2285 * _2284;
+      [branch]
+      if (_2018) {
+        _2294 = _bufferSizeAndInvSize.w;
+        _2297 = _bufferSizeAndInvSize.z;
+        // [sem: _3__36__0__0__g_stencilPrev_gather]
+        _2313 = __3__36__0__0__g_stencilPrev.GatherRed(__3__40__0__0__g_samplerPoint, float2(((_2282 + 0.5f) * _2297), ((_2283 + 0.5f) * _2294)));
+        _2320 = mad(_2313.w, 16777216, mad(_2313.z, 65536, mad(_2313.y, 256, _2313.x)));
+        // [sem: expr_sat]
+        _2349 = saturate(((float)((bool)(and(((uint)(_2320 & 24) > (uint)23), ((_2320 & 127) != 24))))) * saturate((_2146 * _1460) * _2290));
+        // [sem: expr_sat]
+        _2350 = saturate(((float)((bool)(and(((uint)(_2320 & 6144) > (uint)5888), ((_2320 & 32512) != 6144))))) * saturate((_2147 * _1461) * _2291));
+        // [sem: expr_sat]
+        _2351 = saturate(((float)((bool)(and(((uint)(_2320 & 1572864) > (uint)1507328), ((_2320 & 8323072) != 1572864))))) * saturate((_2148 * _1462) * _2289));
+        // [sem: expr_sat]
+        _2352 = saturate(((float)((bool)(and(((uint)(_2320 & 402653184) > (uint)385875968), ((_2320 & 2130706432) != 402653184))))) * saturate((_2149 * _1463) * _2288));
+        _2377 = max(saturate(min(max(((_1024 / (((_125 * _125) * 0.005f) + 1.0f)) + (_2097 * 500.0f)), 0.03125f), 0.5f) + _2263), saturate(1.0f - dot(float4(_2349, _2350, _2351, _2352), float4(1.0f, 1.0f, 1.0f, 1.0f))));
+        _2378 = _2280;
+        _2379 = _2281;
+        _2380 = _2349;  // [sem: expr_sat]
+        _2381 = _2350;  // [sem: expr_sat]
+        _2382 = _2351;  // [sem: expr_sat]
+        _2383 = _2352;  // [sem: expr_sat]
+      } else {
+        _2377 = (saturate((sqrt((_2004 * _2004) + (_2003 * _2003)) * 50.0f) + 0.125f) * 0.875f);
+        _2378 = _2280;
+        _2379 = _2281;
+        _2380 = _2290;  // [sem: expr_sat]
+        _2381 = _2291;  // [sem: expr_sat]
+        _2382 = _2289;  // [sem: expr_sat]
+        _2383 = _2288;  // [sem: expr_sat]
+      }
+    } else {
+      _2377 = _2263;
+      _2378 = _1136;
+      _2379 = _1137;
+      _2380 = saturate(_2146 * _1594);  // [sem: expr_sat]
+      _2381 = saturate(_2147 * _1596);  // [sem: expr_sat]
+      _2382 = saturate(_2148 * _1598);  // [sem: expr_sat]
+      _2383 = saturate(_2149 * _1600);  // [sem: expr_sat]
+    }
+    _2384 = (uint)((uint)(_2379)) + (uint)(1);
+    _2386 = __3__36__0__0__g_specularResultPrev.Load(int3(_2378, _2384, 0));  // [sem: _3__36__0__0__g_specularResultPrev_load]
+    _2399 = ((float)((bool)(!(_2265 ^ ((half)(_2386.w) < 0.0h))))) * _2380;
+    _2405 = (uint)((uint)(_2378)) + (uint)(1);
+    _2406 = __3__36__0__0__g_specularResultPrev.Load(int3(_2405, _2384, 0));  // [sem: _3__36__0__0__g_specularResultPrev_load]
+    _2419 = ((float)((bool)(!(_2265 ^ ((half)(_2406.w) < 0.0h))))) * _2381;
+    _2429 = __3__36__0__0__g_specularResultPrev.Load(int3(_2405, _2379, 0));  // [sem: _3__36__0__0__g_specularResultPrev_load]
+    _2442 = ((float)((bool)(!(_2265 ^ ((half)(_2429.w) < 0.0h))))) * _2382;
+    _2452 = __3__36__0__0__g_specularResultPrev.Load(int3(_2378, _2379, 0));  // [sem: _3__36__0__0__g_specularResultPrev_load]
+    _2465 = ((float)((bool)(!(_2265 ^ ((half)(_2452.w) < 0.0h))))) * _2383;
+    _2483 = -0.0f - min(0.0f, (-0.0f - ((((_2399 * float(_2386.x)) + (_2419 * float(_2406.x))) + (_2442 * float(_2429.x))) + (_2465 * float(_2452.x)))));
+    _2484 = -0.0f - min(0.0f, (-0.0f - ((((_2399 * float(_2386.y)) + (_2419 * float(_2406.y))) + (_2442 * float(_2429.y))) + (_2465 * float(_2452.y)))));
+    _2485 = -0.0f - min(0.0f, (-0.0f - ((((_2399 * float(_2386.z)) + (_2419 * float(_2406.z))) + (_2442 * float(_2429.z))) + (_2465 * float(_2452.z)))));
+    _2494 = max(_2377, select(_2223, 0.0f, (saturate(max(0.0f, saturate(((1.0f - _1875) - _1881) * 2.0f))) * 0.25f)));
+    if (_2013 == 0.0f) {
+      if (and((_1939 != 52), and((_2264 != 24), (_2015 != 66)))) {
+        _2503 = dot(float3(_2483, _2484, _2485), float3(0.212671f, 0.71516f, 0.072169f));
+        _2504 = dot(float3(_2021, _2022, _2023), float3(0.212671f, 0.71516f, 0.072169f));
+        _2506 = 1.0f / max(1e-06f, _2504);
+        _2513 = ((min(_2503, _1694.z) / max(1e-09f, _2503)) * _1699) + saturate(1.0f - _1699);
+        _2545 = max(max(max(_2494, ((_1699 * 0.5f) * saturate((((_1943 * 1000.0f) * _2097) * ((float(1.0h / ((half)(8.0h - ((half)(_1019 * 7.0h))))) * _1694.z) - _2503)) / max(1e-06f, _1694.z)))), (saturate(((_2503 - _2504) * _2097) * _2506) * 0.875f)), (saturate((_2503 - (_2504 * 4.0f)) * _2506) * 0.25f));
+        _2546 = (_2513 * _2483);
+        _2547 = (_2513 * _2484);
+        _2548 = (_2513 * _2485);
+      } else {
+        _2545 = _2494;
+        _2546 = _2483;
+        _2547 = _2484;
+        _2548 = _2485;
+      }
+    } else {
+      _2545 = _2494;
+      _2546 = _2483;
+      _2547 = _2484;
+      _2548 = _2485;
+    }
+    _2551 = _temporalReprojectionParams.w;
+    _2553 = _environmentLightingHistory[1].w;
+    _2560 = dot(float4(_2399, _2419, _2442, _2465), float4(1.0f, 1.0f, 1.0f, 1.0f));
+    _2564 = (1.0f / max(((_2093 * 0.000999f) + 1e-06f), _2560)) * (1.0f - saturate(max(min(0.875f, _2545), (_2553 + _2551))));
+    _2565 = _2564 * _1768;
+    _2572 = saturate(1.0f - (_2564 * _2560));  // [sem: expr_sat]
+    _2580 = (_2572 * max(0.001f, _1881)) - (_2564 * min(0.0f, (-0.0f - ((((_2399 * abs(float(_2386.w))) + (_2419 * abs(float(_2406.w)))) + (_2442 * abs(float(_2429.w)))) + (_2465 * abs(float(_2452.w)))))));
+    _2590 = -0.0f - min(0.0f, (-0.0f - min(30000.0f, ((_2565 * _2546) + (_2572 * _2021)))));
+    _2591 = -0.0f - min(0.0f, (-0.0f - min(30000.0f, ((_2565 * _2547) + (_2572 * _2022)))));
+    _2592 = -0.0f - min(0.0f, (-0.0f - min(30000.0f, ((_2565 * _2548) + (_2572 * _2023)))));
+    __3__38__0__1__g_specularResultUAV[int2(_103, _105)] = float4((half)(half(_2590)), (half)(half(_2591)), (half)(half(_2592)), (half)(half(select(_2265, (-0.0f - _2580), _2580))));
+    __3__38__0__1__g_specularSampleCountUAV[int2(_103, _105)] = saturate((_2219 * 0.984375f) + 0.015625f);
+    _2604 = select(_2265, 0.0f, _2580);
+    _2609 = float(half(lerp(_2604, 1.0f, _1943)));
+    _2610 = (_2015 == 64);
+    _2612 = ((int)(uint)(_190)) ^ 1;
+    if ((((int)(uint)(_2610)) & _2612) == 0) {
+      _2629 = saturate(exp2((_2609 * _2609) * (_125 * -0.00577078f)));  // [sem: expr_sat]
+    } else {
+      _2619 = _cavityParams.z;
+      _2629 = select((_2619 > 0.0f), select(_190, 0.0f, _451), 1.0f);  // [sem: expr_sat]
+    }
+    _2631 = _cavityParams.x;
+    _2632 = (_2631 == 0.0f);
+    _2633 = select(_2632, 1.0f, _2629);
+    _2634 = float(_208);
+    _2635 = float(_209);
+    _2636 = float(_210);
+    if (_2610) {
+      _2642 = (_2633 * _1871);
+      _2643 = (_2633 * _1872);
+      _2644 = (_2633 * _1873);
+    } else {
+      _2642 = _1871;
+      _2643 = _1872;
+      _2644 = _1873;
+    }
+    _2646 = _1845 * 0.875f;
+    _2647 = _1846 * 0.875f;
+    _2648 = _1847 * 0.875f;
+    bool __defer_2641_2762 = false;
+    if (!(_1939 == 37)) {
+      _2650 = (_1939 == 54);
+      _2651 = select(_2650, _2646, _2642);
+      _2652 = select(_2650, _2647, _2643);
+      _2653 = select(_2650, _2648, _2644);
+      if (or((_1939 == 52), (_2015 == 66))) {
+        // [sem: _3__36__0__0__g_hairBrdfLookup_sampleLod]
+        _2668 = __3__36__0__0__g_hairBrdfLookup.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(min(0.99f, (1.0f - saturate(abs(dot(float3(_942, _943, _944), float3(_425, _426, _427)))))), (1.0f - max(0.75f, (_2609 * 2.0f)))), 0.0f);
+        // [sem: _3__36__0__0__g_iblBrdfLookup_sampleLod]
+        _2674 = __3__36__0__0__g_iblBrdfLookup.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(min(0.99f, _1037), (1.0f - _2609)), 0.0f);
+        _2681 = ((_2674.x - _2668.x) * _940) + _2668.x;
+        _2682 = ((_2674.y - _2668.y) * _940) + _2668.y;
+        _2684 = (_2681 * 0.01f) + _2682;
+        _2851 = _2681;
+        _2852 = _2682;
+        _2853 = _2684;
+        _2854 = _2684;
+        _2855 = _2684;
+      } else {
+        if ((uint)((int)((uint)((uint)(_1939)) + (uint)(-97))) < (uint)2) {
+          if (!(abs(_2635) > 0.99f)) {
+            _2692 = -0.0f - _2636;
+            _2694 = rsqrt(dot(float3(_2692, 0.0f, _2634), float3(_2692, 0.0f, _2634)));  // [sem: invLength]
+            _2698 = (_2694 * _2692);
+            _2699 = (_2694 * _2634);
+          } else {
+            _2698 = 1.0f;
+            _2699 = 0.0f;
+          }
+          _2701 = -0.0f - (_2635 * _2699);
+          _2704 = (_2699 * _2634) - (_2698 * _2636);
+          _2705 = _2698 * _2635;
+          _2707 = rsqrt(dot(float3(_2701, _2704, _2705), float3(_2701, _2704, _2705)));  // [sem: invLength]
+          _2712 = _viewPos.x;
+          _2713 = _viewPos.y;
+          _2714 = _viewPos.z;
+          _2715 = _2712 + _420;
+          _2716 = _2713 + _421;
+          _2717 = _2714 + _422;
+          // [sem: _3__36__0__0__g_blueNoise_sampleLod]
+          _2722 = __3__36__0__0__g_blueNoise.SampleLevel(__0__4__0__0__g_staticBilinearWrap, float2(dot(float3(_2698, 0.0f, _2699), float3(_2715, _2716, _2717)), dot(float3((_2707 * _2701), (_2704 * _2707), (_2707 * _2705)), float3(_2715, _2716, _2717))), 0.0f);
+          _2726 = _2722.x + -0.5f;  // [sem: _3__36__0__0__g_blueNoise_sampleLod_derived]
+          _2727 = _2722.y + -0.5f;  // [sem: _3__36__0__0__g_blueNoise_sampleLod_derived]
+          _2728 = _2722.z + -0.5f;  // [sem: _3__36__0__0__g_blueNoise_sampleLod_derived]
+          _2730 = rsqrt(dot(float3(_2726, _2727, _2728), float3(_2726, _2727, _2728)));  // [sem: invLength]
+          _2734 = (_2726 * _2730) + _377;
+          _2735 = (_2727 * _2730) + _378;
+          _2736 = (_2728 * _2730) + _379;
+          _2738 = rsqrt(dot(float3(_2734, _2735, _2736), float3(_2734, _2735, _2736)));  // [sem: invLength]
+          // [sem: _3__36__0__0__g_iblBrdfLookup_sampleLod]
+          _2751 = __3__36__0__0__g_iblBrdfLookup.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(min(0.99f, _1037), (1.0f - _2609)), 0.0f);
+          _2758 = _2751.y + (exp2(log2(saturate(dot(float3(_1029, _1030, _1031), float3((_2734 * _2738), (_2735 * _2738), (_2736 * _2738))))) * 32.0f) * 2.5f);
+          _2851 = _2751.x;
+          _2852 = _2751.y;
+          _2853 = (_2758 + (_2751.x * _2651));
+          _2854 = (_2758 + (_2751.x * _2652));
+          _2855 = (_2758 + (_2751.x * _2653));
+        } else {
+          _2763 = _2651;
+          _2764 = _2652;
+          _2765 = _2653;
+          __defer_2641_2762 = true;
+        }
+      }
+    } else {
+      _2763 = _2646;
+      _2764 = _2647;
+      _2765 = _2648;
+      __defer_2641_2762 = true;
+    }
+    if (__defer_2641_2762) {
+      bool __defer_2762_2833 = false;
+      if (_2610) {
+        if (_1939 == 65) {
+          _2834 = _2763;
+          _2835 = _2764;
+          _2836 = _2765;
+          __defer_2762_2833 = true;
+        } else {
+          _2771 = min(0.99f, _1037);
+          // [sem: _3__36__0__0__g_iblBrdfLookup_sampleLod]
+          _2776 = __3__36__0__0__g_iblBrdfLookup.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_2771, saturate(1.0f - (_2609 * 1.33f))), 0.0f);
+          // [sem: _3__36__0__0__g_iblBrdfLookup_sampleLod]
+          _2781 = __3__36__0__0__g_iblBrdfLookup.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_2771, saturate(1.0f - (_2609 * 0.47998047f))), 0.0f);
+          _2785 = (_2781.x + _2776.x) * 0.5f;
+          _2787 = (_2781.y + _2776.y) * 0.5f;
+          _2851 = _2785;
+          _2852 = _2787;
+          _2853 = ((_2785 * _2763) + _2787);
+          _2854 = ((_2785 * _2764) + _2787);
+          _2855 = ((_2785 * _2765) + _2787);
+        }
+      } else {
+        if (or((_1939 == 33), (_1939 == 53))) {
+          _2804 = max(dot(float3(_1845, _1846, _1847), float3(0.212671f, 0.71516f, 0.072169f)), 0.04f);
+          _2808 = sqrt(_1845) - _2804;
+          _2809 = sqrt(_1846) - _2804;
+          _2810 = sqrt(_1847) - _2804;
+          _2817 = saturate(1.0f - (pow(_1037, 4.0f)));  // [sem: expr_sat]
+          _2834 = ((((_2808 * _1940) + _2804) + (_2817 * (_2808 * (_1942 - _1940)))) * _1941);
+          _2835 = ((((_2809 * _1940) + _2804) + ((_2809 * (_1942 - _1940)) * _2817)) * _1941);
+          _2836 = ((((_2810 * _1940) + _2804) + ((_2810 * (_1942 - _1940)) * _2817)) * _1941);
+        } else {
+          _2834 = _2763;
+          _2835 = _2764;
+          _2836 = _2765;
+        }
+        __defer_2762_2833 = true;
+      }
+      if (__defer_2762_2833) {
+        // [sem: _3__36__0__0__g_iblBrdfLookup_sampleLod]
+        _2841 = __3__36__0__0__g_iblBrdfLookup.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(min(0.99f, _1037), (1.0f - _2609)), 0.0f);
+        _2851 = _2841.x;
+        _2852 = _2841.y;
+        _2853 = ((_2841.x * _2834) + _2841.y);
+        _2854 = ((_2841.x * _2835) + _2841.y);
+        _2855 = ((_2841.x * _2836) + _2841.y);
+      }
+    }
+    _2858 = select(or(_2610, _2265), 1.0f, _2633) * _1767;
+    _2865 = _1835 * _1767;
+    _2866 = _1836 * _1767;
+    _2867 = _1837 * _1767;
+    bool __defer_2850_3125 = false;
+    if (or(_1260, _989)) {
+      _3126 = _1018;
+      _3127 = _1019;
+      _3128 = _1020;
+      _3129 = _1021;
+      _3130 = _1022;
+      _3131 = _2604;
+      __defer_2850_3125 = true;
+    } else {
+      if (!or((_945 == 6), or((_1025 == 106), or(((uint)((int)(_945) + (int)(-27)) < (uint)2), or((_945 == 105), (_945 == 26)))))) {
+        if (!(_945 == 7)) {
+          _2888 = exp2(log2(_2604) * (saturate(_125 * 0.03125f) + 1.0f));
+          _2890 = _viewPos.x;
+          _2891 = _viewPos.y;
+          _2892 = _viewPos.z;
+          // [sem: _3__36__0__0__g_puddleMask_sampleLod]
+          _2898 = __3__36__0__0__g_puddleMask.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_113, _114), 0.0f);
+          bool __branch_chain_2882;
+          if (or((_945 == 15), or((_1025 == 12), ((_945 & -4) == 16)))) {
+            _2917 = false;
+            _2918 = true;
+            __branch_chain_2882 = true;
+          } else {
+            if (!((uint)_945 > (uint)10)) {
+              _2917 = true;
+              _2918 = false;
+              __branch_chain_2882 = true;
+            } else {
+              if ((uint)_945 < (uint)20) {
+                _2917 = false;
+                _2918 = false;
+                __branch_chain_2882 = true;
+              } else {
+                if (!(_945 == 97)) {
+                  _2917 = (_945 != 107);
+                  _2918 = false;
+                  __branch_chain_2882 = true;
+                } else {
+                  _3115 = _1855;
+                  _3116 = _1943;
+                  _3117 = _1845;
+                  _3118 = _1846;
+                  _3119 = _1847;
+                  __branch_chain_2882 = false;
+                }
+              }
+            }
+          }
+          if (__branch_chain_2882) {
+            if (_2898.w < 1.0f) {
+              _2922 = _weatherCheckFlag;
+              if ((_2922 & 5) == 5) {
+                if (_2898.y < 1.0f) {
+                  _2928 = (_945 == 36);
+                  if (!_2928) {
+                    _2931 = _climateTextureSize.x;
+                    _2932 = _climateTextureSize.y;
+                    _2938 = _climateTextureOnePixelMeter.x;
+                    _2939 = _climateTextureOnePixelMeter.y;
+                    // [sem: _3__36__0__0__g_climateSandTex_sampleLod]
+                    _2950 = __3__36__0__0__g_climateSandTex.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((((float)((int)((int)(_2931) >> 1))) + ((_2890 + _420) / _2938)) / ((float)((int)(_2931)))), (1.0f - ((((float)((int)((int)(_2932) >> 1))) + ((_2892 + _422) / _2939)) / ((float)((int)(_2932)))))), 0.0f);
+                    _2956 = _2950.x;  // [sem: _3__36__0__0__g_climateSandTex_sampleLod_derived]
+                    _2957 = _2950.y;  // [sem: _3__36__0__0__g_climateSandTex_sampleLod_derived]
+                    _2958 = _2950.z;  // [sem: _3__36__0__0__g_climateSandTex_sampleLod_derived]
+                    _2959 = _2950.w;  // [sem: _3__36__0__0__g_climateSandTex_sampleLod_derived]
+                  } else {
+                    _2956 = 0.12f;  // [sem: _3__36__0__0__g_climateSandTex_sampleLod_derived]
+                    _2957 = 0.12f;  // [sem: _3__36__0__0__g_climateSandTex_sampleLod_derived]
+                    _2958 = 0.1f;  // [sem: _3__36__0__0__g_climateSandTex_sampleLod_derived]
+                    _2959 = 0.5f;  // [sem: _3__36__0__0__g_climateSandTex_sampleLod_derived]
+                  }
+                  _2961 = _paramGlobalSand.x;
+                  _2963 = _paramGlobalSand.y;
+                  _2966 = 1.0f - saturate(((_2891 + _421) - _2961) / _2963);
+                  if (!(_2966 <= 0.0f)) {
+                    _2969 = saturate(_2888);  // [sem: _2888_sat]
+                    _2982 = ((_2957 * 0.33951f) + (_2956 * 0.61312f)) + (_2958 * 0.04737f);
+                    _2983 = ((_2957 * 0.91636f) + (_2956 * 0.0702f)) + (_2958 * 0.01345f);
+                    _2984 = ((_2957 * 0.10958f) + (_2956 * 0.02062f)) + (_2958 * 0.8698f);
+                    _2989 = select(_2918, 1.0f, ((float)((bool)(saturate(dot(float3(_377, _378, _379), float3(0.0f, 1.0f, 0.0f))) > 0.5f))));
+                    _2991 = _enableSandAO;
+                    bool __defer_2968_3024 = false;
+                    if (_2991 == 1) {
+                      _2994 = 1.0f - _2898.x;  // [sem: _3__36__0__0__g_puddleMask_sampleLod_derived]
+                      if (_2928) {
+                        _3025 = ((((_2994 * 10.0f) * _2959) * _2966) * _2969);
+                        __defer_2968_3024 = true;
+                      } else {
+                        _3005 = saturate(_2959 + -0.5f);  // [sem: expr_sat]
+                        _3028 = _2982;
+                        _3029 = _2983;
+                        _3030 = _2984;
+                        // [sem: _3025_sat]
+                        _3031 = ((((_3005 * 2.0f) * max((_2989 * _2898.x), min((_2969 * ((_2898.x * 7.0f) + 3.0f)), (_3005 * 40.0f)))) + (((_2994 * 10.0f) * _2969) * saturate((0.5f - _2959) * 2.0f))) * _2966);
+                      }
+                    } else {
+                      _3023 = ((_2966 * _2959) * _2898.x) * _2989;
+                      if (_2928) {
+                        _3025 = _3023;
+                        __defer_2968_3024 = true;
+                      } else {
+                        _3028 = _2982;
+                        _3029 = _2983;
+                        _3030 = _2984;
+                        _3031 = _3023;  // [sem: _3025_sat]
+                      }
+                    }
+                    if (__defer_2968_3024) {
+                      _3028 = _2982;
+                      _3029 = _2983;
+                      _3030 = _2984;
+                      _3031 = saturate(_3025);  // [sem: _3025_sat]
+                    }
+                  } else {
+                    _3028 = 0.0f;
+                    _3029 = 0.0f;
+                    _3030 = 0.0f;
+                    _3031 = 0.0f;  // [sem: _3025_sat]
+                  }
+                  _3035 = ((1.0f - _2898.w) * (1.0f - _2898.y)) * _3031;
+                  _3036 = (_3035 > 0.0001f);
+                  if (_3036) {
+                    if (_2918) {
+                      _3039 = saturate(_3035);  // [sem: _3035_sat]
+                      _3066 = (((sqrt(_3028 * _1845) - _1845) * _3039) + _1845);
+                      _3067 = (((sqrt(_3029 * _1846) - _1846) * _3039) + _1846);
+                      _3068 = (((sqrt(_3030 * _1847) - _1847) * _3039) + _1847);
+                    } else {
+                      _3066 = ((_3035 * (_3028 - _1845)) + _1845);
+                      _3067 = ((_3035 * (_3029 - _1846)) + _1846);
+                      _3068 = ((_3035 * (_3030 - _1847)) + _1847);
+                    }
+                  } else {
+                    _3066 = _1845;
+                    _3067 = _1846;
+                    _3068 = _1847;
+                  }
+                  if (and(_2928, _3036)) {
+                    if (_2918) {
+                      _3083 = (((sqrt(_1943 * 0.25f) - _1943) * saturate(_3035)) + _1943);
+                      _3084 = _3066;
+                      _3085 = _3067;
+                      _3086 = _3068;
+                    } else {
+                      _3083 = ((_3035 * (0.25f - _1943)) + _1943);
+                      _3084 = _3066;
+                      _3085 = _3067;
+                      _3086 = _3068;
+                    }
+                  } else {
+                    _3083 = _1943;
+                    _3084 = _3066;
+                    _3085 = _3067;
+                    _3086 = _3068;
+                  }
+                } else {
+                  _3083 = _1943;
+                  _3084 = _1845;
+                  _3085 = _1846;
+                  _3086 = _1847;
+                }
+                _3087 = saturate(_3084);  // [sem: _3084_sat]
+                _3088 = saturate(_3085);  // [sem: _3085_sat]
+                _3089 = saturate(_3086);  // [sem: _3086_sat]
+                _3094 = (_3083 * (1.0f - _2888)) + _2888;
+                _3097 = ((_3083 - _3094) * _2898.y) + _3094;
+                _3104 = (((_2888 * _2888) * _2898.z) * ((float)((bool)(_2917)))) * saturate(dot(float3(_377, _378, _379), float3(0.0f, 1.0f, 0.0f)));
+                _3105 = _3104 * -0.5f;
+                _3115 = (_1855 - (_2888 * _1855));
+                _3116 = (_3097 - (_3104 * _3097));
+                _3117 = ((_3105 * _3087) + _3087);
+                _3118 = ((_3105 * _3088) + _3088);
+                _3119 = ((_3105 * _3089) + _3089);
+              } else {
+                _3115 = _1855;
+                _3116 = _1943;
+                _3117 = _1845;
+                _3118 = _1846;
+                _3119 = _1847;
+              }
+            } else {
+              _3115 = _1855;
+              _3116 = _1943;
+              _3117 = _1845;
+              _3118 = _1846;
+              _3119 = _1847;
+            }
+          }
+          _3126 = (half)(half(_3115));
+          _3127 = (half)(half(_3116));
+          _3128 = (half)(half(_3117));
+          _3129 = (half)(half(_3118));
+          _3130 = (half)(half(_3119));
+          _3131 = _2888;
+        } else {
+          _3126 = _1018;
+          _3127 = _1019;
+          _3128 = _1020;
+          _3129 = _1021;
+          _3130 = _1022;
+          _3131 = _2604;
+        }
+        __defer_2850_3125 = true;
+      } else {
+        _3137 = _2604;
+        _3138 = _1020;
+        _3139 = _1021;
+        _3140 = _1022;
+        _3141 = _1019;
+        _3142 = _1018;
+        _3143 = _2865;
+        _3144 = _2866;
+        _3145 = _2867;
+        _3146 = 0.0f;
+        _3147 = 0.0f;
+        _3148 = 0.0f;
+      }
+    }
+    if (__defer_2850_3125) {
+      if (_1028) {
+        _3137 = _3131;
+        _3138 = _3128;
+        _3139 = _3129;
+        _3140 = _3130;
+        _3141 = _3127;
+        _3142 = _3126;
+        _3143 = 0.0f;
+        _3144 = 0.0f;
+        _3145 = 0.0f;
+        _3146 = (_2865 * _946);
+        _3147 = (_2866 * _947);
+        _3148 = (_2867 * _948);
+      } else {
+        _3137 = _3131;
+        _3138 = _3128;
+        _3139 = _3129;
+        _3140 = _3130;
+        _3141 = _3127;
+        _3142 = _3126;
+        _3143 = _2865;
+        _3144 = _2866;
+        _3145 = _2867;
+        _3146 = 0.0f;
+        _3147 = 0.0f;
+        _3148 = 0.0f;
+      }
+    }
+    _3150 = __3__36__0__0__g_sceneShadowColor.Load(int3(_103, _105, 0));  // [sem: _3__36__0__0__g_sceneShadowColor_load]
+    [branch]
+    if (_989) {
+      _3157 = __3__36__0__0__g_sceneNormal.Load(int3(_103, _105, 0));  // [sem: _3__36__0__0__g_sceneNormal_load]
+      _3173 = min(1.0f, ((((float)((uint)((uint)(_3157.x & 1023)))) * 0.0019569471f) + -1.0f));  // [sem: _3__36__0__0__g_sceneNormal_load_derived]
+      _3174 = min(1.0f, ((((float)((uint)((uint)(((uint)((uint)(_3157.x)) >> 10) & 1023)))) * 0.0019569471f) + -1.0f));  // [sem: _3__36__0__0__g_sceneNormal_load_derived]
+      _3175 = min(1.0f, ((((float)((uint)((uint)(((uint)((uint)(_3157.x)) >> 20) & 1023)))) * 0.0019569471f) + -1.0f));  // [sem: _3__36__0__0__g_sceneNormal_load_derived]
+      _3177 = rsqrt(dot(float3(_3173, _3174, _3175), float3(_3173, _3174, _3175)));  // [sem: invLength]
+      _3185 = (half)(half(_3177 * _3173));
+      _3186 = (half)(half(_3177 * _3174));
+      _3187 = (half)(half(_3177 * _3175));
+    } else {
+      _3185 = _322;
+      _3186 = _323;
+      _3187 = _324;
+    }
+    _3189 = _sunDirection.y;
+    _3190 = (_3189 > 0.0f);
+    bool __branch_chain_3184;
+    if (_3190) {
+      __branch_chain_3184 = true;
+    } else {
+      _3193 = _moonDirection.y;
+      if (_3189 > _3193) {
+        __branch_chain_3184 = true;
+      } else {
+        __branch_chain_3184 = false;
+      }
+    }
+    if (__branch_chain_3184) {
+      _3196 = _sunDirection.x;
+      _3197 = _sunDirection.z;
+      _3202 = _3196;
+      _3203 = _3189;
+      _3204 = _3197;
+    } else {
+      _3199 = _moonDirection.x;
+      _3200 = _moonDirection.z;
+      _3202 = _3199;
+      _3203 = _3193;
+      _3204 = _3200;
+    }
+    bool __defer_3201_3209 = false;
+    if (_3190) {
+      __defer_3201_3209 = true;
+    } else {
+      _3207 = _moonDirection.y;
+      if (_3189 > _3207) {
+        __defer_3201_3209 = true;
+      } else {
+        _3245 = _precomputedAmbient7.w;
+        _3247 = _underwaterLightExtinction;
+        if (!(_3247 == 0.0f)) {
+          _3251 = _atmosphereSeaBaseline;
+          _3253 = _viewPos.y;
+          _3254 = _underwaterExtinctionStartDepth;
+          _3257 = _underwaterExtinctionEndDepth;
+          _3262 = saturate(((_3251 - _3254) - _3253) / (_3257 - _3254));  // [sem: expr_sat]
+        } else {
+          _3262 = 0.0f;  // [sem: expr_sat]
+        }
+        _3264 = _underwatertExtinctionScale.x;
+        _3269 = _exposure0.x;
+        _3271 = _inverseExposureBoostMax;
+        _3277 = _moonDirection.x;
+        _3278 = _moonDirection.z;
+        _3279 = _sunDirection.x;
+        _3280 = _sunDirection.z;
+        _3286 = ((exp2(((-0.0f - ((_3247 * _3262) * _3264)) / min(_3271, max(1.0f, _3269))) * 1.442695f) * _3245) * (0.5f - (dot(float3(_3279, _3189, _3280), float3(_3277, _3207, _3278)) * 0.5f)));
+      }
+    }
+    if (__defer_3201_3209) {
+      _3211 = _precomputedAmbient7.y;
+      _3213 = _underwaterLightExtinction;
+      if (!(_3213 == 0.0f)) {
+        _3217 = _atmosphereSeaBaseline;
+        _3219 = _viewPos.y;
+        _3220 = _underwaterExtinctionStartDepth;
+        _3223 = _underwaterExtinctionEndDepth;
+        _3228 = saturate(((_3217 - _3220) - _3219) / (_3223 - _3220));  // [sem: expr_sat]
+      } else {
+        _3228 = 0.0f;  // [sem: expr_sat]
+      }
+      _3230 = _underwatertExtinctionScale.x;
+      _3235 = _exposure0.x;
+      _3237 = _inverseExposureBoostMax;
+      _3286 = (exp2(((-0.0f - ((_3213 * _3228) * _3230)) / min(_3237, max(1.0f, _3235))) * 1.442695f) * _3211);
+    }
+    _3288 = _earthRadius;
+    _3290 = _viewPos.x;
+    _3291 = _viewPos.y;
+    _3292 = _viewPos.z;
+    _3293 = _3290 + _420;
+    _3294 = _3291 + _421;
+    _3295 = _3294 + _3288;
+    _3296 = _3292 + _422;
+    _3302 = sqrt(((_3293 * _3293) + (_3295 * _3295)) + (_3296 * _3296));
+    _3307 = dot(float3((_3293 / _3302), (_3295 / _3302), (_3296 / _3302)), float3(_3202, _3203, _3204));
+    _3309 = _atmosphereThickness;
+    _3313 = min(max(((_3302 - _3288) / _3309), 16.0f), (_3309 + -16.0f));
+    _3321 = max(_3313, 0.0f);
+    _3328 = (-0.0f - sqrt((_3321 + (_3288 * 2.0f)) * _3321)) / (_3321 + _3288);
+    if (_3307 > _3328) {
+      _3351 = ((exp2(log2(saturate((_3307 - _3328) / (1.0f - _3328))) * 0.2f) * 0.4921875f) + 0.50390625f);
+    } else {
+      _3351 = ((exp2(log2(saturate((_3328 - _3307) / (_3328 + 1.0f))) * 0.2f) * 0.4921875f) + 0.00390625f);
+    }
+    // [sem: _3__36__0__0__g_texNetDensity_sampleLod]
+    _3356 = __3__36__0__0__g_texNetDensity.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(((exp2(log2(saturate((_3313 + -16.0f) / (_3309 + -32.0f))) * 0.5f) * 0.96875f) + 0.015625f), _3351), 0.0f);
+    _3360 = _rayleighScatteringColor;
+    _3373 = _mieAerosolDensity;
+    _3374 = _mieAerosolAbsorption;
+    _3378 = ((_3356.y * 2e-05f) * _3373) * (_3374 + 1.0f);
+    _3380 = _ozoneRatio;
+    _3396 = exp2(((((((float)((uint)((uint)(((uint)((uint)(_3360)) >> 16) & 255)))) * 1.9607843e-07f) + (_3380 * 2.0556001e-06f)) * _3356.x) + _3378) * -1.442695f);
+    _3397 = exp2(((((((float)((uint)((uint)(((uint)((uint)(_3360)) >> 8) & 255)))) * 1.9607843e-07f) + (_3380 * 4.9788005e-06f)) * _3356.x) + _3378) * -1.442695f);
+    _3398 = exp2(((((_3380 * 2.1360002e-07f) + (((float)((uint)((uint)(_3360 & 255)))) * 1.9607843e-07f)) * _3356.x) + _3378) * -1.442695f);
+    _3414 = sqrt(_1948);
+    _3416 = _cloudAltitude;
+    _3422 = (_3416 - (max(((_3414 * _3414) + -400000.0f), 0.0f) * 1e-06f)) - _3291;
+    _3430 = _cloudThickness;
+    _3434 = (_3430 * (0.5f - (((float)((int)((int)((int)(uint)((int)(_3203 > 0.0f))) - (int)((int)(uint)((int)(_3203 < 0.0f)))))) * 0.5f))) + _3422;
+    if (_421 < _3422) {
+      _3437 = dot(float3(0.0f, 1.0f, 0.0f), float3(_3202, _3203, _3204));
+      _3443 = select((abs(_3437) < 1e-08f), 1e+08f, ((_3434 - dot(float3(0.0f, 1.0f, 0.0f), float3(_420, _421, _422))) / _3437));
+      _3449 = ((_3443 * _3202) + _420);
+      _3450 = _3434;
+      _3451 = ((_3443 * _3204) + _422);
+    } else {
+      _3449 = _420;
+      _3450 = _421;
+      _3451 = _422;
+    }
+    _3462 = _cloudScatteringCoefficient;
+    _3463 = _distanceScale;
+    _3471 = saturate(abs(_3203) * 4.0f);  // [sem: expr_sat]
+    _3473 = (_3471 * _3471) * exp2(((_3463 * -1.442695f) * ((__3__36__0__0__g_texCloudVolumeShadow.SampleLevel(__0__4__0__0__g_staticBilinearWrapUWClampV, float3(((_3449 * 5e-05f) + 0.5f), ((_3450 - _3422) / _3430), ((_3451 * 5e-05f) + 0.5f)), 0.0f)).x)) * (_3462 / _3463));
+    _3480 = ((1.0f - _3473) * saturate(((_421 - _3430) - _3422) * 0.1f)) + _3473;
+    _3481 = _3480 * (((_3397 * 0.33951f) + (_3396 * 0.61312f)) + (_3398 * 0.04737f));
+    _3482 = _3480 * (((_3397 * 0.91636f) + (_3396 * 0.0702f)) + (_3398 * 0.01345f));
+    _3483 = _3480 * (((_3397 * 0.10958f) + (_3396 * 0.02062f)) + (_3398 * 0.8698f));
+    _3499 = (((_3481 * 0.61312f) + (_3482 * 0.33951f)) + (_3483 * 0.04737f)) * _3286;
+    _3500 = (((_3481 * 0.0702f) + (_3482 * 0.91636f)) + (_3483 * 0.01345f)) * _3286;
+    _3501 = (((_3481 * 0.02062f) + (_3482 * 0.10958f)) + (_3483 * 0.8698f)) * _3286;
+    _3503 = _lightingParams.x;
+    _3505 = _renderParams2.w;
+    _3507 = float(_959.x);  // [sem: _3__36__0__0__g_sceneAO_load_derived]
+    _3508 = float(_3150.x);  // [sem: _3__36__0__0__g_sceneShadowColor_load_derived]
+    _3509 = float(_3150.y);  // [sem: _3__36__0__0__g_sceneShadowColor_load_derived]
+    _3510 = float(_3150.z);  // [sem: _3__36__0__0__g_sceneShadowColor_load_derived]
+    _3511 = float(_3138);
+    _3512 = float(_3139);
+    _3513 = float(_3140);
+    if (!_1887) {
+      _3519 = and(_189, ((uint)((int)(_945) + (int)(-105)) < (uint)2));
+    } else {
+      _3519 = true;
+    }
+    _3521 = float(max(0.010002136h, _3141));
+    _3522 = float(_3142);
+    _3525 = (_945 == 107);
+    _3528 = or(_983, or(((uint)((int)(_945) + (int)(-11)) < (uint)9), or(_3525, _3519)));
+    if (or((_1025 == 26), or((_945 == 105), (_945 == 28)))) {
+      _3540 = true;
+      _3542 = _3540;
+      _3543 = _3525;
+    } else {
+      _3537 = (_945 == 106);
+      if (!(_945 == 19)) {
+        _3540 = _3537;
+        _3542 = _3540;
+        _3543 = _3525;
+      } else {
+        _3542 = _3537;
+        _3543 = true;
+      }
+    }
+    _3550 = float(_3185);
+    _3551 = float(_3186);
+    _3552 = float(_3187);
+    _3554 = __3__36__0__0__g_sceneDecalMask.Load(int3(_103, _105, 0));  // [sem: _3__36__0__0__g_sceneDecalMask_load]
+    if (_945 == 97) {
+      _3566 = (((float)((uint16_t)((int16_t)((uint16_t)((int16_t)(_3554.x)) >> 2)))) * 0.015873017f);
+      _3567 = ((int)((uint)((uint)((int)(min16uint)((int)((int)(_3554.x) & 2)))) >> 1) + (int)(97));
+      _3568 = 0.0f;
+      _3569 = 0.0f;
+      _3570 = 0.0f;
+      _3571 = 0.0f;
+    } else {
+      _3566 = select(_3528, _3522, 0.0f);
+      _3567 = _945;
+      _3568 = _498;
+      _3569 = _499;
+      _3570 = _500;
+      _3571 = _501;
+    }
+    _3574 = (_3567 == 40);
+    _3578 = float(saturate(_209));
+    _3579 = _3578 * _3578;
+    _3580 = _3579 * _3579;
+    _3581 = _3580 * _3580;
+    _3583 = _bufferSizeAndInvSize.z;
+    _3584 = _bufferSizeAndInvSize.w;
+    _3592 = ((_3581 * _3581) * select(or(or((_945 == 29), or(_3542, _3543)), _3574), 0.0f, 1.0f)) * (((float4)(__3__36__0__0__g_puddleMask.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2((_3583 * _108), (_3584 * _109)), 0.0f))).y);
+    _3597 = _3550 - (_3592 * _3550);
+    _3598 = (_3592 * (1.0f - _3551)) + _3551;
+    _3599 = _3552 - (_3592 * _3552);
+    _3601 = rsqrt(dot(float3(_3597, _3598, _3599), float3(_3597, _3598, _3599)));  // [sem: invLength]
+    _3602 = _3597 * _3601;
+    _3603 = _3598 * _3601;
+    _3604 = _3599 * _3601;
+    _3605 = (_3567 == 37);
+    if (!_3605) {
+      _3609 = select(or(_3528, (_3567 == 54)), 0.0f, _3522);
+      if ((_3567 & -5) == 51) {
+        _3618 = _3609;
+        _3619 = saturate(((_3512 + _3511) + _3513) * 1.2f);  // [sem: expr_sat]
+      } else {
+        _3618 = _3609;
+        _3619 = 1.0f;  // [sem: expr_sat]
+      }
+    } else {
+      _3618 = 0.0f;
+      _3619 = 1.0f;  // [sem: expr_sat]
+    }
+    _3625 = (0.7f / min(max(max(max(_3511, _3512), _3513), 0.01f), 0.7f)) * _3619;
+    _3635 = (((_3625 * _3511) + -0.04f) * _3618) + 0.04f;
+    _3636 = (((_3625 * _3512) + -0.04f) * _3618) + 0.04f;
+    _3637 = (((_3625 * _3513) + -0.04f) * _3618) + 0.04f;
+    _3638 = float(_3141);
+    _3639 = _3567 & -2;
+    _3640 = (_3639 == 64);
+    _3643 = ((((int)(uint)(_3640)) & _2612) == 0);
+    if (_3643) {
+      _3656 = saturate(exp2((_3638 * _3638) * (_125 * -0.00577078f)));  // [sem: expr_sat]
+    } else {
+      _3646 = _cavityParams.z;
+      _3656 = select((_3646 > 0.0f), select(_190, 0.0f, _451), 1.0f);  // [sem: expr_sat]
+    }
+    _3657 = select(_2632, 1.0f, _3656);
+    if (_3640) {
+      _3663 = (_3657 * _3635);
+      _3664 = (_3657 * _3636);
+      _3665 = (_3657 * _3637);
+    } else {
+      _3663 = _3635;
+      _3664 = _3636;
+      _3665 = _3637;
+    }
+    _3666 = _3521 * _3521;
+    _3667 = _3666 * _3666;
+    _3669 = ((uint)((int)(_3567) + (int)(-97)) < (uint)2);
+    _3671 = select(_3669, 0.5f, (_3521 * 0.60009766f));
+    _3672 = _3671 * _3671;
+    _3673 = _3672 * _3672;
+    _3674 = (_3567 == 108);
+    bool __defer_3662_3690 = false;
+    if (!or((_3567 == 98), or(_3674, (_3639 == 96)))) {
+      if ((uint)((int)(_3567) + (int)(-105)) < (uint)2) {
+        _3691 = _189;
+        __defer_3662_3690 = true;
+      } else {
+        if ((uint)_3567 > (uint)11) {
+          if (!or(((uint)_3567 < (uint)21), (_3567 == 107))) {
+            _3691 = false;
+            __defer_3662_3690 = true;
+          } else {
+            _3694 = false;
+            _3695 = true;
+          }
+        } else {
+          if (!(_3567 == 6)) {
+            _3691 = false;
+            __defer_3662_3690 = true;
+          } else {
+            _3694 = false;
+            _3695 = true;
+          }
+        }
+      }
+    } else {
+      _3691 = true;
+      __defer_3662_3690 = true;
+    }
+    if (__defer_3662_3690) {
+      _3694 = _3691;
+      _3695 = (_3567 == 7);
+    }
+    _3700 = exp2(log2(float(_3150.w)) * 2.2f) * 1000.0f;  // [sem: _3__36__0__0__g_sceneShadowColor_load_derived]
+    bool __branch_chain_3693;
+    if (_3190) {
+      __branch_chain_3693 = true;
+    } else {
+      _3703 = _moonDirection.y;
+      if (_3189 > _3703) {
+        __branch_chain_3693 = true;
+      } else {
+        __branch_chain_3693 = false;
+      }
+    }
+    if (__branch_chain_3693) {
+      _3706 = _sunDirection.x;
+      _3707 = _sunDirection.z;
+      _3712 = _3706;
+      _3713 = _3189;
+      _3714 = _3707;
+    } else {
+      _3709 = _moonDirection.x;
+      _3710 = _moonDirection.z;
+      _3712 = _3709;
+      _3713 = _3703;
+      _3714 = _3710;
+    }
+    _3715 = _3499 * _3503;
+    _3716 = _3500 * _3503;
+    _3717 = _3501 * _3503;
+    _3718 = _3712 - _425;
+    _3719 = _3713 - _426;
+    _3720 = _3714 - _427;
+    _3722 = rsqrt(dot(float3(_3718, _3719, _3720), float3(_3718, _3719, _3720)));  // [sem: invLength]
+    _3723 = _3722 * _3718;
+    _3724 = _3722 * _3719;
+    _3725 = _3722 * _3720;
+    _3726 = dot(float3(float(select(_983, _208, _3185)), float(select(_983, _209, _3186)), float(select(_983, _210, _3187))), float3(_3712, _3713, _3714));
+    _3727 = dot(float3(_3602, _3603, _3604), float3(_3712, _3713, _3714));
+    _3729 = saturate(dot(float3(_3602, _3603, _3604), float3(_1029, _1030, _1031)));  // [sem: expr_sat]
+    _3731 = saturate(dot(float3(_3602, _3603, _3604), float3(_3723, _3724, _3725)));  // [sem: expr_sat]
+    _3732 = dot(float3(_1029, _1030, _1031), float3(_3723, _3724, _3725));
+    _3734 = saturate(dot(float3(_3712, _3713, _3714), float3(_3723, _3724, _3725)));  // [sem: expr_sat]
+    _3735 = (_3639 == 66);
+    _3736 = (_3567 == 52);
+    _3737 = or(_3736, _3735);
+    bool __defer_3711_4061 = false;
+    if (_3737) {
+      _3739 = max(0.05f, _3521);
+      _3741 = _bevelParams.y;
+      if (_3736) {
+        _3745 = _globalLightParams.z;
+        _3749 = _globalLightParams.w;
+        _3754 = (((asfloat(_3745) * _3521) + _3741) + (asfloat(_3749) * float(_280)));
+      } else {
+        _3754 = _3741;
+      }
+      _3768 = _1951 + 1.0f;
+      _3772 = (_940 * 7.0f) + 1.0f;
+      // [sem: _3__36__0__0__g_blueNoise_sampleLod]
+      _3777 = __3__36__0__0__g_blueNoise.SampleLevel(__0__4__0__0__g_staticBilinearWrap, float2((((dot(float3(_420, _421, _422), float3(((_944 * _2635) - (_943 * _2636)), ((_942 * _2636) - (_944 * _2634)), ((_943 * _2634) - (_942 * _2635)))) * 2.0f) / _3768) * _3772), (((dot(float3(_420, _421, _422), float3(_942, _943, _944)) * 0.5f) / _3768) * _3772)), 0.0f);
+      _3784 = saturate((_3521 * 2.0f) + (_940 * 0.5f));  // [sem: expr_sat]
+      _3785 = _3777.x * 2.0f;  // [sem: _3__36__0__0__g_blueNoise_sampleLod_derived]
+      _3786 = _3777.y * 2.0f;  // [sem: _3__36__0__0__g_blueNoise_sampleLod_derived]
+      _3787 = _3777.z * 2.0f;  // [sem: _3__36__0__0__g_blueNoise_sampleLod_derived]
+      _3798 = dot(float3(_942, _943, _944), float3(_3712, _3713, _3714));
+      _3799 = dot(float3(_942, _943, _944), float3(_1029, _1030, _1031));
+      _3805 = cos(abs(asin(_3799) - asin(_3798)) * 0.5f);
+      _3809 = _3712 - (_3798 * _942);
+      _3810 = _3713 - (_3798 * _943);
+      _3811 = _3714 - (_3798 * _944);
+      _3815 = _1029 - (_3799 * _942);
+      _3816 = _1030 - (_3799 * _943);
+      _3817 = _1031 - (_3799 * _944);
+      // [sem: invLength]
+      _3824 = rsqrt((dot(float3(_3815, _3816, _3817), float3(_3815, _3816, _3817)) * dot(float3(_3809, _3810, _3811), float3(_3809, _3810, _3811))) + 0.0001f) * dot(float3(_3809, _3810, _3811), float3(_3815, _3816, _3817));
+      _3828 = sqrt(saturate((_3824 * 0.5f) + 0.5f));
+      _3833 = _debugNormal.x;
+      _3835 = _debugNormal.y;
+      _3837 = _3739 * _3739;
+      _3839 = _globalLightParams.y;
+      _3844 = _variableRateShadingParams.z;
+      _3846 = saturate(_3844 * _3837);  // [sem: expr_sat]
+      _3847 = _variableRateShadingParams.w;
+      _3849 = saturate(_3847 * _3837);  // [sem: expr_sat]
+      _3850 = _3739 * 0.4f;
+      _3851 = log2(_3511);
+      _3852 = log2(_3512);
+      _3853 = log2(_3513);
+      _3857 = _3799 + _3798;
+      _3858 = _3857 - (_3833 * _3754);
+      _3859 = _3828 * 1.4142135f;
+      _3860 = saturate(asfloat(_3839) * _3837) * _3859;
+      _3862 = (_3858 * _3858) * -0.5f;
+      _3868 = exp2((_3862 / (_3860 * _3860)) * 1.442695f) / (_3860 * 2.5066283f);
+      _3874 = 1.0f - sqrt(saturate((dot(float3(_1029, _1030, _1031), float3(_3712, _3713, _3714)) * 0.5f) + 0.5f));
+      _3875 = _3874 * _3874;
+      _3881 = (_3828 * 0.25f) * (((_3875 * _3875) * (_3874 * 0.9534794f)) + 0.046520565f);
+      if (_3567 == 66) {
+        _3884 = (_3850 * _3850) * _3859;
+        _3896 = (((exp2((_3862 / (_3884 * _3884)) * 1.442695f) / (_3884 * 2.5066283f)) + _3868) * _3881);
+      } else {
+        _3896 = (_3881 * _3868);
+      }
+      _3900 = _3857 - _3754;
+      _3909 = 1.0f / ((1.19f / _3805) + (_3805 * 0.36f));
+      _3914 = ((_3909 * (0.6f - (_3824 * 0.8f))) + 1.0f) * _3828;
+      _3920 = 1.0f - (sqrt(saturate(1.0f - (_3914 * _3914))) * _3805);
+      _3921 = _3920 * _3920;
+      _3925 = 0.9534794f - ((_3921 * _3921) * (_3920 * 0.9534794f));
+      _3926 = _3909 * _3914;
+      _3931 = (sqrt(1.0f - (_3926 * _3926)) * 0.5f) / _3805;
+      _3943 = ((_3925 * _3925) * (exp2((((_3900 * _3900) * -0.5f) / (_3846 * _3846)) * 1.442695f) / (_3846 * 2.5066283f))) * exp2(-5.741926f - (_3824 * 5.265837f));
+      _3947 = _3857 - (_3835 * _3754);
+      _3957 = 1.0f - (_3805 * 0.5f);
+      _3958 = _3957 * _3957;
+      _3962 = (_3958 * _3958) * (0.9534794f - (_3805 * 0.4767397f));
+      _3964 = 0.9534794f - _3962;
+      _3965 = 0.8f / _3805;
+      _3981 = (((_3964 * _3964) * (_3962 + 0.046520565f)) * (exp2((((_3947 * _3947) * -0.5f) / (_3849 * _3849)) * 1.442695f) / (_3849 * 2.5066283f))) * exp2((_3824 * 24.525816f) + -24.208424f);
+      _3988 = saturate(_3727);  // [sem: _3727_sat]
+      _3998 = -0.0f - _3988;
+      _4009 = saturate((_3727 + 1.0f) * 0.25f);  // [sem: expr_sat]
+      _4014 = max(0.001f, dot(float3(_3511, _3512, _3513), float3(0.3f, 0.59f, 0.11f)));
+      _4033 = ((((1.0f - abs(_3727)) - _4009) * 0.33f) + _4009) * 0.07957747f;
+      _4035 = (exp2(log2(_3511 / _4014) * (1.0f - _3508)) * _4033) * sqrt(_3511);
+      _4037 = (exp2(log2(_3512 / _4014) * (1.0f - _3509)) * _4033) * sqrt(_3512);
+      _4039 = (exp2(log2(_3513 / _4014) * (1.0f - _3510)) * _4033) * sqrt(_3513);
+      _4046 = min(2048.0f, (-0.0f - min(0.0f, min(0.0f, (((_3981 * exp2(log2(exp2(_3851)) * _3965)) + (_3943 * exp2(_3931 * _3851))) * _3998)))));
+      _4047 = min(2048.0f, (-0.0f - min(0.0f, min(0.0f, (((_3981 * exp2(log2(exp2(_3852)) * _3965)) + (_3943 * exp2(_3931 * _3852))) * _3998)))));
+      _4048 = min(2048.0f, (-0.0f - min(0.0f, min(0.0f, (((_3981 * exp2(log2(exp2(_3853)) * _3965)) + (_3943 * exp2(_3931 * _3853))) * _3998)))));
+      _4058 = -0.0f - min(0.0f, ((_3508 * 0.31830987f) * min(0.0f, (-0.0f - ((_3896 * (lerp(_3785, 1.0f, _3784))) * _3988)))));
+      _4059 = -0.0f - min(0.0f, ((_3509 * 0.31830987f) * min(0.0f, (-0.0f - ((_3896 * (lerp(_3786, 1.0f, _3784))) * _3988)))));
+      _4060 = -0.0f - min(0.0f, ((_3510 * 0.31830987f) * min(0.0f, (-0.0f - ((_3896 * (lerp(_3787, 1.0f, _3784))) * _3988)))));
+      if (!_3735) {
+        _4062 = _4046;
+        _4063 = _4047;
+        _4064 = _4048;
+        _4065 = _4058;
+        _4066 = _4059;
+        _4067 = _4060;
+        _4068 = _4035;
+        _4069 = _4037;
+        _4070 = _4039;
+        __defer_3711_4061 = true;
+      } else {
+        _4526 = _3732;
+        _4527 = _3731;
+        _4528 = _4046;
+        _4529 = _4047;
+        _4530 = _4048;
+        _4531 = _4058;
+        _4532 = _4059;
+        _4533 = _4060;
+        _4534 = _4035;
+        _4535 = _4037;
+        _4536 = _4039;
+      }
+    } else {
+      _4062 = 0.0f;
+      _4063 = 0.0f;
+      _4064 = 0.0f;
+      _4065 = 0.0f;
+      _4066 = 0.0f;
+      _4067 = 0.0f;
+      _4068 = 0.0f;
+      _4069 = 0.0f;
+      _4070 = 0.0f;
+      __defer_3711_4061 = true;
+    }
+    if (__defer_3711_4061) {
+      if (!_3736) {
+        _4072 = (_3567 == 33);
+        _4073 = (_3567 == 53);
+        _4074 = or(_4072, _4073);
+        bool __defer_4071_4241 = false;
+        if (_4074) {
+          _4081 = _effectiveMetallicForVelvet;
+          _4089 = (saturate(_3726) * 0.31830987f) * (((saturate(1.0f - _4081) + -1.0f) * _3571) + 1.0f);
+          _4095 = max(dot(float3(_3511, _3512, _3513), float3(0.212671f, 0.71516f, 0.072169f)), 0.04f);
+          _4096 = sqrt(_3511);
+          _4097 = sqrt(_3512);
+          _4098 = sqrt(_3513);
+          _4099 = _4096 - _4095;
+          _4100 = _4097 - _4095;
+          _4101 = _4098 - _4095;
+          _4108 = saturate(1.0f - (pow(_3729, 4.0f)));  // [sem: expr_sat]
+          _4121 = (((_4100 * _3568) + _4095) + ((_4100 * (_3571 - _3568)) * _4108)) * _3569;
+          _4124 = saturate(1.0f - saturate(_3732));  // [sem: expr_sat]
+          _4125 = _4124 * _4124;
+          _4127 = (_4125 * _4125) * _4124;
+          _4130 = _4127 * saturate(_4121 * 50.0f);
+          _4131 = 1.0f - _4127;
+          _4132 = _4131 * _3569;
+          _4136 = (_4132 * (((_4099 * _3568) + _4095) + (_4108 * (_4099 * (_3571 - _3568))))) + _4130;
+          _4137 = (_4131 * _4121) + _4130;
+          _4138 = (_4132 * (((_4101 * _3568) + _4095) + ((_4101 * (_3571 - _3568)) * _4108))) + _4130;
+          _4139 = min(_3731, 0.9999f);
+          _4140 = _4139 * _4139;
+          _4141 = 1.0f - _4140;
+          _4153 = (((exp2(((-0.0f - _4140) / (_4141 * _3667)) * 1.442695f) * 4.0f) / (_4141 * _4141)) + 1.0f) / ((_3667 * 12.566371f) + 3.1415927f);
+          _4157 = ((_3729 + _3727) - (_3729 * _3727)) * 4.0f;
+          _4161 = (_4136 * _4153) / _4157;
+          _4162 = (_4137 * _4153) / _4157;
+          _4163 = (_4138 * _4153) / _4157;
+          _4164 = 1.0f - _3666;
+          _4176 = (((_3731 * _3667) - _3731) * _3731) + 1.0f;
+          _4180 = (_3667 / ((_4176 * _4176) * 3.1415927f)) * (0.5f / ((((_3729 * _4164) + _3666) * _3726) + (_3729 * ((_3726 * _4164) + _3666))));
+          _4196 = saturate(_3727);  // [sem: _3727_sat]
+          _4201 = (_3570 * 1.5f) + 2.5f;
+          _4202 = _4201 * _4201;
+          _4212 = (max(0.0f, (0.3f - _3726)) * 0.25f) * ((exp2(_4202 * -0.48089835f) * 3.0f) + exp2(_4202 * -1.442695f));
+          _4237 = (((1.0f - _3571) * 0.4774648f) * saturate(_3570)) * saturate((pow(_3731, 4.0f)) * exp2(log2(saturate(1.0f - abs(_3726))) * 3.0f));
+          _4242 = (_4237 * _4096);
+          _4243 = (_4237 * _4097);
+          _4244 = (_4237 * _4098);
+          _4245 = ((((max((_4180 * _4136), 0.0f) - _4161) * _3568) + _4161) * _4196);
+          _4246 = ((((max((_4180 * _4137), 0.0f) - _4162) * _3568) + _4162) * _4196);
+          _4247 = ((((max((_4180 * _4138), 0.0f) - _4163) * _3568) + _4163) * _4196);
+          _4248 = (((_4096 * _3508) * _4212) + _4089);
+          _4249 = (((_4097 * _3509) * _4212) + _4089);
+          _4250 = (((_4098 * _3510) * _4212) + _4089);
+          __defer_4071_4241 = true;
+        } else {
+          if (or((_3726 > 0.0f), (_3727 > 0.0f))) {
+            _4242 = 0.0f;
+            _4243 = 0.0f;
+            _4244 = 0.0f;
+            _4245 = 0.0f;
+            _4246 = 0.0f;
+            _4247 = 0.0f;
+            _4248 = 0.0f;
+            _4249 = 0.0f;
+            _4250 = 0.0f;
+            __defer_4071_4241 = true;
+          } else {
+            _4526 = _3732;
+            _4527 = _3731;
+            _4528 = _4062;
+            _4529 = _4063;
+            _4530 = _4064;
+            _4531 = _4065;
+            _4532 = _4066;
+            _4533 = _4067;
+            _4534 = _4068;
+            _4535 = _4069;
+            _4536 = _4070;
+          }
+        }
+        if (__defer_4071_4241) {
+          if (!_4072) {
+            bool __defer_4251_4413 = false;
+            if (_4073) {
+              _4414 = _4065;
+              _4415 = _4066;
+              _4416 = _4067;
+              _4417 = _4068;
+              _4418 = _4069;
+              _4419 = _4070;
+              __defer_4251_4413 = true;
+            } else {
+              _4253 = saturate(_3726);  // [sem: _3726_sat]
+              _4254 = 1.0f - _3667;
+              _4255 = 1.0f - _3734;
+              _4256 = _4255 * _4255;
+              _4259 = ((_4256 * _4256) * _4255) + _3734;
+              _4260 = 1.0f - _4253;
+              _4261 = _4260 * _4260;
+              _4266 = 1.0f - _3729;
+              _4267 = _4266 * _4266;
+              _4294 = (_4253 * 0.31830987f) * ((((_3734 * ((((_4254 * 34.5f) + -59.0f) * _4254) + 24.5f)) * exp2(-0.0f - (max(((_4254 * 73.2f) + -21.2f), 8.9f) * sqrt(_3731)))) + _4259) + ((((1.0f - ((_4261 * _4261) * (_4260 * 0.75f))) * (1.0f - ((_4267 * _4267) * (_4266 * 0.75f)))) - _4259) * saturate((_4254 * 2.2f) + -0.5f)));
+              _4297 = saturate(1.0f - saturate(_3732));  // [sem: expr_sat]
+              _4298 = _4297 * _4297;
+              _4300 = (_4298 * _4298) * _4297;
+              _4303 = _4300 * saturate(_3664 * 50.0f);
+              _4304 = 1.0f - _4300;
+              _4308 = (_4304 * _3663) + _4303;
+              _4309 = (_4304 * _3664) + _4303;
+              _4310 = (_4304 * _3665) + _4303;
+              if (!(_3567 == 29)) {
+                _4312 = saturate(_3727);  // [sem: _3727_sat]
+                _4313 = 1.0f - _3666;
+                _4325 = (((_3731 * _3667) - _3731) * _3731) + 1.0f;
+                _4329 = (_3667 / ((_4325 * _4325) * 3.1415927f)) * (0.5f / ((((_3729 * _4313) + _3666) * _3727) + (_3729 * ((_3727 * _4313) + _3666))));
+                _4340 = (max((_4329 * _4308), 0.0f) * _4312);
+                _4341 = (max((_4329 * _4309), 0.0f) * _4312);
+                _4342 = (max((_4329 * _4310), 0.0f) * _4312);
+              } else {
+                _4340 = 0.0f;
+                _4341 = 0.0f;
+                _4342 = 0.0f;
+              }
+              bool __defer_4339_4385 = false;
+              bool __defer_4339_4380 = false;
+              if (_3640) {
+                if (_3567 == 65) {
+                  _4386 = _4340;
+                  _4387 = _4341;
+                  _4388 = _4342;
+                  __defer_4339_4385 = true;
+                } else {
+                  _4350 = 1.0f - _3672;
+                  _4362 = (((_3731 * _3673) - _3731) * _3731) + 1.0f;
+                  _4366 = (_3673 / ((_4362 * _4362) * 3.1415927f)) * (0.5f / ((((_3729 * _4350) + _3672) * _3727) + (_3729 * ((_3727 * _4350) + _3672))));
+                  _4373 = saturate(_3727) * 0.39990234f;
+                  _4381 = ((max((_4366 * _4308), 0.0f) * _4373) + (_4340 * 0.60009766f));
+                  _4382 = ((max((_4366 * _4309), 0.0f) * _4373) + (_4341 * 0.60009766f));
+                  _4383 = ((max((_4366 * _4310), 0.0f) * _4373) + (_4342 * 0.60009766f));
+                  __defer_4339_4380 = true;
+                }
+              } else {
+                _4381 = _4340;
+                _4382 = _4341;
+                _4383 = _4342;
+                __defer_4339_4380 = true;
+              }
+              if (__defer_4339_4380) {
+                if (_3567 == 65) {
+                  _4386 = _4381;
+                  _4387 = _4382;
+                  _4388 = _4383;
+                  __defer_4339_4385 = true;
+                } else {
+                  _4414 = _4381;
+                  _4415 = _4382;
+                  _4416 = _4383;
+                  _4417 = _4294;
+                  _4418 = _4294;
+                  _4419 = _4294;
+                  __defer_4251_4413 = true;
+                }
+              }
+              if (__defer_4339_4385) {
+                _4390 = _exposure2.x;
+                _4391 = max(1e-06f, _4390);
+                _4400 = ((_4253 * 50.265484f) * (pow(_3729, 16.0f))) / (((_4391 * _4391) * 1e+06f) + 1.0f);
+                _4487 = ((((_4400 * _3511) - _4294) * _3566) + _4294);
+                _4488 = ((((_4400 * _3512) - _4294) * _3566) + _4294);
+                _4489 = ((((_4400 * _3513) - _4294) * _3566) + _4294);
+                _4490 = _3732;
+                _4491 = _3731;
+                _4492 = _4386;
+                _4493 = _4387;
+                _4494 = _4388;
+              }
+            }
+            if (__defer_4251_4413) {
+              if (or(_3605, (_3567 == 54))) {
+                _4424 = dot(float3(_1029, _1030, _1031), float3(_3602, _3603, _3604)) * 2.0f;
+                _4428 = _1029 - (_4424 * _3602);
+                _4429 = _1030 - (_4424 * _3603);
+                _4430 = _1031 - (_4424 * _3604);
+                _4431 = _3712 - _4428;
+                _4432 = _3713 - _4429;
+                _4433 = _3714 - _4430;
+                _4435 = rsqrt(dot(float3(_4431, _4432, _4433), float3(_4431, _4432, _4433)));  // [sem: invLength]
+                _4436 = _4431 * _4435;
+                _4437 = _4432 * _4435;
+                _4438 = _4433 * _4435;
+                _4439 = -0.0f - _4428;
+                _4440 = -0.0f - _4429;
+                _4441 = -0.0f - _4430;
+                _4443 = saturate(dot(float3(_3602, _3603, _3604), float3(_4439, _4440, _4441)));  // [sem: expr_sat]
+                _4445 = saturate(dot(float3(_3602, _3603, _3604), float3(_4436, _4437, _4438)));  // [sem: expr_sat]
+                _4447 = saturate(_3727);  // [sem: _3727_sat]
+                _4458 = 1.0f - ((_4445 * _4445) * 0.9f);
+                _4461 = (0.03183099f / (_4458 * _4458)) * (0.5f / ((((_4443 * 0.9f) + 0.1f) * _3727) + (_4443 * ((_3727 * 0.9f) + 0.1f))));
+                _4487 = _4417;
+                _4488 = _4418;
+                _4489 = _4419;
+                _4490 = dot(float3(_4439, _4440, _4441), float3(_4436, _4437, _4438));
+                _4491 = _4445;
+                _4492 = (((float(half(max((_4461 * _3511), 0.0f) * _4447)) - _4414) * 0.875f) + _4414);
+                _4493 = (((float(half(max((_4461 * _3512), 0.0f) * _4447)) - _4415) * 0.875f) + _4415);
+                _4494 = (((float(half(max((_4461 * _3513), 0.0f) * _4447)) - _4416) * 0.875f) + _4416);
+              } else {
+                _4487 = _4417;
+                _4488 = _4418;
+                _4489 = _4419;
+                _4490 = _3732;
+                _4491 = _3731;
+                _4492 = _4414;
+                _4493 = _4415;
+                _4494 = _4416;
+              }
+            }
+          } else {
+            _4487 = _4068;
+            _4488 = _4069;
+            _4489 = _4070;
+            _4490 = _3732;
+            _4491 = _3731;
+            _4492 = _4065;
+            _4493 = _4066;
+            _4494 = _4067;
+          }
+          _4516 = select(_4074, _4245, _4492) * _3508;
+          _4517 = select(_4074, _4246, _4493) * _3509;
+          _4518 = select(_4074, _4247, _4494) * _3510;
+          _4526 = _4490;
+          _4527 = _4491;
+          _4528 = select(_4074, 0.0f, _4062);
+          _4529 = select(_4074, 0.0f, _4063);
+          _4530 = select(_4074, 0.0f, _4064);
+          _4531 = select(_4074, (_4516 + _4242), _4516);
+          _4532 = select(_4074, (_4517 + _4243), _4517);
+          _4533 = select(_4074, (_4518 + _4244), _4518);
+          _4534 = (select(_4074, _4248, (-0.0f - min(-0.0f, (-0.0f - _4487)))) * _3508);
+          _4535 = (select(_4074, _4249, (-0.0f - min(-0.0f, (-0.0f - _4488)))) * _3509);
+          _4536 = (select(_4074, _4250, (-0.0f - min(-0.0f, (-0.0f - _4489)))) * _3510);
+        }
+      } else {
+        _4526 = _3732;
+        _4527 = _3731;
+        _4528 = _4062;
+        _4529 = _4063;
+        _4530 = _4064;
+        _4531 = _4065;
+        _4532 = _4066;
+        _4533 = _4067;
+        _4534 = _4068;
+        _4535 = _4069;
+        _4536 = _4070;
+      }
+    }
+    if (_3695) {
+      _4540 = max(0.0f, (0.3f - _3726)) * 0.23190688f;
+      _4548 = ((_4540 * _3508) + _4534);
+      _4549 = ((_4540 * _3509) + _4535);
+      _4550 = ((_4540 * _3510) + _4536);
+    } else {
+      _4548 = _4534;
+      _4549 = _4535;
+      _4550 = _4536;
+    }
+    if (_3574) {
+      _4554 = max(0.0f, (0.3f - _3726)) * 0.23190688f;
+      _4562 = ((_4554 * _3508) + _4548);
+      _4563 = ((_4554 * _3509) + _4549);
+      _4564 = ((_4554 * _3510) + _4550);
+    } else {
+      _4562 = _4548;
+      _4563 = _4549;
+      _4564 = _4550;
+    }
+    _4566 = 1.0f - (_4526 * 0.85f);
+    bool __defer_4561_4922 = false;
+    bool __defer_4561_4903 = false;
+    if (_3640) {
+      _4570 = max(4.0f, _3700);
+      _4571 = _4570 * _4570;
+      _4573 = exp2(_4571 * -225.4211f);
+      _4578 = exp2(_4571 * -29.807749f);
+      _4586 = exp2(_4571 * -7.7149463f);
+      _4592 = exp2(_4571 * -2.5444357f);
+      _4594 = _4592 * 0.007f;
+      _4599 = exp2(_4571 * -0.72497237f);
+      _4614 = saturate(dot(float3(_3712, _3713, _3714), float3((-0.0f - _2634), (-0.0f - _2635), (-0.0f - _2636))) + 0.3f) * 0.31830987f;
+      _4904 = _3508;
+      _4905 = _3509;
+      _4906 = _3510;
+      _4907 = _4528;
+      _4908 = _4529;
+      _4909 = _4530;
+      _4910 = ((_4614 * ((((((_4578 * 0.1f) + (_4573 * 0.233f)) + (_4586 * 0.118f)) + (_4592 * 0.113f)) + (_4599 * 0.358f)) + (exp2(_4571 * -0.19469568f) * 0.078f))) + _4562);
+      _4911 = ((_4614 * (((((_4578 * 0.336f) + (_4573 * 0.455f)) + (_4586 * 0.198f)) + _4594) + (_4599 * 0.004f))) + _4563);
+      _4912 = ((_4614 * (((_4578 * 0.344f) + (_4573 * 0.649f)) + _4594)) + _4564);
+      __defer_4561_4903 = true;
+    } else {
+      if (_3737) {
+        _4624 = dot(float3(_3511, _3512, _3513), float3(0.212671f, 0.71516f, 0.072169f)) * _3505;
+        _4627 = _4624 + (_3507 - (_4624 * _3507));
+        _4629 = saturate(_125 + -7.0f);  // [sem: expr_sat]
+        _4645 = (((pow(_3508, 1.2f)) - _3508) * _4629) + _3508;
+        _4646 = (((pow(_3509, 1.2f)) - _3509) * _4629) + _3509;
+        _4647 = (((pow(_3510, 1.2f)) - _3510) * _4629) + _3510;
+        _4653 = saturate(abs(dot(float3(_3712, _3713, _3714), float3(_942, _943, _944))));  // [sem: expr_sat]
+        // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod]
+        _4662 = __3__36__0__0__g_hairDualScatteringLUT.SampleLevel(__3__40__0__0__g_samplerClamp, float3(_4653, _3521, saturate(sqrt(sqrt(_3511)))), 0.0f);
+        // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod]
+        _4665 = __3__36__0__0__g_hairDualScatteringLUT.SampleLevel(__3__40__0__0__g_samplerClamp, float3(_4653, _3521, saturate(sqrt(sqrt(_3512)))), 0.0f);
+        // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod]
+        _4668 = __3__36__0__0__g_hairDualScatteringLUT.SampleLevel(__3__40__0__0__g_samplerClamp, float3(_4653, _3521, saturate(sqrt(sqrt(_3513)))), 0.0f);
+        _4677 = min(0.99f, _4662.x);  // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod_derived]
+        _4678 = min(0.99f, _4665.x);  // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod_derived]
+        _4679 = min(0.99f, _4668.x);  // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod_derived]
+        _4680 = min(0.99f, _4662.y);  // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod_derived]
+        _4681 = min(0.99f, _4665.y);  // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod_derived]
+        _4682 = min(0.99f, _4668.y);  // [sem: _3__36__0__0__g_hairDualScatteringLUT_sampleLod_derived]
+        _4683 = _4677 * _4677;
+        _4684 = _4678 * _4678;
+        _4685 = _4679 * _4679;
+        _4686 = _4680 * _4680;
+        _4687 = _4681 * _4681;
+        _4688 = _4682 * _4682;
+        _4689 = _4686 * _4680;
+        _4690 = _4687 * _4681;
+        _4691 = _4688 * _4682;
+        _4692 = 1.0f - _4683;
+        _4693 = 1.0f - _4684;
+        _4694 = 1.0f - _4685;
+        _4704 = _4692 * _4692;
+        _4705 = _4693 * _4693;
+        _4706 = _4694 * _4694;
+        _4707 = _4704 * _4692;
+        _4708 = _4705 * _4693;
+        _4709 = _4706 * _4694;
+        _4717 = min(max(_3521, 0.18f), 0.6f);
+        _4718 = _4717 * _4717;
+        _4719 = _4718 * 0.25f;
+        _4720 = _4718 * 4.0f;
+        _4722 = (_4678 + _4677) + _4679;
+        _4723 = _4677 / _4722;
+        _4724 = _4678 / _4722;
+        _4725 = _4679 / _4722;
+        _4726 = dot(float3(_4718, _4719, _4720), float3(_4723, _4724, _4725));
+        _4727 = _4726 * _4726;
+        _4731 = (asin(min(max(dot(float3(_942, _943, _944), float3(_1029, _1030, _1031)), -1.0f), 1.0f)) + asin(min(max(dot(float3(_942, _943, _944), float3(_3712, _3713, _3714)), -1.0f), 1.0f))) * 0.5f;
+        _4732 = dot(float3(-0.07f, 0.035f, 0.14f), float3(_4723, _4724, _4725));
+        _4742 = _4732 * _4732;
+        _4765 = (_4681 + _4680) + _4682;
+        _4769 = dot(float3(_4718, _4719, _4720), float3((_4680 / _4765), (_4681 / _4765), (_4682 / _4765)));
+        _4773 = sqrt((_4769 * _4769) + (_4727 * 2.0f));
+        _4791 = (_4769 * 3.0f) + (_4726 * 2.0f);
+        _4798 = (((_4689 + _4680) * ((_4683 * 0.7f) + 1.0f)) * _4773) / ((_4791 * _4689) + _4680);
+        _4799 = (((_4690 + _4681) * ((_4684 * 0.7f) + 1.0f)) * _4773) / ((_4791 * _4690) + _4681);
+        _4800 = (((_4691 + _4682) * ((_4685 * 0.7f) + 1.0f)) * _4773) / ((_4791 * _4691) + _4682);
+        _4804 = _4731 - (((_4742 * (((_4683 * 4.0f) * _4686) + (_4704 * 2.0f))) * (1.0f - ((_4686 * 2.0f) / _4704))) / _4707);
+        _4811 = _4731 - (((_4742 * (((_4684 * 4.0f) * _4687) + (_4705 * 2.0f))) * (1.0f - ((_4687 * 2.0f) / _4705))) / _4708);
+        _4818 = _4731 - (((_4742 * (((_4685 * 4.0f) * _4688) + (_4706 * 2.0f))) * (1.0f - ((_4688 * 2.0f) / _4706))) / _4709);
+        _4826 = (1.0f - _940) * 2.1f;
+        _4847 = (_940 * 0.31830987f) * saturate(_3726);
+        _4904 = _4645;
+        _4905 = _4646;
+        _4906 = _4647;
+        _4907 = (((_4627 * _3715) * _4645) * ((((((_4689 * _4683) / _4707) + ((_4680 * _4683) / _4692)) * _4826) * exp2((((_4804 * _4804) * -0.5f) / ((_4798 * _4798) + _4727)) * 1.442695f)) + _4528));
+        _4908 = (((_4627 * _3716) * _4646) * ((((((_4690 * _4684) / _4708) + ((_4681 * _4684) / _4693)) * _4826) * exp2((((_4811 * _4811) * -0.5f) / ((_4799 * _4799) + _4727)) * 1.442695f)) + _4529));
+        _4909 = (((_4627 * _3717) * _4647) * ((((((_4691 * _4685) / _4709) + ((_4682 * _4685) / _4694)) * _4826) * exp2((((_4818 * _4818) * -0.5f) / ((_4800 * _4800) + _4727)) * 1.442695f)) + _4530));
+        _4910 = (_4847 * _4645);
+        _4911 = (_4847 * _4646);
+        _4912 = (_4847 * _4647);
+        __defer_4561_4903 = true;
+      } else {
+        if (_3694) {
+          if (_3567 == 97) {
+            _4923 = ((_4531 * _3715) * _3508);
+            _4924 = ((_4532 * _3716) * _3509);
+            _4925 = ((_4533 * _3717) * _3510);
+            _4926 = (_4562 * _3715);
+            _4927 = (_4563 * _3716);
+            _4928 = (_4564 * _3717);
+            _4929 = _4528;
+            _4930 = _4529;
+            _4931 = _4530;
+            _4932 = _3508;
+            _4933 = _3509;
+            _4934 = _3510;
+            __defer_4561_4922 = true;
+          } else {
+            if ((uint)((int)(_3567) + (int)(-105)) < (uint)2) {
+              _5064 = (_4562 * _3715);
+              _5065 = (_4563 * _3716);
+              _5066 = (_4564 * _3717);
+              _5067 = _4528;
+              _5068 = _4529;
+              _5069 = _4530;
+              _5070 = ((_4531 * _3715) * _3508);
+              _5071 = ((_4532 * _3716) * _3509);
+              _5072 = ((_4533 * _3717) * _3510);
+            } else {
+              if (!(_3700 >= 999.9f)) {
+                _4878 = ((max(0.002f, _3700) * 0.4f) / ((_3566 * 100.0f) + 0.1f));
+              } else {
+                _4878 = 1000.0f;
+              }
+              _4879 = _4878 * _4878;
+              _4889 = (((_3566 * 0.25f) * (0.022082746f / (_4566 * _4566))) * max(0.0f, (0.3f - _3726))) * ((exp2(_4879 * -0.48089835f) * 3.0f) + exp2(_4879 * -1.442695f));
+              _4904 = _3508;
+              _4905 = _3509;
+              _4906 = _3510;
+              _4907 = _4528;
+              _4908 = _4529;
+              _4909 = _4530;
+              _4910 = (_4889 + _4562);
+              _4911 = (_4889 + _4563);
+              _4912 = (_4889 + _4564);
+              __defer_4561_4903 = true;
+            }
+          }
+        } else {
+          _4904 = _3508;
+          _4905 = _3509;
+          _4906 = _3510;
+          _4907 = _4528;
+          _4908 = _4529;
+          _4909 = _4530;
+          _4910 = _4562;
+          _4911 = _4563;
+          _4912 = _4564;
+          __defer_4561_4903 = true;
+        }
+      }
+    }
+    if (__defer_4561_4903) {
+      _4913 = _4910 * _3715;
+      _4914 = _4911 * _3716;
+      _4915 = _4912 * _3717;
+      _4917 = (_4531 * _3715) * _4904;
+      _4919 = (_4532 * _3716) * _4905;
+      _4921 = (_4533 * _3717) * _4906;
+      if (_3669) {
+        _4923 = _4917;
+        _4924 = _4919;
+        _4925 = _4921;
+        _4926 = _4913;
+        _4927 = _4914;
+        _4928 = _4915;
+        _4929 = _4907;
+        _4930 = _4908;
+        _4931 = _4909;
+        _4932 = _4904;
+        _4933 = _4905;
+        _4934 = _4906;
+        __defer_4561_4922 = true;
+      } else {
+        _5064 = _4913;
+        _5065 = _4914;
+        _5066 = _4915;
+        _5067 = _4907;
+        _5068 = _4908;
+        _5069 = _4909;
+        _5070 = _4917;
+        _5071 = _4919;
+        _5072 = _4921;
+      }
+    }
+    if (__defer_4561_4922) {
+      if (and((_125 < 1000.0f), (_3142 == 0.0h))) {
+        if (!(abs(_2635) > 0.99f)) {
+          _4942 = -0.0f - _2636;
+          _4944 = rsqrt(dot(float3(_4942, 0.0f, _2634), float3(_4942, 0.0f, _2634)));  // [sem: invLength]
+          _4948 = (_4944 * _4942);
+          _4949 = (_4944 * _2634);
+        } else {
+          _4948 = 1.0f;
+          _4949 = 0.0f;
+        }
+        _4951 = -0.0f - (_2635 * _4949);
+        _4954 = (_4949 * _2634) - (_4948 * _2636);
+        _4955 = _4948 * _2635;
+        _4957 = rsqrt(dot(float3(_4951, _4954, _4955), float3(_4951, _4954, _4955)));  // [sem: invLength]
+        // [sem: _3__36__0__0__g_blueNoise_sampleLod]
+        _4965 = __3__36__0__0__g_blueNoise.SampleLevel(__0__4__0__0__g_staticBilinearWrap, float2(dot(float3(_4948, 0.0f, _4949), float3(_3293, _3294, _3296)), dot(float3((_4957 * _4951), (_4954 * _4957), (_4957 * _4955)), float3(_3293, _3294, _3296))), 0.0f);
+        _4969 = _4965.x + -0.5f;  // [sem: _3__36__0__0__g_blueNoise_sampleLod_derived]
+        _4970 = _4965.y + -0.5f;  // [sem: _3__36__0__0__g_blueNoise_sampleLod_derived]
+        _4971 = _4965.z + -0.5f;  // [sem: _3__36__0__0__g_blueNoise_sampleLod_derived]
+        _4973 = rsqrt(dot(float3(_4969, _4970, _4971), float3(_4969, _4970, _4971)));  // [sem: invLength]
+        _4977 = (_4969 * _4973) + _3602;
+        _4978 = (_4970 * _4973) + _3603;
+        _4979 = (_4971 * _4973) + _3604;
+        _4981 = rsqrt(dot(float3(_4977, _4978, _4979), float3(_4977, _4978, _4979)));  // [sem: invLength]
+        _4982 = _4977 * _4981;
+        _4983 = _4978 * _4981;
+        _4984 = _4979 * _4981;
+        _4996 = abs(((_106 * 2.0f) * _3583) + -1.0f);
+        _4997 = abs(1.0f - ((_107 * 2.0f) * _3584));
+        _5000 = saturate(_4996 * _4996);  // [sem: expr_sat]
+        _5001 = saturate(_4997 * _4997);  // [sem: expr_sat]
+        _5015 = dot(float3((-0.0f - _4982), (-0.0f - _4983), (-0.0f - _4984)), float3(_3712, _3713, _3714));
+        _5017 = saturate(dot(float3(_4982, _4983, _4984), float3(_1029, _1030, _1031)));  // [sem: expr_sat]
+        _5019 = saturate(1.0f - _4526);  // [sem: expr_sat]
+        _5020 = _5019 * _5019;
+        _5022 = (_5020 * _5020) * _5019;
+        _5038 = 1.0f - ((_4527 * _4527) * 0.9999f);
+        _5045 = (max((((3.1830987e-05f / (_5038 * _5038)) * (0.5f / ((((_5017 * 0.9999f) + 0.0001f) * _5015) + (_5017 * ((_5015 * 0.9999f) + 0.0001f))))) * (lerp(_5022, 1.0f, 0.08f))), 0.0f) * saturate(_5015)) + (exp2(log2(saturate(dot(float3(_1029, _1030, _1031), float3(_4982, _4983, _4984)))) * 1024.0f) * 50.0f);
+        // [sem: expr_sat]
+        _5050 = saturate(1.0f - (_125 * 0.001f)) * ((1.0f - ((_5001 * _5001) * (3.0f - (_5001 * 2.0f)))) * (1.0f - ((_5000 * _5000) * (3.0f - (_5000 * 2.0f)))));
+        _5064 = _4926;
+        _5065 = _4927;
+        _5066 = _4928;
+        _5067 = _4929;
+        _5068 = _4930;
+        _5069 = _4931;
+        _5070 = ((((_5050 * _3715) * _4932) * _5045) + _4923);
+        _5071 = ((((_5050 * _3716) * _4933) * _5045) + _4924);
+        _5072 = ((((_5050 * _3717) * _4934) * _5045) + _4925);
+      } else {
+        _5064 = _4926;
+        _5065 = _4927;
+        _5066 = _4928;
+        _5067 = _4929;
+        _5068 = _4930;
+        _5069 = _4931;
+        _5070 = _4923;
+        _5071 = _4924;
+        _5072 = _4925;
+      }
+    }
+    _5079 = _5064 + _3143;
+    _5080 = _5065 + _3144;
+    _5081 = _5066 + _3145;
+    _5083 = _frameNumber.x;
+    _5084 = (uint)((uint)(_5083)) * (uint)(13);
+    [branch]
+    if ((((int)((int)((uint)((uint)(_5084)) + (uint)((uint)(_103)))) | (int)((int)((uint)((uint)(_5084)) + (uint)((uint)(_105))))) & 31) == 0) {
+      __3__38__0__1__g_sceneColorLightingOnlyForAwbUAV[int2(((int)(_103) >> 5), ((int)(_105) >> 5))] = float4((half)(half(_5079)), (half)(half(_5080)), (half)(half(_5081)), 1.0f);
+    }
+    _5099 = ((uint)(_3567 & 24) > (uint)23);
+    if (_3643) {
+      _5116 = saturate(exp2((_3638 * _3638) * (_125 * -0.00577078f)));  // [sem: expr_sat]
+    } else {
+      _5106 = _cavityParams.z;
+      _5116 = select((_5106 > 0.0f), select(_190, 0.0f, _1023), 1.0f);  // [sem: expr_sat]
+    }
+    _5118 = _cavityParams.x;
+    _5123 = _underwaterLightExtinction;
+    if (!(_5123 == 0.0f)) {
+      _5127 = _atmosphereSeaBaseline;
+      _5129 = _viewPos.y;
+      _5130 = _underwaterExtinctionStartDepth;
+      _5133 = _underwaterExtinctionEndDepth;
+      _5138 = saturate(((_5127 - _5130) - _5129) / (_5133 - _5130));  // [sem: expr_sat]
+    } else {
+      _5138 = 0.0f;  // [sem: expr_sat]
+    }
+    _5140 = _underwatertExtinctionScale.x;
+    _5145 = _exposure0.x;
+    _5147 = _inverseExposureBoostMax;
+    _5151 = exp2(((-0.0f - ((_5123 * _5138) * _5140)) / min(_5147, max(1.0f, _5145))) * 1.442695f);
+    _5164 = select(_3640, 1.0f, (select((_5118 == 0.0f), 1.0f, _5116) * select(and(_189, _5099), (1.0f - _1023), 1.0f)));
+    _5168 = min(60000.0f, ((((_2853 * _2590) * _2858) - min(0.0f, (-0.0f - (_5070 * _5151)))) * _5164));
+    _5169 = min(60000.0f, ((((_2854 * _2591) * _2858) - min(0.0f, (-0.0f - (_5071 * _5151)))) * _5164));
+    _5170 = min(60000.0f, ((((_2855 * _2592) * _2858) - min(0.0f, (-0.0f - (_5072 * _5151)))) * _5164));
+    _5172 = _renderParams.x;
+    _5173 = 1.0f - _5172;
+    _5180 = half((_5172 * _3511) + _5173);
+    _5181 = half((_5172 * _3512) + _5173);
+    _5182 = half((_5172 * _3513) + _5173);
+    _5183 = _3567 & -5;
+    if (!or(((uint)((int)(_3567) + (int)(-53)) < (uint)2), (_5183 == 33))) {
+      if (_5183 == 51) {
+        _5199 = _3142;
+        _5200 = saturate(((float(_5180) + float(_5181)) + float(_5182)) * 1.2f);  // [sem: expr_sat]
+      } else {
+        _5199 = _3142;
+        _5200 = 1.0f;  // [sem: expr_sat]
+      }
+    } else {
+      _5199 = 0.0h;
+      _5200 = 1.0f;  // [sem: expr_sat]
+    }
+    _5201 = float(_5199);
+    _5202 = float(_5180);
+    _5203 = float(_5181);
+    _5204 = float(_5182);
+    _5210 = (0.7f / min(max(max(max(_5202, _5203), _5204), 0.01f), 0.7f)) * _5200;
+    _5217 = ((_5210 * _5202) + -0.04f) * _5201;
+    _5218 = ((_5210 * _5203) + -0.04f) * _5201;
+    _5219 = ((_5210 * _5204) + -0.04f) * _5201;
+    _5220 = _5217 + 0.04f;
+    _5221 = _5218 + 0.04f;
+    _5222 = _5219 + 0.04f;
+    if (or(_3669, or(_3736, or(_3735, or((_3567 == 33), (_3567 == 53)))))) {
+      // [sem: _3__36__0__0__g_iblBrdfLookup_sampleLod]
+      _5234 = __3__36__0__0__g_iblBrdfLookup.SampleLevel(__3__40__0__0__g_samplerClamp, float2(min(0.99f, _1037), (1.0f - max(0.02f, float(_281)))), 0.0f);
+      _5238 = _5234.x;
+      _5239 = _5234.y;
+    } else {
+      _5238 = _2851;
+      _5239 = _2852;
+    }
+    _5243 = (_5238 * _5220) + _5239;
+    _5244 = (_5238 * _5221) + _5239;
+    _5245 = (_5238 * _5222) + _5239;
+    _5247 = (1.0f - _5238) - _5239;
+    _5254 = ((0.96f - _5217) * 0.04761905f) + _5220;
+    _5255 = ((0.96f - _5218) * 0.04761905f) + _5221;
+    _5256 = ((0.96f - _5219) * 0.04761905f) + _5222;
+    _5273 = saturate(1.0f - _3137);  // [sem: expr_sat]
+    _5274 = (((_5243 * _5254) / (1.0f - (_5247 * _5254))) * _5247) * _5273;
+    _5275 = (((_5244 * _5255) / (1.0f - (_5247 * _5255))) * _5247) * _5273;
+    _5276 = (((_5245 * _5256) / (1.0f - (_5247 * _5256))) * _5247) * _5273;
+    _5287 = float(1.0h - _5199);
+    _5297 = half(((_5287 * _5202) * saturate((1.0f - _5243) - _5274)) + _5274);
+    _5298 = half(((_5287 * _5203) * saturate((1.0f - _5244) - _5275)) + _5275);
+    _5299 = half(((_5287 * _5204) * saturate((1.0f - _5245) - _5276)) + _5276);
+    _5300 = (_3567 == 65);
+    if (_5300) {
+      _5308 = _exposure2.x;
+      _5309 = max(1e-06f, _5308);
+      _5317 = (exp2(log2(saturate(dot(float3(_3550, _3551, _3552), float3(_1029, _1030, _1031)))) * 16.0f) * 50.265484f) / (((_5309 * _5309) * 1e+06f) + 1.0f);
+      _5334 = (((((float(_5297) * _5079) * _5317) - _5079) * _987) + _5079);
+      _5335 = (((((float(_5298) * _5080) * _5317) - _5080) * _987) + _5080);
+      _5336 = (((((float(_5299) * _5081) * _5317) - _5081) * _987) + _5081);
+    } else {
+      _5334 = _5079;
+      _5335 = _5080;
+      _5336 = _5081;
+    }
+    _5341 = ((__3__36__0__0__g_caustic.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_113, _114), 0.0f)).x) * 0.31830987f;
+    _5349 = _renderParams2.x;
+    if (and(_3640, (_5349 == 0.0f))) {
+      _5363 = true;
+      _5364 = (half)(exp2((half)((half)(log2(_5297)) * 0.5h)));
+      _5365 = (half)(exp2((half)((half)(log2(_5298)) * 0.5h)));
+      _5366 = (half)(exp2((half)((half)(log2(_5299)) * 0.5h)));
+    } else {
+      _5363 = false;
+      _5364 = _5297;
+      _5365 = _5298;
+      _5366 = _5299;
+    }
+    _5367 = float(_5364);
+    _5368 = float(_5365);
+    _5369 = float(_5366);
+    _5373 = (min(65535.0f, _5067) + _3146) + (_5367 * ((_5341 * _3499) + _5334));
+    _5374 = (min(65535.0f, _5068) + _3147) + (_5368 * ((_5341 * _3500) + _5335));
+    _5375 = (min(65535.0f, _5069) + _3148) + (_5369 * ((_5341 * _3501) + _5336));
+    _5404 = exp2((saturate(_453) * 20.0f) + -8.0f) + -0.00390625f;
+    _5405 = _5404 * select((_450 < 0.04045f), (_450 * 0.07739938f), exp2(log2((_450 + 0.055f) * 0.94786733f) * 2.4f));
+    _5406 = _5404 * select((_451 < 0.04045f), (_451 * 0.07739938f), exp2(log2((_451 + 0.055f) * 0.94786733f) * 2.4f));
+    _5407 = _5404 * select((_452 < 0.04045f), (_452 * 0.07739938f), exp2(log2((_452 + 0.055f) * 0.94786733f) * 2.4f));
+    _5420 = ((_5405 * 0.61312f) + (_5406 * 0.33951f)) + (_5407 * 0.04737f);
+    _5421 = ((_5405 * 0.0702f) + (_5406 * 0.91636f)) + (_5407 * 0.01345f);
+    _5422 = ((_5405 * 0.02062f) + (_5406 * 0.10958f)) + (_5407 * 0.8698f);
+    if (_376) {
+      _5428 = (_5420 + _5373);
+      _5429 = (_5421 + _5374);
+      _5430 = (_5422 + _5375);
+    } else {
+      _5428 = _5373;
+      _5429 = _5374;
+      _5430 = _5375;
+    }
+    _5440 = (_5428 * select(_5363, _5367, 1.0f)) + (_5201 * _5168);
+    _5441 = (_5429 * select(_5363, _5368, 1.0f)) + (_5201 * _5169);
+    _5442 = (_5430 * select(_5363, _5369, 1.0f)) + (_5201 * _5170);
+    if (!_146) {
+      _5444 = QuadReadLaneAt(_5440, 0);
+      _5445 = QuadReadLaneAt(_5441, 0);
+      _5446 = QuadReadLaneAt(_5442, 0);
+      _5447 = QuadReadLaneAt(_5440, 1);
+      _5448 = QuadReadLaneAt(_5441, 1);
+      _5449 = QuadReadLaneAt(_5442, 1);
+      _5453 = QuadReadLaneAt(_5440, 2);
+      _5454 = QuadReadLaneAt(_5441, 2);
+      _5455 = QuadReadLaneAt(_5442, 2);
+      _5459 = QuadReadLaneAt(_5440, 3);
+      _5460 = QuadReadLaneAt(_5441, 3);
+      _5461 = QuadReadLaneAt(_5442, 3);
+      _5469 = ((((_5447 + _5444) + _5453) + _5459) * 0.25f);
+      _5470 = ((((_5448 + _5445) + _5454) + _5460) * 0.25f);
+      _5471 = ((((_5449 + _5446) + _5455) + _5461) * 0.25f);
+    } else {
+      _5469 = _5440;
+      _5470 = _5441;
+      _5471 = _5442;
+    }
+    _5474 = ((((int)(_103) | (int)(_105)) & 1) == 0);
+    [branch]
+    if (_5474) {
+      _5476 = dot(float3(_5469, _5470, _5471), float3(0.212671f, 0.71516f, 0.072169f));
+      __3__38__0__1__g_diffuseHalfPrevUAV[int2(((int)(_103) >> 1), ((int)(_105) >> 1))] = float4(min(60000.0f, _5469), min(60000.0f, _5470), min(60000.0f, _5471), min(60000.0f, select((_1628 != 0), (-0.0f - _5476), _5476)));
+    }
+    if (!_146) {
+      _5489 = QuadReadLaneAt(_5168, 0);
+      _5490 = QuadReadLaneAt(_5169, 0);
+      _5491 = QuadReadLaneAt(_5170, 0);
+      _5492 = QuadReadLaneAt(_5168, 1);
+      _5493 = QuadReadLaneAt(_5169, 1);
+      _5494 = QuadReadLaneAt(_5170, 1);
+      _5498 = QuadReadLaneAt(_5168, 2);
+      _5499 = QuadReadLaneAt(_5169, 2);
+      _5500 = QuadReadLaneAt(_5170, 2);
+      _5504 = QuadReadLaneAt(_5168, 3);
+      _5505 = QuadReadLaneAt(_5169, 3);
+      _5506 = QuadReadLaneAt(_5170, 3);
+      _5514 = ((((_5492 + _5489) + _5498) + _5504) * 0.25f);
+      _5515 = ((((_5493 + _5490) + _5499) + _5505) * 0.25f);
+      _5516 = ((((_5494 + _5491) + _5500) + _5506) * 0.25f);
+    } else {
+      _5514 = _5168;
+      _5515 = _5169;
+      _5516 = _5170;
+    }
+    _5531 = _isPhotosensitiveMode_isAllolwBlood;
+    _5536 = _exposure0.y;
+    _5539 = (min(_5536, 20.0f) * 0.04f) * select(((_5531 & 2) != 0), 0.02f, 1.0f);
+    _5540 = _5539 * 0.25f;
+    _5547 = max(min(60000.0f, (_5540 * (pow(_5514, 1.25f)))), 1e-05f);
+    _5548 = max(min(60000.0f, (_5540 * (pow(_5515, 1.25f)))), 1e-05f);
+    _5549 = max(min(60000.0f, (_5540 * (pow(_5516, 1.25f)))), 1e-05f);
+    _5555 = (max(max(_5547, _5548), _5549) + min(min(_5547, _5548), _5549)) * 0.5f;
+    _5559 = min(_5555, 100.0f);
+    _5563 = (float)((int)(_103));
+    _5564 = (float)((int)(_105));
+    _5568 = _bufferSizeAndInvSize.z;
+    _5569 = _bufferSizeAndInvSize.w;
+    _5571 = _glareSourceSpecularSize.x;
+    _5572 = _glareSourceSpecularSize.y;
+    _5573 = (float)((uint)((uint)(_5571)));
+    _5574 = (float)((uint)((uint)(_5572)));
+    _5575 = _5573 * _5568;
+    _5577 = _5574 * _5569;
+    _5581 = (int)(floor(_5575 * (_5563 + 1.0f)));
+    _5582 = (int)(floor(_5577 * (_5564 + 1.0f)));
+    if (_5474) {
+      [branch]
+      if (and((_5582 != ((int)(floor(_5577 * (_5564 + -1.0f))))), (_5581 != ((int)(floor(_5575 * (_5563 + -1.0f))))))) {
+        _5602 = ((((float)((int)(_5581))) + 0.5f) / _5573) + _1115;
+        _5603 = ((((float)((int)(_5582))) + 0.5f) / _5574) - _1116;
+        _5605 = _glareSourceSpecularHistoryWeight;
+        _5615 = select(or(or((_5602 < 0.0f), (_5602 > 1.0f)), or((_5603 < 0.0f), (_5603 > 1.0f))), 1.0f, saturate(max(_5605, max(_1827, saturate(1.0f - (saturate(_1662) * 2.0f))))));
+        _5617 = __3__36__0__0__g_glareManyLightsSpecular.Load(int3(_5581, _5582, 0));  // [sem: _3__36__0__0__g_glareManyLightsSpecular_load]
+        _5627 = max(min(60000.0f, (_5617.x * _5539)), 1e-05f);
+        _5628 = max(min(60000.0f, (_5617.y * _5539)), 1e-05f);
+        _5629 = max(min(60000.0f, (_5617.z * _5539)), 1e-05f);
+        _5635 = (max(max(_5627, _5628), _5629) + min(min(_5627, _5628), _5629)) * 0.5f;
+        _5639 = min(_5635, 100.0f);
+        _5646 = min(60000.0f, ((_5639 * (_5627 / _5635)) + (_5559 * (_5547 / _5555))));
+        _5647 = min(60000.0f, ((_5639 * (_5628 / _5635)) + (_5559 * (_5548 / _5555))));
+        _5648 = min(60000.0f, ((_5639 * (_5629 / _5635)) + (_5559 * (_5549 / _5555))));
+        [branch]
+        if (_5615 < 1.0f) {
+          // [sem: _3__36__0__0__g_glareSourceSpecularPrev_sampleLod]
+          _5653 = __3__36__0__0__g_glareSourceSpecularPrev.SampleLevel(__0__4__0__0__g_staticBilinearClamp, float2(_5602, _5603), 0.0f);
+          _5660 = min(0.0f, (-0.0f - _5653.x));  // [sem: _3__36__0__0__g_glareSourceSpecularPrev_sampleLod_derived]
+          _5661 = min(0.0f, (-0.0f - _5653.y));  // [sem: _3__36__0__0__g_glareSourceSpecularPrev_sampleLod_derived]
+          _5662 = min(0.0f, (-0.0f - _5653.z));  // [sem: _3__36__0__0__g_glareSourceSpecularPrev_sampleLod_derived]
+          _5673 = (((_5660 + _5646) * _5615) - _5660);
+          _5674 = (((_5661 + _5647) * _5615) - _5661);
+          _5675 = (((_5662 + _5648) * _5615) - _5662);
+        } else {
+          _5673 = _5646;
+          _5674 = _5647;
+          _5675 = _5648;
+        }
+        __3__38__0__1__g_glareSourceSpecularUAV[int2(_5581, _5582)] = float3(_5673, _5674, _5675);
+      }
+    }
+    if (_5099) {
+      _5687 = and((_5199 == 0.0h), and(and((_5364 < 0.010002136h), (_5365 < 0.010002136h)), (_5366 < 0.010002136h)));
+    } else {
+      _5687 = false;
+    }
+    _5688 = (_3567 == 96);
+    if (or(or(_5099, or(_3674, or(_5688, _3640))), and((_125 <= 10.0f), _3669))) {
+      __3__38__0__1__g_sceneSpecularUAV[int2(_103, _105)] = float4(((half)(-0.0h - (half)(half(min(0.0f, (-0.0f - _5168)))))), ((half)(-0.0h - (half)(half(min(0.0f, (-0.0f - _5169)))))), ((half)(-0.0h - (half)(half(min(0.0f, (-0.0f - _5170)))))), ((half)(-0.0h - (half)(half(min(0.0f, (-0.0f - _2604)))))));
+      _5714 = _enableSpecularBlur;
+      bool __defer_5695_5720 = false;
+      if (or(_3640, (_5714 != 0))) {
+        if (!_5300) {
+          __defer_5695_5720 = true;
+        } else {
+          _5729 = _5428;
+          _5730 = _5429;
+          _5731 = _5430;
+        }
+      } else {
+        if (or(_5688, _3674)) {
+          __defer_5695_5720 = true;
+        } else {
+          _5729 = _5428;
+          _5730 = _5429;
+          _5731 = _5430;
+        }
+      }
+      if (__defer_5695_5720) {
+        _5729 = (_5428 + _5168);
+        _5730 = (_5429 + _5169);
+        _5731 = (_5430 + _5170);
+      }
+    } else {
+      _5729 = (_5428 + _5168);
+      _5730 = (_5429 + _5169);
+      _5731 = (_5430 + _5170);
+    }
+    if (and(_376, ((uint)((int)(_3567) + (int)(-51)) > (uint)16))) {
+      _5736 = dot(float3(_5420, _5421, _5422), float3(0.212671f, 0.71516f, 0.072169f));
+      _5740 = max((max(_5736, 1.0f) / max(_5736, 0.1f)), 0.0f);
+      _5751 = ((_5729 - _5420) + (_5740 * _5420));
+      _5752 = ((_5730 - _5421) + (_5740 * _5421));
+      _5753 = ((_5731 - _5422) + (_5740 * _5422));
+    } else {
+      _5751 = _5729;
+      _5752 = _5730;
+      _5753 = _5731;
+    }
+    _5754 = min(60000.0f, _5751);
+    _5755 = min(60000.0f, _5752);
+    _5756 = min(60000.0f, _5753);
+    if (!_130) {
+      [branch]
+      if (_5687) {
+        _5761 = __3__38__0__1__g_sceneColorUAV[int2(_103, _105)].x;
+        _5762 = __3__38__0__1__g_sceneColorUAV[int2(_103, _105)].y;
+        _5763 = __3__38__0__1__g_sceneColorUAV[int2(_103, _105)].z;
+        _5768 = (_5761 + _5754);
+        _5769 = (_5762 + _5755);
+        _5770 = (_5763 + _5756);
+      } else {
+        _5768 = _5754;
+        _5769 = _5755;
+        _5770 = _5756;
+      }
+      _5772 = _renderParams.y;
+      if (!(_5772 == 0.0f)) {
+        _5776 = _exposure3.w;
+        _5779 = dot(float3(_5768, _5769, _5770), float3(0.212671f, 0.71516f, 0.072169f));
+        _5780 = min((max(0.01f, _5776) * 4096.0f), _5779);
+        _5784 = max(1e-09f, _5779);
+        _5789 = ((_5780 * _5768) / _5784);
+        _5790 = ((_5780 * _5769) / _5784);
+        _5791 = ((_5780 * _5770) / _5784);
+      } else {
+        _5789 = _5768;
+        _5790 = _5769;
+        _5791 = _5770;
+      }
+      __3__38__0__1__g_sceneColorUAV[int2(_103, _105)] = float4(_5789, _5790, _5791, 1.0f);
+    }
+  }
+}

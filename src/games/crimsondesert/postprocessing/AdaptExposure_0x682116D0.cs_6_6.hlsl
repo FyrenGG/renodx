@@ -925,8 +925,12 @@ void main(
           _psychov17_prev_current_state_yf += _psychov17_prev_slow_eqbg;
         }
         _psychov17_prev_current_state_yf = max(_psychov17_prev_current_state_yf, 9.999999747378752e-05f);
-        float _psychov17_tau_fast = max(AE_DARK_TO_LIGHT_TIME, 0.10000000149011612f);
-        float _psychov17_tau_slow = max(AE_LIGHT_TO_DARK_TIME, 0.10000000149011612f);
+        // RenoDX: >>> [Patch: PerceptualAdaptationTimes] [Version: 2.06.01]
+        // Description: Bound the time constants at the selectable minima before
+        // using them as divisors in the frame-time response.
+        float _psychov17_tau_fast = max(AE_DARK_TO_LIGHT_TIME, 0.05f);
+        float _psychov17_tau_slow = max(AE_LIGHT_TO_DARK_TIME, 0.5f);
+        // RenoDX: <<< [Patch: PerceptualAdaptationTimes]
         if (!_ae_can_reuse_history) {
           _psychov17_predicted_current_state_yf = _psychov17_predicted_field_yf;
         } else if (!_psychov17_prev_field_valid) {

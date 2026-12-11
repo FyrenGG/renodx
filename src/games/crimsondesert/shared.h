@@ -93,10 +93,8 @@
 // Night controls share the existing word to preserve constant-buffer and root-constant layouts.
 #define NIGHT_STRENGTH_SHIFT                            3u
 #define NIGHT_STRENGTH_MASK                             0x7fu
-#define NIGHT_SKYLIGHT_SDR_SHIFT                        10u
-#define NIGHT_SKYLIGHT_HDR_SHIFT                        19u
+#define NIGHT_SKYLIGHT_SHIFT                            10u
 #define NIGHT_SKYLIGHT_MASK                             0x1ffu
-#define CUSTOM_FLAGS3__NATIVE_HDR                       (1u << 28u)
 #define CUSTOM_FLAGS3                              shader_injection.custom_flags_3
 
 #ifdef __cplusplus

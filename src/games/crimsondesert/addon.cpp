@@ -62,10 +62,29 @@ float PackNightStrength(float value) {
                                             : flags & ~CUSTOM_FLAGS__NIGHT_SKY_ATTENUATION);
 }
 
-float PackNightSkylight(float percent, uint32_t shift) {
+constexpr float kMinNightSkylight = 10.f;
+
+float PackNightSkylight(float percent) {
   // At 10% the probe uses the full sky curve. At sqrt(0.1) it uses half the darkening in stops.
-  const float relief = std::log10(std::clamp(percent, 10.f, 100.f) / 10.f);
-  return WithNightField(shift, NIGHT_SKYLIGHT_MASK, static_cast<uint32_t>(std::lround(relief * 500.f)));
+  const float relief = std::log10(std::clamp(percent, kMinNightSkylight, 100.f) / kMinNightSkylight);
+  return WithNightField(NIGHT_SKYLIGHT_SHIFT, NIGHT_SKYLIGHT_MASK, static_cast<uint32_t>(std::lround(relief * 500.f)));
+}
+
+void MigrateNightSkylightProfiles() {
+  for (size_t index = 1; index < renodx::utils::settings::preset_strings.size(); ++index) {
+    const auto profile = renodx::utils::settings::GetPresetName(static_cast<int>(index));
+    float saved = 0.f;
+    if (reshade::get_config_value(nullptr, profile.c_str(), "NightSkylight", saved)) continue;
+
+    float hdr = kMinNightSkylight, sdr = kMinNightSkylight;
+    const bool has_hdr = reshade::get_config_value(nullptr, profile.c_str(), "NightSkylightHDR", hdr) && std::isfinite(hdr);
+    const bool has_sdr = reshade::get_config_value(nullptr, profile.c_str(), "NightSkylightSDR", sdr) && std::isfinite(sdr);
+    if (!has_hdr && !has_sdr) continue;
+
+    // Prefer a customized value over the default. If both were customized, use HDR.
+    const float value = has_hdr && (!has_sdr || hdr > kMinNightSkylight) ? hdr : sdr;
+    reshade::set_config_value(nullptr, profile.c_str(), "NightSkylight", std::clamp(value, kMinNightSkylight, 100.f));
+  }
 }
 
 bool debug = false;
@@ -2248,35 +2267,19 @@ renodx::utils::settings::Settings settings = {
         .changed_in = "2.07",
     },
     new renodx::utils::settings::Setting{
-        .key = "NightSkylightHDR",
+        .key = "NightSkylight",
         .binding = &shader_injection.custom_flags_3,
-        .default_value = 10.f,
-        .label = "Night Skylight (HDR)",
+        .default_value = kMinNightSkylight,
+        .label = "Night Skylight",
         .section = "Atmosphere / Weather",
         .tooltip = "Sets how much skylight reaches shaded terrain at full night-darkening strength. Raise it to reveal more detail on shaded surfaces.",
         .tint = rendering,
-        .min = 10.f,
+        .min = kMinNightSkylight,
         .max = 100.f,
         .format = "%.1f%%",
         .is_enabled = []() { return NIGHT_SKY_ATTENUATION != 0.f; },
-        .parse = [](float value) { return PackNightSkylight(value, NIGHT_SKYLIGHT_HDR_SHIFT); },
-        .is_visible = []() { return current_settings_mode == rendering_group && last_is_hdr; },
-        .new_in = "2.07",
-    },
-    new renodx::utils::settings::Setting{
-        .key = "NightSkylightSDR",
-        .binding = &shader_injection.custom_flags_3,
-        .default_value = 10.f,
-        .label = "Night Skylight (SDR)",
-        .section = "Atmosphere / Weather",
-        .tooltip = "Sets how much skylight reaches shaded terrain at full night-darkening strength. Raise it to reveal more detail on shaded surfaces.",
-        .tint = rendering,
-        .min = 10.f,
-        .max = 100.f,
-        .format = "%.1f%%",
-        .is_enabled = []() { return NIGHT_SKY_ATTENUATION != 0.f; },
-        .parse = [](float value) { return PackNightSkylight(value, NIGHT_SKYLIGHT_SDR_SHIFT); },
-        .is_visible = []() { return current_settings_mode == rendering_group && !last_is_hdr; },
+        .parse = PackNightSkylight,
+        .is_visible = []() { return current_settings_mode == rendering_group; },
         .new_in = "2.07",
     },
     new renodx::utils::settings::Setting{
@@ -3889,12 +3892,6 @@ void OnInitSwapchain(reshade::api::swapchain* swapchain, bool resize) {
   debug_log::LogSwapchain(swapchain, resize);
 
   last_is_hdr = renodx::utils::swapchain::IsHDRColorSpace(swapchain);
-  {
-    const std::unique_lock lock(renodx::utils::mutex::global_mutex);
-    const uint32_t flags = CUSTOM_FLAGS3_AS_UINT;
-    shader_injection.custom_flags_3 = std::bit_cast<float>(last_is_hdr ? flags | CUSTOM_FLAGS3__NATIVE_HDR
-                                                                       : flags & ~CUSTOM_FLAGS3__NATIVE_HDR);
-  }
 
   hdr_settings_toggle = last_is_hdr ? 1.f : 0.f;
   renodx::utils::settings::UpdateSetting("SDRHDRToggle", hdr_settings_toggle);
@@ -4186,6 +4183,7 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
     case DLL_PROCESS_ATTACH:
       if (!reshade::register_addon(h_module)) return FALSE;
       shadow_rows::CarryOverSavedSteps();  // before the settings and the launch rows are read
+      MigrateNightSkylightProfiles();
       renodx::utils::settings::highlight_versions = {"2.07", "2.06", "2.05 Update 2", "2.05", "2.04.08"};  // rows marked as new or reworked
       renodx::utils::settings::control_share = 0.5f;  // controls and row names share the panel half and half
       DisableWineWorldLoadingReplacements();

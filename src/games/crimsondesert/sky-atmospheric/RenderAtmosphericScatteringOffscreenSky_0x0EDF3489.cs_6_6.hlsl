@@ -9171,8 +9171,8 @@ void main(
   }
   // RenoDX: <<< [Patch: DawnDuskImprovements]
   // RenoDX: >>> [Patch: NightSkyAttenuation] [Version: 2.06.01]
-  // Description: Apply the night curve to indirect skylight. The active output's
-  // Night Skylight setting controls how much fill reaches surfaces in shadow.
+  // Description: Apply the profile's Night Skylight setting to the indirect light
+  // that reaches shaded surfaces at night.
   float nightProbeAttenuation = NightProbeAttenuation(_sunDirection.y);
   _10508 *= nightProbeAttenuation;
   _10509 *= nightProbeAttenuation;

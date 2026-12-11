@@ -25,9 +25,7 @@ float NightSkyAttenuation(float sunElevation, float strengthScale = 1.f) {
 }
 
 float NightProbeAttenuation(float sunElevation) {
-  uint shift = (CUSTOM_FLAGS3_AS_UINT & CUSTOM_FLAGS3__NATIVE_HDR) != 0u
-                   ? NIGHT_SKYLIGHT_HDR_SHIFT : NIGHT_SKYLIGHT_SDR_SHIFT;
-  uint relief = (CUSTOM_FLAGS3_AS_UINT >> shift) & NIGHT_SKYLIGHT_MASK;
+  uint relief = (CUSTOM_FLAGS3_AS_UINT >> NIGHT_SKYLIGHT_SHIFT) & NIGHT_SKYLIGHT_MASK;
   return NightSkyAttenuation(sunElevation, 1.f - float(relief) / 500.f);
 }
 

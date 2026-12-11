@@ -1710,6 +1710,7 @@ renodx::utils::settings::Settings settings = {
         .labels = {"Vanilla", "Custom", "Perceptual (PsychoV)"},
         .tint = auto_exposure,
         .is_visible = []() { return current_settings_mode == auto_exposure_group; },
+        .changed_in = "2.07",
     },
     //     new renodx::utils::settings::Setting{
     //     .key = "AE_DarkPowerOutdoor",
@@ -1816,6 +1817,7 @@ renodx::utils::settings::Settings settings = {
         .is_enabled = []() { return IMPROVED_AUTO_EXPOSURE == 2.f; },
         .is_visible = []() { return current_settings_mode == auto_exposure_group; },
         .is_logarithmic = true,
+        .changed_in = "2.07",
     },
     new renodx::utils::settings::Setting{
         .key = "AE_LightToDarkTime",
@@ -1832,6 +1834,7 @@ renodx::utils::settings::Settings settings = {
         .is_enabled = []() { return IMPROVED_AUTO_EXPOSURE == 2.f; },
         .is_visible = []() { return current_settings_mode == auto_exposure_group; },
         .is_logarithmic = true,
+        .changed_in = "2.07",
     },
     new renodx::utils::settings::Setting{
         .key = "AE_EnvironmentBias",
@@ -1862,6 +1865,7 @@ renodx::utils::settings::Settings settings = {
         .is_enabled = []() { return IMPROVED_AUTO_EXPOSURE > 0.f; },
         .parse = [](float value) { return value * 0.001f; },
         .is_visible = []() { return current_settings_mode == auto_exposure_group; },
+        .changed_in = "2.07",
     },
     // new renodx::utils::settings::Setting{
     //     .key = "AE_DarkPowerIndoor",
@@ -1986,6 +1990,7 @@ renodx::utils::settings::Settings settings = {
         .labels = {"Vanilla", "Disable AWB", "Disable AWB + No Hero Lights"},
         .tint = auto_exposure,
         .is_visible = []() { return current_settings_mode == auto_exposure_group; },
+        .changed_in = "2.07",
     },
     new renodx::utils::settings::Setting{
         .key = "FxFilmGrainType",
@@ -2240,7 +2245,7 @@ renodx::utils::settings::Settings settings = {
         .named_format = "%.2f (Vanilla)",
         .parse = PackNightStrength,
         .is_visible = []() { return current_settings_mode == rendering_group; },
-        .changed_in = "2.06",
+        .changed_in = "2.07",
     },
     new renodx::utils::settings::Setting{
         .key = "NightSkylightHDR",
@@ -2256,6 +2261,7 @@ renodx::utils::settings::Settings settings = {
         .is_enabled = []() { return NIGHT_SKY_ATTENUATION != 0.f; },
         .parse = [](float value) { return PackNightSkylight(value, NIGHT_SKYLIGHT_HDR_SHIFT); },
         .is_visible = []() { return current_settings_mode == rendering_group && last_is_hdr; },
+        .new_in = "2.07",
     },
     new renodx::utils::settings::Setting{
         .key = "NightSkylightSDR",
@@ -2271,6 +2277,7 @@ renodx::utils::settings::Settings settings = {
         .is_enabled = []() { return NIGHT_SKY_ATTENUATION != 0.f; },
         .parse = [](float value) { return PackNightSkylight(value, NIGHT_SKYLIGHT_SDR_SHIFT); },
         .is_visible = []() { return current_settings_mode == rendering_group && !last_is_hdr; },
+        .new_in = "2.07",
     },
     new renodx::utils::settings::Setting{
         .key = "SnowFogFix",
@@ -2409,7 +2416,7 @@ renodx::utils::settings::Settings settings = {
         .labels = {"Off", "On"},
         .tint = rendering,
         .is_visible = []() { return current_settings_mode == rendering_group; },
-        .changed_in = "2.06",
+        .changed_in = "2.07",
     },
     new renodx::utils::settings::Setting{
         .key = "FoliageSnowPatchFix",
@@ -4179,7 +4186,7 @@ BOOL APIENTRY DllMain(HMODULE h_module, DWORD fdw_reason, LPVOID lpv_reserved) {
     case DLL_PROCESS_ATTACH:
       if (!reshade::register_addon(h_module)) return FALSE;
       shadow_rows::CarryOverSavedSteps();  // before the settings and the launch rows are read
-      renodx::utils::settings::highlight_versions = {"2.06", "2.05 Update 2", "2.05", "2.04.08"};  // rows marked as new or reworked
+      renodx::utils::settings::highlight_versions = {"2.07", "2.06", "2.05 Update 2", "2.05", "2.04.08"};  // rows marked as new or reworked
       renodx::utils::settings::control_share = 0.5f;  // controls and row names share the panel half and half
       DisableWineWorldLoadingReplacements();
       // while (IsDebuggerPresent() == 0) Sleep(100);
